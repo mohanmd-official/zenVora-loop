@@ -29,3 +29,10 @@
 .sesx.m{outline:1px dashed var(--muted)}
 .sesx button{border:none;background:none;color:var(--high);padding:0 2px;font-size:12px}
 .wtrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.wtrow label{display:flex;flex-direction:column}.wtrow .fhead{align-self:center}
+/* Pay card: label · detail · amount, total at the bottom */
+.paytbl{width:100%;border-collapse:collapse;font-size:14px}
+.paytbl td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.paytbl td:first-child{font-weight:600;width:34%}
+.paytbl td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.paytbl tr.neg td.num{color:var(--high)}
+.paytbl tr.ptot td{border-bottom:0;border-top:2px solid var(--ink,#222);font-weight:700;font-size:16px;padding-top:9px}

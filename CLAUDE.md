@@ -55,7 +55,7 @@ Each feature folder: `feature.json` (name, order, enabled) · `tab.html` · `vie
 | File | What's inside |
 |---|---|
 | 01-attendance-regularization | regularization requests & approvals (`regLoad`, `wRegs`) |
-| 02-attendance | Attendance (`att`, check-in/out `punch`, team, month editor, work timing `wtFields`/`wtRead`, `attSummary`, pay, Sundays, incentives). Pay rule: `OFFS_PER_MONTH` (4) covers days off + short hours (finished days more than `SHORT_GRACE_MIN` (15) under the shift; ÷ shift = days); beyond → `lop` (fractional days); offs worked − short days → `otDays`; overtime = every minute beyond the shift |
+| 02-attendance | Attendance (`att`, check-in/out `punch`, team, month editor, work timing `wtFields`/`wtRead`, `attSummary`, pay, Sundays, incentives). Pay rule: **allocated leave** `OFFS_PER_MONTH` (4) is earned by working: `earned` = 4 × worked days (`W`, less short hours) ÷ (month − 4), capped at 4; leave taken (`used` = leave days + short hours (finished days more than `SHORT_GRACE_MIN` (15) under the shift, ÷ shift)) beyond `earned` is deducted (`lop`); at month end unused allocated leave is paid as extra days (`otDays`); overtime = every minute beyond the shift. The current month pays only what is earned so far: today (if not checked in) and later days come off (`ahead` / `aheadAmt`) |
 | 03-home-widgets | Home: Check in / out, Mark attendance (`attHome`) |
 | 99-register | flags attendance + payroll, view `attendance` (key 5), Home widgets, person fields, `api` for other features |
 
