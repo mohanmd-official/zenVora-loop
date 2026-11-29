@@ -36,3 +36,7 @@
 .paytbl td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .paytbl tr.neg td.num{color:var(--high)}
 .paytbl tr.ptot td{border-bottom:0;border-top:2px solid var(--ink,#222);font-weight:700;font-size:16px;padding-top:9px}
+/* Requests: leave + regularization */
+.reqh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.reqh h3{margin:0}.reqh .sp{flex:1}
+.reqbox form{margin-top:8px}
+.astat.leave{white-space:nowrap}

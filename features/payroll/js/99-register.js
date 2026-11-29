@@ -15,7 +15,7 @@ ZL.add({
     defaults:() => ['checkin', 'mark'],
     widgets:{
       checkin:{t:'Check in / out', ic:'⏱', d:'Your attendance timer and Check in / Check out button', ok:() => !!(attSelf() && feat('attendance')), r:wCheckin},
-      regs:{t:'Attendance approvals', ic:'🗂', d:'Regularization requests waiting for you', ok:() => !!(orgCtx() && !orgCtx().support && feat('attendance') && regPendingForMe().length), r:wRegs, size:'full', pin:true},
+      regs:{t:'Attendance approvals', ic:'🗂', d:'Leave and regularization requests waiting for you', ok:() => !!(orgCtx() && !orgCtx().support && feat('attendance') && reqPendingN()), r:wRegs, size:'full', pin:true},
       mark:{t:'Mark attendance', ic:'🕘', d:'Check other staff in and out (attendance proxy)', ok:() => !!(orgCtx() && feat('attendance') && canMarkAtt()), r:wMark, size:'full', ensure:1},
     },
     click(e){ const pb = e.target.closest('#punchBtn'); if (pb){ punch(pb.dataset.t, pb); return true; } },

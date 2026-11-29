@@ -116,7 +116,7 @@ function renderAttendance(){
   if (attRO()) att.mode = 'team'; else if (!modes.includes(att.mode)) att.mode = modes[0] || 'me';
   $('#attMode').hidden = modes.length < 2 || attRO();
   document.querySelectorAll('#attMode button').forEach(b => { b.hidden = !modes.includes(b.dataset.m); b.classList.toggle('on', b.dataset.m === att.mode); });
-  { const n = regPendingForMe().length, ab = $('#attMode [data-m=appr]'); if (ab) ab.textContent = 'Approvals' + (n ? ` (${n})` : ''); }
+  { const n = reqPendingN(), ab = $('#attMode [data-m=appr]'); if (ab) ab.textContent = 'Approvals' + (n ? ` (${n})` : ''); }
   const cur = att.month === todayKey.slice(0, 7);
   $('#attTitle').textContent = parseDay(att.month + '-01').toLocaleDateString([], {month:'long', year:'numeric'});
   $('#attNow').disabled = cur;
@@ -194,11 +194,11 @@ function attKpis(S, pay){
   </div>`;
 }
 
-const ST_LABEL = {present:'Present', in:'Checked in', leave:'Leave', missed:'Missed check-out', notyet:'Not checked in'};
+const ST_LABEL = {present:'Present', in:'Checked in', leave:'Absent', missed:'Missed check-out', notyet:'Not checked in'};
 function attTable(S, edit, reg){
   const rows = S.rows.filter(r => r.st !== 'future' && r.st !== 'na').reverse();
   if (!rows.length) return '<div class="empty" style="margin-top:10px">No working days in this month yet.</div>';
-  let html = '', wk = null;
+  let html = '', wk = null; const who = att.mode === 'me' ? cloud.uid : att.detail, lv = k => who && leaveOn(who, k);
   const wkTot = w => { const rs = rows.filter(r => weekStart(r.k) === w), sh = rs.reduce((a, r) => a + (r.short || 0), 0); return `${hm(rs.reduce((a, r) => a + r.worked, 0))} worked · ${hm(rs.reduce((a, r) => a + r.ot, 0))} overtime${sh ? ` · ${hm(sh)} short` : ''} · ${rs.filter(r => r.ss.length).length} day(s) present`; };
   rows.forEach(r => {
     const w = weekStart(r.k);
@@ -206,7 +206,7 @@ function attTable(S, edit, reg){
     const first = r.ss[0], last = r.ss[r.ss.length - 1];
     html += `<tr>
       <td>${esc(fmtShort(r.k))}</td>
-      <td><span class="astat ${r.st}">${ST_LABEL[r.st]}</span>${reg && ['missed', 'leave'].includes(r.st) ? ` <button class="linkb" data-regday="${r.k}">Regularize</button>` : ''}</td>
+      <td>${r.st === 'leave' && lv(r.k) ? '<span class="astat leave">Leave · approved</span>' : `<span class="astat ${r.st}">${ST_LABEL[r.st]}</span>`}${reg && ['missed', 'leave'].includes(r.st) && !lv(r.k) ? ` <button class="linkb" data-regday="${r.k}">Regularize</button>${r.st === 'leave' ? ` <button class="linkb" data-lvday="${r.k}">Request leave</button>` : ''}` : ''}</td>
       <td>${first ? esc(timeOnly(first.in)) : '—'}</td>
       <td>${last && last.out ? esc(timeOnly(last.out)) : last ? '<span class="neg">—</span>' : '—'}</td>
       <td class="num">${r.ss.length ? hm(r.worked) : '—'}</td>
@@ -293,7 +293,7 @@ function attMonthEditor(S, a){
     const r = byDay[k] || {k, st:'na', ss:[]}, ss = r.ss || [], ids = ss.flatMap(x => x.ids).join(','), w = weekStart(k);
     if (w !== wk){ wk = w; html += `<tr class="wk"><td colspan="5">Week of ${esc(fmtDM(w))} – ${esc(fmtDM(shiftDay(w, 6)))}</td></tr>`; }
     html += `<tr data-ed="${k}" data-ids="${esc(ids)}"><td style="white-space:nowrap"><b>${esc(fmtShort(k))}</b></td>
-      <td>${r.st === 'na' ? '<span class="stat">—</span>' : `<span class="astat ${r.st}">${ST_LABEL[r.st] || ''}</span>`}</td>
+      <td>${r.st === 'na' ? '<span class="stat">—</span>' : r.st === 'leave' && att.detail && leaveOn(att.detail, r.k) ? '<span class="astat leave">Leave · approved</span>' : `<span class="astat ${r.st}">${ST_LABEL[r.st] || ''}</span>`}</td>
       <td class="edsc">${ss.map(x => edSess(hhmm(x.in), x.out ? hhmm(x.out) : '')).join('')}<button type="button" data-edadd title="Add a check-in / check-out">+ Session</button></td>
       <td class="num">${ss.length ? hm(r.worked || 0) + (r.ot ? `<div class="ot" style="font-size:11.5px">+${hm(r.ot)} OT</div>` : r.short ? `<div class="neg" style="font-size:11.5px">−${hm(r.short)} short</div>` : '') : '—'}</td>
       <td style="white-space:nowrap">${ss.length ? '' : `<button type="button" data-edshift title="Fill with the work timing: ${esc(shiftTxt(S.c))}">Fill shift</button> `}<button type="button" class="primary" data-edsave disabled>Save</button></td></tr>`;

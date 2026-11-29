@@ -192,6 +192,27 @@ service cloud.firestore {
           && changed().hasOnly(['status', 'decidedBy', 'decidedName', 'decidedAt']);
         allow delete: if isMember(o) && resource.data.by == request.auth.uid && resource.data.status == 'pending';
       }
+      // leave requests: same people and approver as regularization
+      match /attLeaves/{r} {
+        allow read: if hasFeature(o, 'attendance') && isMember(o)
+          && (resource.data.uid == request.auth.uid || resource.data.by == request.auth.uid
+              || resource.data.approver == request.auth.uid || isOrgAdmin(o));
+        allow create: if hasFeature(o, 'attendance') && isMember(o)
+          && request.resource.data.status == 'pending'
+          && request.resource.data.by == request.auth.uid
+          && (request.resource.data.uid == request.auth.uid || isProxy(o))
+          && request.resource.data.approver != request.resource.data.uid
+          && request.resource.data.approver == approverOf(o, request.resource.data.uid)
+          && request.resource.data.from is string && request.resource.data.to is string && request.resource.data.from <= request.resource.data.to;
+        allow update: if hasFeature(o, 'attendance') && isMember(o)
+          && (resource.data.approver == request.auth.uid || isOrgAdmin(o))
+          && resource.data.uid != request.auth.uid
+          && resource.data.status == 'pending'
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.decidedBy == request.auth.uid
+          && changed().hasOnly(['status', 'decidedBy', 'decidedName', 'decidedAt']);
+        allow delete: if isMember(o) && resource.data.by == request.auth.uid && resource.data.status == 'pending';
+      }
 
       // ── feature: Dental Clinic (features/dental-clinic/rules.part) ──
       // ── Clinic (feature: clinic). Who may do what is set per person by the Account Manager (members/{uid}.perms).
