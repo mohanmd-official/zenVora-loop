@@ -73,7 +73,7 @@ Each feature folder: `feature.json` (name, order, enabled) · `tab.html` · `vie
 | 09-accounts-daily-tally | Daily tally |
 | 10-accounts-forms-save | `accSubmit`: saving every Accounts form |
 | 11-reports | Reports (collection, treatments, doctors, outstanding, appointments, new patients) |
-| 12-setup | Clinic setup (doctors + colours, price lists, receipt details) |
+| 12-setup | Clinic setup: **Clinic options** (`CMODS`, `modOn(k)`, saved in clinicMeta/settings.mods: tally, petty, lab, materials, consultants, salary, assists; off = hidden + not asked: Accounts tabs, cash notes at billing (`cashPanel`), assists picker/tab/menu, their reminders), doctors + colours, price lists, receipt details |
 | 13-events | event handlers for all clinic pages, `clGoSec`, drag-to-reschedule, tooth chart, type-to-search, `clinicAccessHtml` |
 | 14-visit-summary-docs | "What happened in this appointment?", patient documents |
 | 15-planning-board-sync | `clinicSync` → Planning Board reminders (Organization reminders board: `OT_LANES` / `otLane` columns by kind), `payReminders`, `otMerge`, `renderOrgRem`, `clOpenLink` |

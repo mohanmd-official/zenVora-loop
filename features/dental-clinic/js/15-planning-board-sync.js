@@ -18,7 +18,8 @@ async function clinicSyncNow(){
     // ---- organization reminders (one shared copy; anyone can close it for everyone) ----
     const ORG = [], OWN = [], cats = new Set(), ocats = new Set();
     // a kind switched off in Organization → Planning Board is neither created nor auto-closed
-    const kindOn = t => remKind(otLane(t));
+    const MODCAT = {tally:'tally', lab:'lab', vendor:'materials', salpay:'salary', conspay:'consultants'};
+    const kindOn = t => remKind(otLane(t)) && (!MODCAT[t.cat] || modOn(MODCAT[t.cat]));
     const opush = (cat, id, epic, title, o = {}) => { const t = Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'med'}, o); if (kindOn(t)) ORG.push(t); };
     const wpush = (cat, id, epic, title, o = {}) => { const t = Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'high'}, o); if (kindOn(t)) OWN.push(t); };
     if (can('treatments') === true || can('appointments') === true){ cats.add('sum');

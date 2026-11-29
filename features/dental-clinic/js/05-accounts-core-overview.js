@@ -35,7 +35,7 @@ function commitStatus(mk, led){
 }
 const ACC_TABS = [['overview', 'Overview', 'accounts'], ['tally', 'Daily tally', 'tally'], ['expenses', 'Clinic expenses', 'accounts'], ['petty', 'Petty cash', 'petty'],
   ['lab', 'Lab', 'accounts'], ['materials', 'Materials', 'accounts'], ['consultants', 'Consultants', 'accounts'], ['salary', 'Staff salary', 'accounts'], ['setup', 'Commitments & categories', 'accounts'], ['import', 'Past data & audit', 'accounts']];
-const accTabs = () => ACC_TABS.filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canManageAtt() && !(orgCtx() || {}).support)).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && isOwnerLike()));
+const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'consultants', 'salary'].includes(t[0]) || modOn(t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canManageAtt() && !(orgCtx() || {}).support)).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && isOwnerLike()));
 function clAccLoad(){
   const {F} = cloud, a = cl.acc;
   if (!a.month) a.month = todayKey.slice(0, 7);

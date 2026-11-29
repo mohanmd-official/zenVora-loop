@@ -401,3 +401,12 @@ function clinicAccessHtml(m){
     <div class="feats" style="margin-top:6px">${CPERMS.map(([k, l, d]) => `<label title="${esc(d)}"><input type="checkbox" data-cp="${k}"${perms[k] ? ' checked' : ''}${isAdminRole(m.role) ? ' disabled' : ''}> ${l}</label>`).join('')}</div></div>`;
 }
 
+
+// Clinic setup → Clinic options: switch a part of the clinic on / off for everyone
+document.addEventListener('change', async e => {
+  const el = e.target; if (!el.matches || !el.matches('[data-mod]')) return;
+  const mods = Object.assign({}, (cl.settings || {}).mods || {}, {[el.dataset.mod]:el.checked});
+  try { await cloud.F.setDoc(cDoc('clinicMeta', 'settings'), {mods}, {merge:true}); cl.settings = Object.assign({}, cl.settings, {mods}); if (cl.acc) cl.acc.key = '';
+    info(`${(CMODS.find(m => m[0] === el.dataset.mod) || [0, ''])[1]} switched ${el.checked ? 'on' : 'off'} for everyone.`); el.blur(); renderClinic(); }
+  catch(x){ el.checked = !el.checked; info('Could not save: ' + errText(x)); }
+});

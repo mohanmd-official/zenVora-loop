@@ -40,6 +40,7 @@ const rowDisc = r => { const g = k => r.querySelector(`[data-sf="${k}"]`), cost 
 /* "Assisted by" for one treatment: a select like the doctor's (None or a name); "+" adds another assistant */
 const asSel = uid => `<select data-asel><option value="">— Assistant —</option>${(cl.dir || []).map(p => `<option value="${esc(p.uid)}"${p.uid === uid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
 function asPicker(t){
+  if (!modOn('assists')) return '';
   const on = t ? [...new Set(((cl.sum && cl.sum.AS) || []).filter(x => x.treatmentId === t.id).map(x => x.uid))] : [];
   return `<span class="asw" data-sf="asst">${(on.length ? on : ['']).map(asSel).join('')}<button type="button" class="ghost asplus" data-asplus title="Add another assistant">+</button></span>`;
 }
@@ -117,7 +118,7 @@ async function clSaveSummary(){
         if (m.tid) await F.updateDoc(cDoc('treatments', m.tid), d); else await F.addDoc(cCol('treatments'), Object.assign({}, base, d, {tooth:'', notes:'', createdAt:now, by}));
       }
     }
-    if (w && saved.length) try { await syncTreatmentAssists(a, saved); } catch(e){ info('Saved, but the assistants could not be recorded: ' + errText(e)); }
+    if (w && saved.length && modOn('assists')) try { await syncTreatmentAssists(a, saved); } catch(e){ info('Saved, but the assistants could not be recorded: ' + errText(e)); }
     const upd = notes ? {summaryPending:false, summary:{notes, by, at:now}} : {summaryPending:true, skippedBy:by};
     Object.assign(upd, {noTr, noMed, noCost});
     if (completing) Object.assign(upd, {status:'billing', summarizedAt:now});

@@ -97,8 +97,16 @@ const CI = {
   attendance:'<circle cx="8" cy="8.5" r="6"/><path d="M8 5v3.7l2.4 1.5M6 1.2h4"/>',
   assists:'<path d="M5.5 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM1.5 14c.3-2.6 1.8-4 4-4s3.7 1.4 4 4M10.5 8.5l1.6 1.6 3-3.2"/>',
   setup:'<circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>'};
+/* Clinic options (Clinic setup → Clinic options, saved in clinicMeta/settings.mods): parts of the clinic the organization can
+   switch off. modOn(k) is false only when switched off; everything is on by default. */
+const CMODS = [['tally', 'Daily tally', 'End-of-day cash count, cash notes (denominations) asked at billing, tally reminders'],
+  ['petty', 'Petty cash', 'Petty cash box: top-ups and small spends'],
+  ['lab', 'Lab', 'Lab orders and lab payments'], ['materials', 'Materials', 'Material vendors and their bills'],
+  ['consultants', 'Consultants', 'Consultant doctors\' fees and payouts'], ['salary', 'Staff salary', 'Salary from attendance, in Accounts'],
+  ['assists', 'Patient assists', 'Assistants on each treatment, doctor approvals and incentives']];
+const modOn = k => ((cl.settings || {}).mods || {})[k] !== false;
 const CSECS = [['patients', 'Patients', () => can('patients') || can('treatments') || can('billing')], ['appointments', 'Appointments', () => can('appointments') || can('treatments')],
-  ['accounts', 'Accounts', () => can('accounts') || can('petty') || can('tally') || isOwnerLike()], ['reports', 'Reports', () => can('reports') || can('doctorReports')], ['assists', 'Patient assists', () => !!(orgCtx() && !orgCtx().support)], ['setup', 'Clinic setup', () => can('setup')]];
+  ['accounts', 'Accounts', () => can('accounts') || can('petty') || can('tally') || isOwnerLike()], ['reports', 'Reports', () => can('reports') || can('doctorReports')], ['assists', 'Patient assists', () => !!(orgCtx() && !orgCtx().support) && modOn('assists')], ['setup', 'Clinic setup', () => can('setup')]];
 
 function renderClinic(){
   const oc = orgCtx(); if (!oc || !feat('clinic') || window.__ordDrag || window.__apDrag) return;

@@ -4750,8 +4750,16 @@ const CI = {
   attendance:'<circle cx="8" cy="8.5" r="6"/><path d="M8 5v3.7l2.4 1.5M6 1.2h4"/>',
   assists:'<path d="M5.5 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM1.5 14c.3-2.6 1.8-4 4-4s3.7 1.4 4 4M10.5 8.5l1.6 1.6 3-3.2"/>',
   setup:'<circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>'};
+/* Clinic options (Clinic setup → Clinic options, saved in clinicMeta/settings.mods): parts of the clinic the organization can
+   switch off. modOn(k) is false only when switched off; everything is on by default. */
+const CMODS = [['tally', 'Daily tally', 'End-of-day cash count, cash notes (denominations) asked at billing, tally reminders'],
+  ['petty', 'Petty cash', 'Petty cash box: top-ups and small spends'],
+  ['lab', 'Lab', 'Lab orders and lab payments'], ['materials', 'Materials', 'Material vendors and their bills'],
+  ['consultants', 'Consultants', 'Consultant doctors\' fees and payouts'], ['salary', 'Staff salary', 'Salary from attendance, in Accounts'],
+  ['assists', 'Patient assists', 'Assistants on each treatment, doctor approvals and incentives']];
+const modOn = k => ((cl.settings || {}).mods || {})[k] !== false;
 const CSECS = [['patients', 'Patients', () => can('patients') || can('treatments') || can('billing')], ['appointments', 'Appointments', () => can('appointments') || can('treatments')],
-  ['accounts', 'Accounts', () => can('accounts') || can('petty') || can('tally') || isOwnerLike()], ['reports', 'Reports', () => can('reports') || can('doctorReports')], ['assists', 'Patient assists', () => !!(orgCtx() && !orgCtx().support)], ['setup', 'Clinic setup', () => can('setup')]];
+  ['accounts', 'Accounts', () => can('accounts') || can('petty') || can('tally') || isOwnerLike()], ['reports', 'Reports', () => can('reports') || can('doctorReports')], ['assists', 'Patient assists', () => !!(orgCtx() && !orgCtx().support) && modOn('assists')], ['setup', 'Clinic setup', () => can('setup')]];
 
 function renderClinic(){
   const oc = orgCtx(); if (!oc || !feat('clinic') || window.__ordDrag || window.__apDrag) return;
@@ -4852,7 +4860,7 @@ function clPatient(){
   if (p.missing) return '<button class="abk" id="clBack">← Patients</button><div class="empty">This patient no longer exists.</div>';
   const T = cl.pT || [], P = cl.pP || [], bill = billed(T), paid = paidSum(P);
   const docs = [...new Set([p.primaryDoctorId].concat(T.map(t => t.doctorId), (cl.pA || []).filter(a => a.status !== 'cancelled').map(a => a.doctorId)).filter(Boolean))];
-  const tabs = [['profile', 'Profile', true], ['doctors', 'Doctor history', can('appointments') || can('treatments')], ['assists', 'Assists', asSeePatient()], ['treatments', 'Treatments', can('treatments') || can('billing')], ['rx', 'Tablets / prescriptions', can('treatments') || can('billing')], ['billing', 'Bills', can('billing')], ['payments', 'Payments', can('billing')], ['ledger', 'Patient ledger', can('billing')], ['appointments', 'Visits & summaries', can('appointments') || can('treatments')], ['docs', 'Documents', can('patients') || can('treatments')],
+  const tabs = [['profile', 'Profile', true], ['doctors', 'Doctor history', can('appointments') || can('treatments')], ['assists', 'Assists', asSeePatient() && modOn('assists')], ['treatments', 'Treatments', can('treatments') || can('billing')], ['rx', 'Tablets / prescriptions', can('treatments') || can('billing')], ['billing', 'Bills', can('billing')], ['payments', 'Payments', can('billing')], ['ledger', 'Patient ledger', can('billing')], ['appointments', 'Visits & summaries', can('appointments') || can('treatments')], ['docs', 'Documents', can('patients') || can('treatments')],
     ['photos', 'Pre / post-op photos', can('treatments')], ['history', 'History', true]].filter(t => t[2]);
   if (!tabs.some(t => t[0] === cl.ptab)) cl.ptab = 'profile';
   const body = ({profile:() => clProfileForm(p), doctors:clDoctorHistory, assists:clPAssists, treatments:clTreatments, rx:clRx, billing:clBills, payments:clPayments, ledger:clLedger, appointments:clPAppts, docs:clDocs, photos:clPhotos, history:clHistory})[cl.ptab]();
@@ -5404,7 +5412,7 @@ function commitStatus(mk, led){
 }
 const ACC_TABS = [['overview', 'Overview', 'accounts'], ['tally', 'Daily tally', 'tally'], ['expenses', 'Clinic expenses', 'accounts'], ['petty', 'Petty cash', 'petty'],
   ['lab', 'Lab', 'accounts'], ['materials', 'Materials', 'accounts'], ['consultants', 'Consultants', 'accounts'], ['salary', 'Staff salary', 'accounts'], ['setup', 'Commitments & categories', 'accounts'], ['import', 'Past data & audit', 'accounts']];
-const accTabs = () => ACC_TABS.filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canManageAtt() && !(orgCtx() || {}).support)).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && isOwnerLike()));
+const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'consultants', 'salary'].includes(t[0]) || modOn(t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canManageAtt() && !(orgCtx() || {}).support)).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && isOwnerLike()));
 function clAccLoad(){
   const {F} = cloud, a = cl.acc;
   if (!a.month) a.month = todayKey.slice(0, 7);
@@ -6232,7 +6240,10 @@ function clReportHtml(){
 function clSetup(){
   const s = cl.settings;
   if (isOwner() && !cl.members && !cl.mLoading){ cl.mLoading = true; cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members')).then(qs => { cl.members = docsOf(qs).filter(m => !m.removed && m.active); cl.mLoading = false; if (cl.sec === 'setup') renderClinic(); }).catch(() => { cl.mLoading = false; }); }
-  return `<div class="clhead"><h2>Clinic setup</h2></div><div class="acards">
+  const mods = (cl.settings || {}).mods || {}, ws = canW('setup');
+  const opt = `<div class="box"><h3>Clinic options</h3><p class="stat" style="margin-top:0">Switch off the parts this clinic doesn't use. Switched off: hidden for everyone and not asked for; nothing recorded is deleted.</p>
+    <div class="psws">${CMODS.map(([k, t, sub]) => `<label class="psw mini${ws ? '' : ' dis'}"><input type="checkbox" data-mod="${k}"${mods[k] === false ? '' : ' checked'}${ws ? '' : ' disabled'}><span class="tg"></span><span class="pst"><b>${esc(t)}</b><small>${esc(sub)}</small></span></label>`).join('')}</div></div>`;
+  return `<div class="clhead"><h2>Clinic setup</h2></div><div class="acards">${opt}
     <div class="box"><h3>Doctors</h3>
       <form class="aform" id="clDocForm" novalidate>
         <label class="grow">Name<input id="dcName" placeholder="Dr. …"></label>
@@ -6677,6 +6688,15 @@ function clinicAccessHtml(m){
     <div class="feats" style="margin-top:6px">${CPERMS.map(([k, l, d]) => `<label title="${esc(d)}"><input type="checkbox" data-cp="${k}"${perms[k] ? ' checked' : ''}${isAdminRole(m.role) ? ' disabled' : ''}> ${l}</label>`).join('')}</div></div>`;
 }
 
+
+// Clinic setup → Clinic options: switch a part of the clinic on / off for everyone
+document.addEventListener('change', async e => {
+  const el = e.target; if (!el.matches || !el.matches('[data-mod]')) return;
+  const mods = Object.assign({}, (cl.settings || {}).mods || {}, {[el.dataset.mod]:el.checked});
+  try { await cloud.F.setDoc(cDoc('clinicMeta', 'settings'), {mods}, {merge:true}); cl.settings = Object.assign({}, cl.settings, {mods}); if (cl.acc) cl.acc.key = '';
+    info(`${(CMODS.find(m => m[0] === el.dataset.mod) || [0, ''])[1]} switched ${el.checked ? 'on' : 'off'} for everyone.`); el.blur(); renderClinic(); }
+  catch(x){ el.checked = !el.checked; info('Could not save: ' + errText(x)); }
+});
 /* ================= Clinic ↔ Planning Board, visit summaries, patient documents ================= */
 const DTYPE = {chief:'Chief doctor', primary:'Clinic doctor', consultant:'Consultant'};
 const DOC_KINDS = ['OPG', 'X-ray (IOPA)', 'Intraoral scan', 'CBCT', 'Blood test', 'Prescription', 'Consent form', 'Lab report', 'Other'];
@@ -6719,6 +6739,7 @@ const rowDisc = r => { const g = k => r.querySelector(`[data-sf="${k}"]`), cost 
 /* "Assisted by" for one treatment: a select like the doctor's (None or a name); "+" adds another assistant */
 const asSel = uid => `<select data-asel><option value="">— Assistant —</option>${(cl.dir || []).map(p => `<option value="${esc(p.uid)}"${p.uid === uid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
 function asPicker(t){
+  if (!modOn('assists')) return '';
   const on = t ? [...new Set(((cl.sum && cl.sum.AS) || []).filter(x => x.treatmentId === t.id).map(x => x.uid))] : [];
   return `<span class="asw" data-sf="asst">${(on.length ? on : ['']).map(asSel).join('')}<button type="button" class="ghost asplus" data-asplus title="Add another assistant">+</button></span>`;
 }
@@ -6796,7 +6817,7 @@ async function clSaveSummary(){
         if (m.tid) await F.updateDoc(cDoc('treatments', m.tid), d); else await F.addDoc(cCol('treatments'), Object.assign({}, base, d, {tooth:'', notes:'', createdAt:now, by}));
       }
     }
-    if (w && saved.length) try { await syncTreatmentAssists(a, saved); } catch(e){ info('Saved, but the assistants could not be recorded: ' + errText(e)); }
+    if (w && saved.length && modOn('assists')) try { await syncTreatmentAssists(a, saved); } catch(e){ info('Saved, but the assistants could not be recorded: ' + errText(e)); }
     const upd = notes ? {summaryPending:false, summary:{notes, by, at:now}} : {summaryPending:true, skippedBy:by};
     Object.assign(upd, {noTr, noMed, noCost});
     if (completing) Object.assign(upd, {status:'billing', summarizedAt:now});
@@ -6880,7 +6901,8 @@ async function clinicSyncNow(){
     // ---- organization reminders (one shared copy; anyone can close it for everyone) ----
     const ORG = [], OWN = [], cats = new Set(), ocats = new Set();
     // a kind switched off in Organization → Planning Board is neither created nor auto-closed
-    const kindOn = t => remKind(otLane(t));
+    const MODCAT = {tally:'tally', lab:'lab', vendor:'materials', salpay:'salary', conspay:'consultants'};
+    const kindOn = t => remKind(otLane(t)) && (!MODCAT[t.cat] || modOn(MODCAT[t.cat]));
     const opush = (cat, id, epic, title, o = {}) => { const t = Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'med'}, o); if (kindOn(t)) ORG.push(t); };
     const wpush = (cat, id, epic, title, o = {}) => { const t = Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'high'}, o); if (kindOn(t)) OWN.push(t); };
     if (can('treatments') === true || can('appointments') === true){ cats.add('sum');
@@ -7618,6 +7640,7 @@ const cdCounts = (pre, part) => Object.fromEntries(DENOMS.map(v => [v, Math.max(
 const cdGrid = (pre, part) => `<div class="cdgrid">${DENOMS.map(v => `<label><span>₹${v}</span><input type="number" min="0" step="1" id="${pre}${part}${v}" data-cd="${pre}" placeholder="0" inputmode="numeric"></label>`).join('')}</div>`;
 const cdChips = c => DENOMS.filter(v => +(c || {})[v]).map(v => `<span class="dchip">₹${v} × ${+c[v]}</span>`).join('');
 function cashPanel(pre, show){
+  if (!modOn('tally')) return '';            // Daily tally switched off: no cash notes asked at billing
   const n = CDX[pre] || 0;
   return `<div class="cashd" id="${pre}Cash"${show ? '' : ' hidden'}>
     <div class="cdh"><b>💵 Cash denominations</b></div>

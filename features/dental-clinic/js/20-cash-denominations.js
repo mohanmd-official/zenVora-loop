@@ -9,6 +9,7 @@ const cdCounts = (pre, part) => Object.fromEntries(DENOMS.map(v => [v, Math.max(
 const cdGrid = (pre, part) => `<div class="cdgrid">${DENOMS.map(v => `<label><span>₹${v}</span><input type="number" min="0" step="1" id="${pre}${part}${v}" data-cd="${pre}" placeholder="0" inputmode="numeric"></label>`).join('')}</div>`;
 const cdChips = c => DENOMS.filter(v => +(c || {})[v]).map(v => `<span class="dchip">₹${v} × ${+c[v]}</span>`).join('');
 function cashPanel(pre, show){
+  if (!modOn('tally')) return '';            // Daily tally switched off: no cash notes asked at billing
   const n = CDX[pre] || 0;
   return `<div class="cashd" id="${pre}Cash"${show ? '' : ' hidden'}>
     <div class="cdh"><b>💵 Cash denominations</b></div>
