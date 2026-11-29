@@ -29,10 +29,11 @@ Each feature folder: `feature.json` (name, order, enabled) · `tab.html` · `vie
 5. Everything is still ONE page and ONE script (one global scope). Order: core/js (file-name order) → each feature's
    js (feature `order`, then file name) → core/boot.js. CSS: core/css `NN < 50` → features' css → core/css `NN >= 50`.
    Only *top-level code that runs immediately* depends on this order.
-6. Keep the house style: compact one-line handlers, template strings for HTML, `esc()` on every user value, `inr()` for money.
-7. Rules: edit `core/firestore.rules` or `features/<name>/rules.part`, rebuild, and tell the user to publish
+6. **Look: Mint Glass** (`core/css/97-mint-glass.css`, loads last): teal `--accent` #0D7D72, mint `--mint` #3FBFAD, soft teal → white page, white 24px cards, pill buttons, Outfit font; dark mode tokens there too. Phones (≤760px): the top tabs become a floating bottom bar; the clinic menu a swipeable pill row. Style new parts with the tokens (`var(--accent)`, `--paper`, `--line`, `--muted`), never fixed indigo/teal hexes.
+7. Keep the house style: compact one-line handlers, template strings for HTML, `esc()` on every user value, `inr()` for money.
+8. Rules: edit `core/firestore.rules` or `features/<name>/rules.part`, rebuild, and tell the user to publish
    (`pbcopy < firestore.rules`, then Firebase console → Firestore → Rules → Publish).
-8. The user deploys with `git add -A && git commit -m "…" && git push`.
+9. The user deploys with `git add -A && git commit -m "…" && git push`.
 
 ## Core — `core/js/`
 | File | What's inside |

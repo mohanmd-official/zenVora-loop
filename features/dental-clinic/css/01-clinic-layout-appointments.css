@@ -18,7 +18,7 @@
 .gbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .gbar input[type=date]{margin-left:4px}
 .atbl td.bitems{white-space:normal;min-width:180px;max-width:360px}
-.linkbtn{background:none;border:0;padding:0;color:var(--accent,#4f46e5);cursor:pointer;font:inherit;font-size:13px}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent-ink,#0D7D72);cursor:pointer;font:inherit;font-size:13px}
 .pbills{display:flex;flex-direction:column;gap:4px;padding:6px 0}
 .pbills .ckl{font-size:13px}
 /* clinic layout: vertical menu + horizontal sub-tabs */

@@ -1,0 +1,109 @@
+/* =================== Mint Glass (chosen look, Nov 2026) ===================
+   Soft teal → white, white rounded cards, pill buttons, Outfit type. Loads last, so it only overrides.
+   Colours come from the tokens below; components further down use them. Phones (≤760px) get a floating
+   bottom tab bar instead of the top tabs. */
+:root{
+  --bg:#EEF8F6; --paper:#FFFFFF; --paper2:#F4FAF9; --panel:rgba(13,125,114,.06); --ink:#12302D; --muted:#4F6E6A; --line:#DCECE9;
+  --accent:#0D7D72; --accent-ink:#0D7D72; --mint:#3FBFAD; --mint-soft:rgba(63,191,173,.20);
+  --todo:#2A86AE; --done:#1E8A5A; --grid:#E8F3F1; --plan:#CFE3DF;
+  --glow1:rgba(63,191,173,.30); --glow2:rgba(47,169,201,.12);
+  --shadow:0 2px 6px rgba(13,125,114,.05),0 10px 28px rgba(13,125,114,.08);
+  --shadow-lg:0 4px 12px rgba(13,125,114,.08),0 22px 50px rgba(13,125,114,.14);
+  --head1:#CFEFE9;
+}
+:root[data-theme=dark]{
+  --bg:#0A1A19; --paper:#102725; --paper2:#0E2220; --panel:rgba(255,255,255,.05); --ink:#E2F3F0; --muted:#94B6B0; --line:#1F3E3A;
+  --accent:#0F8577; --accent-ink:#6FD8C8; --mint:#3FBFAD; --grid:#14302D; --plan:#2B4A46;
+  --glow1:rgba(43,179,162,.16); --glow2:rgba(47,169,201,.08);
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.28); --shadow-lg:0 4px 12px rgba(0,0,0,.45),0 20px 48px rgba(0,0,0,.4);
+  --head1:#0F2B28;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0A1A19; --paper:#102725; --paper2:#0E2220; --panel:rgba(255,255,255,.05); --ink:#E2F3F0; --muted:#94B6B0; --line:#1F3E3A;
+  --accent:#0F8577; --accent-ink:#6FD8C8; --mint:#3FBFAD; --grid:#14302D; --plan:#2B4A46;
+  --glow1:rgba(43,179,162,.16); --glow2:rgba(47,169,201,.08);
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.28); --shadow-lg:0 4px 12px rgba(0,0,0,.45),0 20px 48px rgba(0,0,0,.4);
+  --head1:#0F2B28;
+}}
+body{font-family:Outfit,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-size:14px;letter-spacing:0;
+  background:radial-gradient(1100px 520px at 10% -10%,var(--glow1),transparent 62%),radial-gradient(900px 500px at 110% 110%,var(--glow2),transparent 60%),linear-gradient(180deg,var(--head1) 0,var(--bg) 420px);background-attachment:fixed}
+::selection{background:color-mix(in srgb,var(--mint) 35%,transparent)}
+/* controls: pills */
+button{border-radius:999px;padding:7px 15px;font-weight:550}
+button.primary{background:var(--accent);border:1px solid transparent;color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 28%,transparent)}
+button.primary:hover{background:color-mix(in srgb,var(--accent) 88%,#000);filter:none;border-color:transparent}
+button:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+input,textarea,select{border-radius:14px;padding:8px 12px}
+input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 0 4px color-mix(in srgb,var(--mint) 22%,transparent)}
+/* header + tabs */
+.top{background:color-mix(in srgb,var(--paper) 62%,transparent);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.brand .logo{border-radius:14px}
+.tabs{background:var(--paper);border:0;border-radius:999px;padding:5px;box-shadow:var(--shadow)}
+.tabs :is(button,a){border-radius:999px;padding:8px 15px;color:var(--ink);font-weight:500}
+.tabs :is(button,a):hover{background:var(--paper2)}
+.tabs :is(button,a).on{background:var(--accent);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 30%,transparent)}
+.tabs :is(button,a).on svg{stroke:#fff;fill:none}
+#themeBtn{border-radius:50%}
+.seg{border-radius:999px;background:var(--panel);border:0;padding:4px}
+.seg button{border-radius:999px!important;padding:6px 14px;font-weight:500}
+.seg button.on{background:var(--paper);color:var(--accent-ink);font-weight:600;box-shadow:var(--shadow)}
+/* cards */
+.kpi{border-radius:24px;padding:16px 18px;background:var(--paper);border:0}
+.kpi::before{display:none}
+.kpi .kl{font-size:12px;letter-spacing:.02em;text-transform:none;font-weight:500;color:var(--muted)}
+.kpi .kv{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.box,.hcard,.pform,.phead,.aq,.visit,.titem,.req,.grant,.punch{border-radius:24px;border-color:transparent}
+.box h3,.hw h3{font-weight:600;font-size:15px}
+.atbl{border-radius:20px;border-color:transparent}
+.atbl th{background:var(--paper2);font-size:11px;font-weight:600;letter-spacing:.05em}
+.atbl tbody tr:not(.wk):not(.tot):hover td{background:color-mix(in srgb,var(--mint) 9%,var(--paper))}
+.atbl tr.wk td{background:color-mix(in srgb,var(--mint) 10%,var(--paper2))}
+.hw{border-radius:24px;border-color:transparent}
+.hw h3 .ic{border-radius:50%;background:color-mix(in srgb,var(--mint) 22%,var(--paper))}
+.qa button{border-radius:20px;background:color-mix(in srgb,var(--mint) 10%,var(--paper))}
+.col{border-radius:24px;background:color-mix(in srgb,var(--paper) 62%,transparent);border-color:transparent}
+.card{border-radius:16px;border-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.modal{border-radius:28px;border:0}
+.ov{background:rgba(10,40,36,.38)}
+.toast{border-radius:18px;border:0}
+.upill,.ast,.astat{border-radius:999px}
+.wbar i{background:linear-gradient(90deg,var(--accent),var(--mint))}
+/* left Features menu: a white rounded card, pill items */
+.clnav{background:color-mix(in srgb,var(--paper) 82%,transparent);border-right:0}
+@media (min-width:821px){
+  body.sidenav #clSeg{left:12px;top:calc(var(--hdrH,64px) + 12px);bottom:12px;width:200px;border-radius:24px;border:0;box-shadow:var(--shadow)}
+  body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add{margin-left:224px}
+}
+.clnav :is(button,a){border-radius:999px;padding:9px 12px;color:var(--ink);font-weight:500}
+.clnav :is(button,a):hover{background:var(--paper2)}
+.clnav :is(button,a).on{background:var(--accent);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 28%,transparent)}
+.clnav .clnavt{color:var(--muted)}
+.htabs :is(button,a).on{color:var(--accent-ink)}
+.orgrem,.orlane{border-radius:24px}
+.paybox,.reqbox{border-radius:24px}
+
+/* ---------- phones: floating bottom tab bar, roomier touch targets ---------- */
+@media (max-width:760px){
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in srgb,var(--paper) 88%,transparent);padding:10px 14px}
+  .top .tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;justify-content:space-around;
+    padding:8px;border-radius:999px;background:var(--paper);box-shadow:var(--shadow-lg);overflow-x:auto}
+  .top .tabs :is(button,a){flex:0 0 auto;width:50px;height:50px;padding:0;display:grid;place-items:center;border-radius:50%}
+  .top .tabs .lbl{display:none}
+  .top .tabs svg{width:21px;height:21px}
+  #exportBtn,#importBtn,#notifBtn,.brand .tag,.brand .tag+*{display:none!important}
+  .top{flex-wrap:nowrap;gap:8px}
+  .top #themeBtn{width:40px;height:40px;min-height:40px}
+  .brand h1{font-size:16px}
+  .view :is(button,select,input:not([type=checkbox]):not([type=radio])){min-height:44px}
+  body.sidenav #clSeg{overflow-x:auto;flex-wrap:nowrap}
+  body.sidenav .sn-sub{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+  body.sidenav .sn-sub a{white-space:nowrap}
+  .hgridw{margin-top:0;padding-top:12px}
+  .seg button{min-height:38px}
+  .clnav{border-radius:999px;margin:8px 12px;padding:5px;background:var(--paper);box-shadow:var(--shadow);border-bottom:0}
+  body.sidenav #clSeg{border-radius:999px;margin:8px 12px}
+  .clnav :is(button,a){min-height:40px}
+  .kpi .kv{font-size:22px}
+  .box,.hw,.kpi{border-radius:22px}
+}

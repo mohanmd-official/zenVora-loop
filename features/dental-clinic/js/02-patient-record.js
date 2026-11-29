@@ -237,7 +237,7 @@ function printDoc(title, inner){
   const s = cl.settings, org = orgCtx().org;
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
     body{font:13px/1.5 -apple-system,Segoe UI,Inter,sans-serif;color:#111;margin:32px}h1{font-size:20px;margin:0}h2{font-size:15px;margin:18px 0 6px}
-    .hd{display:flex;justify-content:space-between;border-bottom:2px solid ${esc(org.color || '#3730A3')};padding-bottom:10px;margin-bottom:14px}
+    .hd{display:flex;justify-content:space-between;border-bottom:2px solid ${esc(org.color || '#0D7D72')};padding-bottom:10px;margin-bottom:14px}
     table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd}td.n,th.n{text-align:right}
     .tot td{font-weight:700;border-top:2px solid #111}.muted{color:#666;font-size:12px}@media print{button{display:none}}</style></head><body>
     <div class="hd"><div style="display:flex;gap:12px;align-items:center">${org.logo ? `<img src="${org.logo}" style="height:46px">` : ''}<div><h1>${esc(s.clinicName || org.name)}</h1><div class="muted">${esc([s.address, s.phone, s.gstin && 'GSTIN ' + s.gstin].filter(Boolean).join(' · '))}</div></div></div><div style="text-align:right"><b>${esc(title)}</b><div class="muted">Printed ${esc(new Date().toLocaleString())}</div></div></div>

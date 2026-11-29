@@ -196,8 +196,8 @@ function refreshTabs(){
   ['#exportBtn', '#importBtn'].forEach(s => $(s).hidden = !agenda);
   if (!agenda) $('#notifBtn').hidden = true; else updNotifBtn();
   const uo = $('#userOrg');
-  if (oc && !oc.support){ uo.hidden = false; uo.innerHTML = `<i class="sw" style="background:${esc(oc.org.color || '#3730A3')}"></i>${esc(oc.org.name)} · ${esc(oc.me.title || ROLE_LABEL[role] || '')}`; }
-  else if (isSup){ uo.hidden = false; uo.innerHTML = '<i class="sw" style="background:#3730A3"></i>Zenvora Loop · Super Admin'; }
+  if (oc && !oc.support){ uo.hidden = false; uo.innerHTML = `<i class="sw" style="background:${esc(oc.org.color || '#0D7D72')}"></i>${esc(oc.org.name)} · ${esc(oc.me.title || ROLE_LABEL[role] || '')}`; }
+  else if (isSup){ uo.hidden = false; uo.innerHTML = '<i class="sw" style="background:#0D7D72"></i>Zenvora Loop · Super Admin'; }
   else uo.hidden = true;
   const bar = $('#supBar');
   if (oc && oc.support){
@@ -468,7 +468,7 @@ function authBrandShow(b){
   const el = $('#auth .auth-brand'); if (!el) return;
   if (!b){ el.innerHTML = AUTH_BRAND0; el.classList.remove('org'); $('#authSub').textContent = 'Sign in with the email and password you were given.'; applyTheme(null); return; }
   el.classList.add('org');
-  el.innerHTML = `${b.logo ? `<img src="${b.logo}" alt="">` : `<span class="auth-ini" style="background:${esc(b.color || '#4338CA')}">${initial(b.name)}</span>`}<div><b>${esc(b.name)}</b><small>on Zenvora Loop · <button type="button" class="link" id="brandOff" title="Not from ${esc(b.name)}? Show the plain sign-in page">not ${esc(b.name)}?</button></small></div>`;
+  el.innerHTML = `${b.logo ? `<img src="${b.logo}" alt="">` : `<span class="auth-ini" style="background:${esc(b.color || '#0D7D72')}">${initial(b.name)}</span>`}<div><b>${esc(b.name)}</b><small>on Zenvora Loop · <button type="button" class="link" id="brandOff" title="Not from ${esc(b.name)}? Show the plain sign-in page">not ${esc(b.name)}?</button></small></div>`;
   $('#authSub').textContent = `Sign in to ${b.name} with the email and password you were given.`;
   applyTheme(b.color);
 }
@@ -508,7 +508,7 @@ const custom = t => Object.assign(new Error(t), {code:'custom'});
 const keepTyping = el => el.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
 const initial = s => esc(String(s || '?').trim().charAt(0).toUpperCase());
 const roleRank = r => ({owner:0, orgadmin:0, manager:1, employee:2})[r] ?? 3;
-const PALETTE = ['#3730A3', '#0F766E', '#0369A1', '#7C3AED', '#BE185D', '#B45309', '#15803D', '#B91C1C', '#334155'];
+const PALETTE = ['#0D7D72', '#3730A3', '#0369A1', '#7C3AED', '#BE185D', '#B45309', '#15803D', '#B91C1C', '#334155'];
 const swatchesHtml = (id, cur) => `<div class="swatches" data-sw="${id}">${PALETTE.map(c => `<button type="button" data-c="${c}" style="background:${c}"${c.toLowerCase() === String(cur).toLowerCase() ? ' class="on"' : ''} title="${c}"></button>`).join('')}<input type="color" id="${id}" value="${esc(cur)}" title="Custom colour"></div>`;
 // switches the Super Admin turns on per organization: [key, label, about, needs another switch]; features add theirs (ZL.add flags)
 const FEATURES = [['agenda', 'Agenda Handler', 'boards, calendar, tasks']];

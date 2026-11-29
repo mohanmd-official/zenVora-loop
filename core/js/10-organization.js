@@ -45,7 +45,7 @@ function renderOrg(){
   document.querySelectorAll('#orgSeg button').forEach(b => { b.hidden = !secs.includes(b.dataset.s); b.classList.toggle('on', b.dataset.s === orgView.sec); });
   const pend = (orgView.reqs || []).filter(r => r.status === 'pending').length;
   $('#orgSeg [data-s=support]').textContent = 'Support access' + (pend ? ` (${pend})` : '');
-  $('#orgTitle').innerHTML = `<span class="sw" style="background:${esc(oc.org.color || '#3730A3')}"></span> ${esc(oc.org.name)}`;
+  $('#orgTitle').innerHTML = `<span class="sw" style="background:${esc(oc.org.color || '#0D7D72')}"></span> ${esc(oc.org.name)}`;
   orgLoad();
   const L = orgView.members;
   $('#orgStat').textContent = L ? `${(n => n + (n === 1 ? ' active person' : ' active people'))(L.filter(m => m.active && !m.removed).length)}${oc.support ? ' · read-only support view' : ''}` : '';

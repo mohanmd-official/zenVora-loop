@@ -54,10 +54,10 @@ function renderHome(){
   const body = $('#homeBody'); if (!body) return;
   homeLoad();
   if (keepTyping(body)) return;
-  const oc = orgCtx(), org = oc && !oc.support ? oc.org : null, color = org ? org.color || '#4338CA' : '#4338CA';
+  const oc = orgCtx(), org = oc && !oc.support ? oc.org : null, color = org ? org.color || '#0D7D72' : '#0D7D72';
   const who = oc ? fullName(oc.me) : cloud && cloud.user ? (cloud.user.displayName || (cloud.user.email || '').split('@')[0]) : '';
   const L = homeLayout();
-  body.innerHTML = `<div class="hbanner" style="background:linear-gradient(120deg, ${esc(color)}, color-mix(in srgb, ${esc(color)} 55%, #a855f7) 60%, color-mix(in srgb, ${esc(color)} 40%, #0f172a))">
+  body.innerHTML = `<div class="hbanner" style="background:linear-gradient(125deg, #3FBFAD, #1E9C8E 55%, #0D7D72)">
       ${org && org.logo ? `<img src="${org.logo}" class="hlogo" alt="">` : `<span class="hlogo zl">${ZL_LOGO}</span>`}
       <div><b>${esc(org ? org.name : cloud && cloud.isSuper ? 'Zenvora Loop · Super Admin' : state.settings.name)}</b><span>${esc(greet())}${who ? ', ' + esc(firstName(who)) : ''} · ${esc(fmtLong(todayKey))}</span></div></div>
     <div class="hgridw"><div class="hwtop"><h2>Your day</h2><button id="hCustomize">✎ Customize</button></div>
@@ -71,7 +71,7 @@ function wTeam(){
   const oc = orgCtx(), me = oc.me, mgr = home.team ? home.team.find(m => m.uid === me.reportsTo) : null;
   const mgrName = mgr ? fullName(mgr) : me.reportsToName || '', mgrTitle = mgr ? (mgr.title || ROLE_LABEL[mgr.role]) : me.reportsToTitle || '';
   const reportees = (home.team || []).filter(m => m.reportsTo === cloud.uid);
-  return `<div class="hrow"><div class="havatar" style="width:44px;height:44px;font-size:18px;border-radius:12px;margin:0;background:${esc(oc.org.color || '#4338CA')}">${initial(fullName(me))}</div><div><b>${esc(fullName(me))}</b><span class="stat">${esc(me.title || ROLE_LABEL[oc.role] || '')}</span></div></div>
+  return `<div class="hrow"><div class="havatar" style="width:44px;height:44px;font-size:18px;border-radius:12px;margin:0;background:${esc(oc.org.color || '#0D7D72')}">${initial(fullName(me))}</div><div><b>${esc(fullName(me))}</b><span class="stat">${esc(me.title || ROLE_LABEL[oc.role] || '')}</span></div></div>
     ${mgrName ? `<div class="hh">Reporting manager</div><div class="hrow"><div class="uav">${initial(mgrName)}</div><div><b>${esc(mgrName)}</b><span class="stat">${esc(mgrTitle || '')}</span></div></div>` : ''}
     ${reportees.length ? `<div class="hh">Reportees</div>${reportees.map(m => `<div class="hrow"><div class="uav">${initial(fullName(m))}</div><div><b>${esc(fullName(m))}</b><span class="stat">${esc(m.title || ROLE_LABEL[m.role])}</span></div></div>`).join('')}` : ''}`;
 }

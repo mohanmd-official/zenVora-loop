@@ -21,7 +21,7 @@ const whoMatch = it => team.who === 'all' || whoKey(it) === team.who;
 const isMine = it => !(it.shared && it.assigneeUid && it.assigneeUid !== myUid());
 
 /* avatars: initials on a colour picked from the name, so a person always has the same colour */
-const AV_COL = ['#6366F1', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#64748B'];
+const AV_COL = ['#0D7D72', '#2FA9C9', '#5FB98A', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#64748B'];
 const avCol = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return AV_COL[h % AV_COL.length]; };
 const initials = n => String(n || '?').replace(/^(dr|mr|mrs|ms)\.?\s+/i, '').split(/\s+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 const avatar = (name, cls = '', id = '') => `<span class="av ${cls}"${id ? ` id="${id}"` : ''} style="background:${avCol(name)}" title="${esc(name)}">${esc(initials(name))}</span>`;
