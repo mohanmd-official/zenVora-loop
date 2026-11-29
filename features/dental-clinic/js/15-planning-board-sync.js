@@ -17,8 +17,10 @@ async function clinicSyncNow(){
     const push = (id, epic, title, o = {}) => R.push(Object.assign({id:'zc-' + id, epic, title, day:todayKey, priority:'med'}, o));
     // ---- organization reminders (one shared copy; anyone can close it for everyone) ----
     const ORG = [], OWN = [], cats = new Set(), ocats = new Set();
-    const opush = (cat, id, epic, title, o = {}) => ORG.push(Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'med'}, o));
-    const wpush = (cat, id, epic, title, o = {}) => OWN.push(Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'high'}, o));
+    // a kind switched off in Organization → Planning Board is neither created nor auto-closed
+    const kindOn = t => remKind(otLane(t));
+    const opush = (cat, id, epic, title, o = {}) => { const t = Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'med'}, o); if (kindOn(t)) ORG.push(t); };
+    const wpush = (cat, id, epic, title, o = {}) => { const t = Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'high'}, o); if (kindOn(t)) OWN.push(t); };
     if (can('treatments') === true || can('appointments') === true){ cats.add('sum');
       (await q('appointments', W('summaryPending', '==', true))).forEach(a => opush('sum', 'sum-' + a.id, 'Treatment plan description', `Treatment plan description needs to be updated for ${a.patientName} (${fmtDM(a.date)}, ${dName(a.doctorId)})`, {priority:'high', link:{pid:a.patientId, tab:'appointments'}})); }
     if (can('treatments') === true || can('billing') === true){ cats.add('doc');
@@ -55,10 +57,11 @@ async function clinicSyncNow(){
         tals.filter(t => t.diff).forEach(t => wpush('tally', 'tdiff-' + t.date, 'Daily tally', `Cash ${t.diff > 0 ? 'excess' : 'shortfall'} of ${inr(Math.abs(t.diff))} on ${fmtShort(t.date)}: review`, {link:{sec:'accounts', tab:'tally', day:t.date}}));
       }
     }
-    if (rem) await otMerge('orgTasks', ORG, cats, ['fu']);
-    if (owner && rem) await otMerge('ownerTasks', OWN, ocats, []);
+    const keep = cs => { [...cs].forEach(c => { const ln = otLane({cat:c, day:''}); if (!remKind(ln) && !(c === 'fu' && remKind('review'))) cs.delete(c); }); return cs; };
+    if (rem) await otMerge('orgTasks', ORG, keep(cats), ['fu']);
+    if (owner && rem) await otMerge('ownerTasks', OWN, keep(ocats), []);
     // ---- personal: only the visits waiting for your payment ----
-    if (rem && can('billing') === true){
+    if (remKind('billing') && can('billing') === true){
       (await q('appointments', W('status', '==', 'billing'))).forEach(a => push('bill-' + a.id, 'Billing pending', `Take payment & complete the visit: ${a.patientName} (${fmtDM(a.date)})`, {priority:'high', link:{pid:a.patientId, tab:'appointments'}}));
     }
     const remChanged = stable(R.map(r => r.id + r.title)) !== stable((cl.reminders || []).map(r => r.id + r.title));
@@ -68,7 +71,7 @@ async function clinicSyncNow(){
     let changed = false;
     // older versions copied every clinic reminder onto each person's board: those copies go; the shared ones live in "Organization reminders"
     const before = state.items.length;
-    state.items = state.items.filter(it => !/^zc-/.test(it.id) || (/^zc-bill-/.test(it.id) && (rem || it.status === 'done')));
+    state.items = state.items.filter(it => !/^zc-/.test(it.id) || (/^zc-bill-/.test(it.id) && (remKind('billing') || it.status === 'done')));
     if (state.items.length !== before) changed = true;
     R.forEach(r => {
       const it = state.items.find(i => i.id === r.id);
@@ -166,7 +169,7 @@ function otWatch(){
   if (isOwnerLike()) cl.otUnsub.push(F.onSnapshot(cDoc('clinicMeta', 'ownerTasks'), s => { cl.ownT = (s.exists() && s.data().items) || {}; again(); }, () => { cl.ownT = {}; }));
 }
 const otList = () => [...Object.entries(cl.orgT || {}).map(([id, t]) => Object.assign({id, src:'orgTasks'}, t)), ...Object.entries(cl.ownT || {}).map(([id, t]) => Object.assign({id, src:'ownerTasks', owner:true}, t))];
-const otOpen = () => otList().filter(t => t.status === 'open' && (t.day || '') <= todayKey).sort((a, b) => (b.priority === 'high') - (a.priority === 'high') || (a.createdAt || 0) - (b.createdAt || 0));
+const otOpen = () => otList().filter(t => t.status === 'open' && (t.day || '') <= todayKey && remKind(otLane(t))).sort((a, b) => (b.priority === 'high') - (a.priority === 'high') || (a.createdAt || 0) - (b.createdAt || 0));
 const agoTxt = ms => { const h = Math.floor((Date.now() - ms) / 3600000); return h < 1 ? 'just now' : h < 24 ? h + 'h ago' : Math.floor(h / 24) + 'd ago'; };
 function otRow(t){
   const open = t.status === 'open';
@@ -179,7 +182,7 @@ let orgRemOpen = (() => { try { return localStorage.getItem('zl-orgrem') !== '0'
 /* Organization reminders, laid out like a Jira board: one column per kind of work, each with its own count.
    Yesterday's visits are on their own; older follow-ups go with the call-backs for missed visits. */
 const OT_LANES = [
-  ['yday', "Yesterday's visits · follow up", t => t.cat === 'fu' && t.day === todayKey],
+  ['review', "Review calls · yesterday's patients", t => t.cat === 'fu' && t.day === todayKey],
   ['notes', 'Notes to update', t => t.cat === 'sum'],
   ['calls', 'Call-backs & older follow-ups', t => t.cat === 'miss' || t.cat === 'fu'],
   ['docs', 'Documents to upload', t => t.cat === 'doc'],

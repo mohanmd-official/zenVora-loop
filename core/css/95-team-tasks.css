@@ -147,3 +147,7 @@
 .dlist{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto}
 .dlrow{display:flex;gap:8px;align-items:center;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;font:inherit}
 .dlrow .dlt{flex:1;min-width:0}.dlrow .stat{white-space:nowrap}
+/* one switch per kind of organization reminder, under the main switch */
+.pkinds{display:flex;flex-direction:column;gap:6px;margin:-2px 0 4px 28px;padding-left:14px;border-left:2px solid var(--line)}
+.pkg{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 0 2px}
+.psw.mini{padding:8px 12px}.psw.mini .pst small{font-size:12px}

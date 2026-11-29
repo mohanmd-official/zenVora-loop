@@ -36,6 +36,14 @@ ZL.add({
   // the Planning Board: organization reminders panel, and tasks that open a patient / an account page
   boardPanel:renderOrgRem,
   remHint:'Clinic reminders (follow-ups, documents, payments due, tallies)',
+  // the kinds of clinic reminders the Account Manager can switch on / off one by one (Organization → Planning Board)
+  remKinds:[['review', "Review calls · yesterday's patients", 'Each day, yesterday\'s patients are added to the Review calls column for a follow-up call', 'Patient reminders'],
+    ['calls', 'Call-backs & older follow-ups', 'Missed visits to reschedule, follow-ups not yet called', 'Patient reminders'],
+    ['notes', 'Notes to update', 'Visits still missing their treatment plan description', 'Patient reminders'],
+    ['docs', 'Documents to upload', 'X-rays / OPGs not uploaded for treatments that need them', 'Patient reminders'],
+    ['billing', 'Billing pending', "Visits waiting for payment, on the biller's own board", 'Patient reminders'],
+    ['tally', 'Tally & month close', 'Daily tally not done, cash differences, close last month\'s accounts (also the banner on Accounts)', 'Accounts reminders'],
+    ['money', 'Expenses & payments due', 'Rent, salaries, consultants, vendors and other commitments due (also the banner on Accounts)', 'Accounts reminders']],
   link:{ok:link => !!(link && orgCtx() && feat('clinic')), open:clOpenLink, label:'Open in Clinic →'},
   home:{
     load:clHomeLoad, reset:clHomeReset, quick:clQuick, click:clHomeClick,

@@ -1069,6 +1069,10 @@ a.plink{color:inherit;text-decoration:none}a.plink:hover{text-decoration:underli
 .dlist{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto}
 .dlrow{display:flex;gap:8px;align-items:center;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;font:inherit}
 .dlrow .dlt{flex:1;min-width:0}.dlrow .stat{white-space:nowrap}
+/* one switch per kind of organization reminder, under the main switch */
+.pkinds{display:flex;flex-direction:column;gap:6px;margin:-2px 0 4px 28px;padding-left:14px;border-left:2px solid var(--line)}
+.pkg{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 0 2px}
+.psw.mini{padding:8px 12px}.psw.mini .pst small{font-size:12px}
 </style>
 </head>
 <body>
@@ -2504,6 +2508,8 @@ const feat = f => { const c = orgCtx(); return c ? !!((c.org.features || {})[f])
 // rem = organization reminders, assign = who may give tasks to colleagues ('all' | 'mgr' | 'off')
 const plannerCfg = () => Object.assign({board:true, rem:true, assign:'all'}, ((orgCtx() || {}).org || {}).planner || {});
 const remOn = () => plannerCfg().rem !== false;
+// one kind of organization reminder (features list theirs in `remKinds`); off when reminders are off or that kind is switched off
+const remKind = k => remOn() && !((plannerCfg().remOff || {})[k]);
 const agendaOn = () => mode !== 'cloud' || !!(cloud && cloud.isSuper) || (feat('agenda') && (plannerCfg().board !== false || isAdminRole(orgCtx().role)));
 /* Roles. Owner and Account Manager are both organization admins (ADMIN_ROLES): every admin check goes through isAdminRole,
    so the Owner inherits everything an Account Manager may do. Owner adds: only an Owner can change another Owner, and
@@ -3358,13 +3364,16 @@ function orgPlanner(){
     <div class="psws">
       ${sw('board', c.board !== false, 'Planning Board for everyone', 'Off: only Account Managers keep the Planning Board. Everyone\'s tasks are kept and come back when you turn it on again.', !agenda)}
       ${sw('rem', c.rem !== false, 'Organization reminders', rem.length ? rem.map(f => f.remHint).join(' · ') + ' on the Planning Board and Home, for everyone. Off: nobody sees them.' : 'Shared reminders on the Planning Board and Home (they come from features such as the Clinic).', !(agenda || rem.length))}
+      ${c.rem !== false ? (() => { const K = ZL.list.filter(f => f.remKinds && f.flags && f.flags.some(x => feat(x[0]))).flatMap(f => f.remKinds), off = c.remOff || {}, G = [...new Set(K.map(k => k[3] || ''))];
+        return K.length ? `<div class="pkinds">${G.map(g => `${g ? `<div class="pkg">${esc(g)}</div>` : ''}${K.filter(k => (k[3] || '') === g).map(([k, t, sub]) => `<label class="psw mini"><input type="checkbox" data-plk="${esc(k)}"${off[k] ? '' : ' checked'}><span class="tg"></span><span class="pst"><b>${esc(t)}</b><small>${esc(sub)}</small></span></label>`).join('')}`).join('')}</div>` : ''; })() : ''}
       <div class="psw sel${agenda ? '' : ' dis'}"><span class="pst"><b>Who can give tasks to colleagues</b><small>A task given to someone shows on both boards (theirs and the person who gave it), like Jira. The Account Manager sees who did what in each task's activity.</small></span>
         <select data-pl="assign"${agenda ? '' : ' disabled'}>${[['all', 'Everyone'], ['mgr', 'Managers & Account Managers'], ['off', 'Nobody (switched off)']].map(([v, l]) => `<option value="${v}"${c.assign === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
     </div></div></div>`;
 }
 async function savePlanner(k, v){
   const oc = orgCtx(), cur = Object.assign({board:true, rem:true, assign:'all'}, oc.org.planner || {}), next = Object.assign({}, cur, {[k]:v});
-  try { await cloud.F.updateDoc(cloud.F.doc(cloud.fs, 'orgs', oc.orgId), {planner:next}); oc.org.planner = next; info('Saved for everyone in ' + oc.org.name + '.'); render(); }
+  if (k === 'remOff') next.remOff = Object.assign({}, cur.remOff || {}, v);   // {kind: true} = that kind switched off
+  try { await cloud.F.updateDoc(cloud.F.doc(cloud.fs, 'orgs', oc.orgId), {planner:next}); oc.org.planner = next; info('Saved for everyone in ' + oc.org.name + '.'); if (document.activeElement) document.activeElement.blur(); render(); if (state.settings.view === 'org') renderOrg(); }
   catch(err){ info('Could not save: ' + errText(err)); renderOrg(); }
 }
 function orgSupport(){
@@ -3451,6 +3460,7 @@ async function joinPending(uid, extra){
 }
 $('#orgSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ orgView.sec = b.dataset.s; orgView.edit = null; orgView.msg = null; renderOrg(); } });
 $('#orgBody').addEventListener('change', e => {
+  const pk = e.target.closest('[data-plk]'); if (pk) return savePlanner('remOff', {[pk.dataset.plk]:!pk.checked});
   const pl = e.target.closest('[data-pl]'); if (pl) return savePlanner(pl.dataset.pl, pl.type === 'checkbox' ? pl.checked : pl.value);
 });
 $('#orgBody').addEventListener('submit', async e => {
@@ -5476,9 +5486,9 @@ function clAccounts(){
   if (d.err) return head + `<div class="auth-err">${esc(d.err)}</div>`;
   let banner = '';
   { const pm = mShift(todayKey.slice(0, 7), -1), cm = (ameta().closed || {})[pm];
-    if (canW('accounts') && !cm) banner += `<div class="nag${+todayKey.slice(8) > 5 ? ' late' : ''}">${+todayKey.slice(8) > 5 ? '⚠ ' : ''}${esc(monthLabel(pm))} accounts aren't closed yet (due by the 5th). Check its expenses, bills and tallies, then <button class="primary" data-closem="${pm}" style="padding:3px 10px;margin-left:6px">Close ${esc(parseDay(pm + '-01').toLocaleDateString([], {month:'long'}))} accounts</button></div>`;
+    if (canW('accounts') && !cm && remKind('tally')) banner += `<div class="nag${+todayKey.slice(8) > 5 ? ' late' : ''}">${+todayKey.slice(8) > 5 ? '⚠ ' : ''}${esc(monthLabel(pm))} accounts aren't closed yet (due by the 5th). Check its expenses, bills and tallies, then <button class="primary" data-closem="${pm}" style="padding:3px 10px;margin-left:6px">Close ${esc(parseDay(pm + '-01').toLocaleDateString([], {month:'long'}))} accounts</button></div>`;
     else if (cm && a.month === pm) banner += `<div class="nag" style="border-color:var(--done)">✓ ${esc(monthLabel(pm))} accounts closed by ${esc(cm.name || '')} on ${esc(fmtShort(dayKey(cm.at)))}</div>`; }
-  if (can('accounts') && d.led && monthly){
+  if (can('accounts') && d.led && monthly && remKind('money')){
     const cs = commitStatus(a.month, d.led), late = cs.filter(x => x.late), due = cs.filter(x => !x.done && !x.late);
     banner += late.length ? `<div class="nag late">⚠ Overdue for ${esc(monthLabel(a.month))}: ${late.map(x => esc(x.c.name)).join(', ')}: these were due by ${esc(fmtLong(dueFor(a.month)))}.</div>`
       : due.length ? `<div class="nag">${esc(monthLabel(a.month))} commitments due by ${esc(fmtLong(dueFor(a.month)))}: ${due.map(x => esc(x.c.name)).join(', ')}</div>` : '';
@@ -6869,8 +6879,10 @@ async function clinicSyncNow(){
     const push = (id, epic, title, o = {}) => R.push(Object.assign({id:'zc-' + id, epic, title, day:todayKey, priority:'med'}, o));
     // ---- organization reminders (one shared copy; anyone can close it for everyone) ----
     const ORG = [], OWN = [], cats = new Set(), ocats = new Set();
-    const opush = (cat, id, epic, title, o = {}) => ORG.push(Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'med'}, o));
-    const wpush = (cat, id, epic, title, o = {}) => OWN.push(Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'high'}, o));
+    // a kind switched off in Organization → Planning Board is neither created nor auto-closed
+    const kindOn = t => remKind(otLane(t));
+    const opush = (cat, id, epic, title, o = {}) => { const t = Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'med'}, o); if (kindOn(t)) ORG.push(t); };
+    const wpush = (cat, id, epic, title, o = {}) => { const t = Object.assign({id:'zc-' + id, cat, epic, title, day:todayKey, priority:'high'}, o); if (kindOn(t)) OWN.push(t); };
     if (can('treatments') === true || can('appointments') === true){ cats.add('sum');
       (await q('appointments', W('summaryPending', '==', true))).forEach(a => opush('sum', 'sum-' + a.id, 'Treatment plan description', `Treatment plan description needs to be updated for ${a.patientName} (${fmtDM(a.date)}, ${dName(a.doctorId)})`, {priority:'high', link:{pid:a.patientId, tab:'appointments'}})); }
     if (can('treatments') === true || can('billing') === true){ cats.add('doc');
@@ -6907,10 +6919,11 @@ async function clinicSyncNow(){
         tals.filter(t => t.diff).forEach(t => wpush('tally', 'tdiff-' + t.date, 'Daily tally', `Cash ${t.diff > 0 ? 'excess' : 'shortfall'} of ${inr(Math.abs(t.diff))} on ${fmtShort(t.date)}: review`, {link:{sec:'accounts', tab:'tally', day:t.date}}));
       }
     }
-    if (rem) await otMerge('orgTasks', ORG, cats, ['fu']);
-    if (owner && rem) await otMerge('ownerTasks', OWN, ocats, []);
+    const keep = cs => { [...cs].forEach(c => { const ln = otLane({cat:c, day:''}); if (!remKind(ln) && !(c === 'fu' && remKind('review'))) cs.delete(c); }); return cs; };
+    if (rem) await otMerge('orgTasks', ORG, keep(cats), ['fu']);
+    if (owner && rem) await otMerge('ownerTasks', OWN, keep(ocats), []);
     // ---- personal: only the visits waiting for your payment ----
-    if (rem && can('billing') === true){
+    if (remKind('billing') && can('billing') === true){
       (await q('appointments', W('status', '==', 'billing'))).forEach(a => push('bill-' + a.id, 'Billing pending', `Take payment & complete the visit: ${a.patientName} (${fmtDM(a.date)})`, {priority:'high', link:{pid:a.patientId, tab:'appointments'}}));
     }
     const remChanged = stable(R.map(r => r.id + r.title)) !== stable((cl.reminders || []).map(r => r.id + r.title));
@@ -6920,7 +6933,7 @@ async function clinicSyncNow(){
     let changed = false;
     // older versions copied every clinic reminder onto each person's board: those copies go; the shared ones live in "Organization reminders"
     const before = state.items.length;
-    state.items = state.items.filter(it => !/^zc-/.test(it.id) || (/^zc-bill-/.test(it.id) && (rem || it.status === 'done')));
+    state.items = state.items.filter(it => !/^zc-/.test(it.id) || (/^zc-bill-/.test(it.id) && (remKind('billing') || it.status === 'done')));
     if (state.items.length !== before) changed = true;
     R.forEach(r => {
       const it = state.items.find(i => i.id === r.id);
@@ -7018,7 +7031,7 @@ function otWatch(){
   if (isOwnerLike()) cl.otUnsub.push(F.onSnapshot(cDoc('clinicMeta', 'ownerTasks'), s => { cl.ownT = (s.exists() && s.data().items) || {}; again(); }, () => { cl.ownT = {}; }));
 }
 const otList = () => [...Object.entries(cl.orgT || {}).map(([id, t]) => Object.assign({id, src:'orgTasks'}, t)), ...Object.entries(cl.ownT || {}).map(([id, t]) => Object.assign({id, src:'ownerTasks', owner:true}, t))];
-const otOpen = () => otList().filter(t => t.status === 'open' && (t.day || '') <= todayKey).sort((a, b) => (b.priority === 'high') - (a.priority === 'high') || (a.createdAt || 0) - (b.createdAt || 0));
+const otOpen = () => otList().filter(t => t.status === 'open' && (t.day || '') <= todayKey && remKind(otLane(t))).sort((a, b) => (b.priority === 'high') - (a.priority === 'high') || (a.createdAt || 0) - (b.createdAt || 0));
 const agoTxt = ms => { const h = Math.floor((Date.now() - ms) / 3600000); return h < 1 ? 'just now' : h < 24 ? h + 'h ago' : Math.floor(h / 24) + 'd ago'; };
 function otRow(t){
   const open = t.status === 'open';
@@ -7031,7 +7044,7 @@ let orgRemOpen = (() => { try { return localStorage.getItem('zl-orgrem') !== '0'
 /* Organization reminders, laid out like a Jira board: one column per kind of work, each with its own count.
    Yesterday's visits are on their own; older follow-ups go with the call-backs for missed visits. */
 const OT_LANES = [
-  ['yday', "Yesterday's visits · follow up", t => t.cat === 'fu' && t.day === todayKey],
+  ['review', "Review calls · yesterday's patients", t => t.cat === 'fu' && t.day === todayKey],
   ['notes', 'Notes to update', t => t.cat === 'sum'],
   ['calls', 'Call-backs & older follow-ups', t => t.cat === 'miss' || t.cat === 'fu'],
   ['docs', 'Documents to upload', t => t.cat === 'doc'],
@@ -8203,6 +8216,14 @@ ZL.add({
   // the Planning Board: organization reminders panel, and tasks that open a patient / an account page
   boardPanel:renderOrgRem,
   remHint:'Clinic reminders (follow-ups, documents, payments due, tallies)',
+  // the kinds of clinic reminders the Account Manager can switch on / off one by one (Organization → Planning Board)
+  remKinds:[['review', "Review calls · yesterday's patients", 'Each day, yesterday\'s patients are added to the Review calls column for a follow-up call', 'Patient reminders'],
+    ['calls', 'Call-backs & older follow-ups', 'Missed visits to reschedule, follow-ups not yet called', 'Patient reminders'],
+    ['notes', 'Notes to update', 'Visits still missing their treatment plan description', 'Patient reminders'],
+    ['docs', 'Documents to upload', 'X-rays / OPGs not uploaded for treatments that need them', 'Patient reminders'],
+    ['billing', 'Billing pending', "Visits waiting for payment, on the biller's own board", 'Patient reminders'],
+    ['tally', 'Tally & month close', 'Daily tally not done, cash differences, close last month\'s accounts (also the banner on Accounts)', 'Accounts reminders'],
+    ['money', 'Expenses & payments due', 'Rent, salaries, consultants, vendors and other commitments due (also the banner on Accounts)', 'Accounts reminders']],
   link:{ok:link => !!(link && orgCtx() && feat('clinic')), open:clOpenLink, label:'Open in Clinic →'},
   home:{
     load:clHomeLoad, reset:clHomeReset, quick:clQuick, click:clHomeClick,

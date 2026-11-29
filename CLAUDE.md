@@ -116,4 +116,5 @@ code in `js/`, hooks in `js/99-register.js`, rules in `rules.part` → `python3 
 - A task with a colleague (another login) as assignee has `shared:true` and lives only in `orgs/{id}/tasks`; everything else stays in `users/{uid}/tasks`. `setAssignee` moves it; `pushChanges` writes each kind to its own place in separate batches.
 - Only the reporter (or the Account Manager) deletes a shared task; carried-over notes use a fixed id (`co-<day>`) so two boards never duplicate them.
 - `isMine(it)` decides reminders, the overdue count and Home "My tasks": a task you gave to someone else doesn't nag you.
+- Reminder kinds: features list `remKinds:[[key, title, hint, group]]` in `ZL.add`; Organization → Planning Board shows a switch for each under *Organization reminders*, saved as `planner.remOff{key:true}`; `remKind(key)` (core) = reminders on and that kind not off. Clinic kinds: review, calls, notes, docs, billing, tally, money (`otLane` maps a reminder to its kind; the Accounts banners follow tally / money).
 - New org-wide switches go in `orgs/{id}.planner` (the Account Manager may only change the fields listed in the `orgs/{o}` update rule).

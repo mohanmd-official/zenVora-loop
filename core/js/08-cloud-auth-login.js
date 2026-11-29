@@ -12,6 +12,8 @@ const feat = f => { const c = orgCtx(); return c ? !!((c.org.features || {})[f])
 // rem = organization reminders, assign = who may give tasks to colleagues ('all' | 'mgr' | 'off')
 const plannerCfg = () => Object.assign({board:true, rem:true, assign:'all'}, ((orgCtx() || {}).org || {}).planner || {});
 const remOn = () => plannerCfg().rem !== false;
+// one kind of organization reminder (features list theirs in `remKinds`); off when reminders are off or that kind is switched off
+const remKind = k => remOn() && !((plannerCfg().remOff || {})[k]);
 const agendaOn = () => mode !== 'cloud' || !!(cloud && cloud.isSuper) || (feat('agenda') && (plannerCfg().board !== false || isAdminRole(orgCtx().role)));
 /* Roles. Owner and Account Manager are both organization admins (ADMIN_ROLES): every admin check goes through isAdminRole,
    so the Owner inherits everything an Account Manager may do. Owner adds: only an Owner can change another Owner, and

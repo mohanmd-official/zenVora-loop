@@ -142,13 +142,16 @@ function orgPlanner(){
     <div class="psws">
       ${sw('board', c.board !== false, 'Planning Board for everyone', 'Off: only Account Managers keep the Planning Board. Everyone\'s tasks are kept and come back when you turn it on again.', !agenda)}
       ${sw('rem', c.rem !== false, 'Organization reminders', rem.length ? rem.map(f => f.remHint).join(' · ') + ' on the Planning Board and Home, for everyone. Off: nobody sees them.' : 'Shared reminders on the Planning Board and Home (they come from features such as the Clinic).', !(agenda || rem.length))}
+      ${c.rem !== false ? (() => { const K = ZL.list.filter(f => f.remKinds && f.flags && f.flags.some(x => feat(x[0]))).flatMap(f => f.remKinds), off = c.remOff || {}, G = [...new Set(K.map(k => k[3] || ''))];
+        return K.length ? `<div class="pkinds">${G.map(g => `${g ? `<div class="pkg">${esc(g)}</div>` : ''}${K.filter(k => (k[3] || '') === g).map(([k, t, sub]) => `<label class="psw mini"><input type="checkbox" data-plk="${esc(k)}"${off[k] ? '' : ' checked'}><span class="tg"></span><span class="pst"><b>${esc(t)}</b><small>${esc(sub)}</small></span></label>`).join('')}`).join('')}</div>` : ''; })() : ''}
       <div class="psw sel${agenda ? '' : ' dis'}"><span class="pst"><b>Who can give tasks to colleagues</b><small>A task given to someone shows on both boards (theirs and the person who gave it), like Jira. The Account Manager sees who did what in each task's activity.</small></span>
         <select data-pl="assign"${agenda ? '' : ' disabled'}>${[['all', 'Everyone'], ['mgr', 'Managers & Account Managers'], ['off', 'Nobody (switched off)']].map(([v, l]) => `<option value="${v}"${c.assign === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
     </div></div></div>`;
 }
 async function savePlanner(k, v){
   const oc = orgCtx(), cur = Object.assign({board:true, rem:true, assign:'all'}, oc.org.planner || {}), next = Object.assign({}, cur, {[k]:v});
-  try { await cloud.F.updateDoc(cloud.F.doc(cloud.fs, 'orgs', oc.orgId), {planner:next}); oc.org.planner = next; info('Saved for everyone in ' + oc.org.name + '.'); render(); }
+  if (k === 'remOff') next.remOff = Object.assign({}, cur.remOff || {}, v);   // {kind: true} = that kind switched off
+  try { await cloud.F.updateDoc(cloud.F.doc(cloud.fs, 'orgs', oc.orgId), {planner:next}); oc.org.planner = next; info('Saved for everyone in ' + oc.org.name + '.'); if (document.activeElement) document.activeElement.blur(); render(); if (state.settings.view === 'org') renderOrg(); }
   catch(err){ info('Could not save: ' + errText(err)); renderOrg(); }
 }
 function orgSupport(){
@@ -235,6 +238,7 @@ async function joinPending(uid, extra){
 }
 $('#orgSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ orgView.sec = b.dataset.s; orgView.edit = null; orgView.msg = null; renderOrg(); } });
 $('#orgBody').addEventListener('change', e => {
+  const pk = e.target.closest('[data-plk]'); if (pk) return savePlanner('remOff', {[pk.dataset.plk]:!pk.checked});
   const pl = e.target.closest('[data-pl]'); if (pl) return savePlanner(pl.dataset.pl, pl.type === 'checkbox' ? pl.checked : pl.value);
 });
 $('#orgBody').addEventListener('submit', async e => {
