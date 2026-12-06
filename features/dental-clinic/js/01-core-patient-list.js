@@ -139,7 +139,7 @@ const PSORT = {num:['Patient No. (1 → latest)', (a, b) => codeNo(a.code) - cod
 function loadAllPatients(force){
   const L = liveDocs('patients'); if (L){ if (force || !cl.allP) cl.allP = L.slice(); return; }
   if (cl.allBusy) return; cl.allBusy = true;
-  liveCol('patients').then(ps => { cl.allP = ps.slice(); cl.allBusy = false; bumpCounter(); if (cl.sec === 'patients' && !cl.pid && !cl.newP) renderClinic(); })
+  liveCol('patients').then(ps => { cl.allP = ps.slice(); cl.allBusy = false; bumpCounter(); document.dispatchEvent(new CustomEvent('zl:patients')); if (cl.sec === 'patients' && !cl.pid && !cl.newP) renderClinic(); })
     .catch(e => { cl.allBusy = false; cl.allP = []; info('Patients could not load: ' + errText(e)); });
 }
 async function bumpCounter(){          // new patients continue after the highest imported patient number

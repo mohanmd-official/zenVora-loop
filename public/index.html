@@ -4901,7 +4901,7 @@ const PSORT = {num:['Patient No. (1 → latest)', (a, b) => codeNo(a.code) - cod
 function loadAllPatients(force){
   const L = liveDocs('patients'); if (L){ if (force || !cl.allP) cl.allP = L.slice(); return; }
   if (cl.allBusy) return; cl.allBusy = true;
-  liveCol('patients').then(ps => { cl.allP = ps.slice(); cl.allBusy = false; bumpCounter(); if (cl.sec === 'patients' && !cl.pid && !cl.newP) renderClinic(); })
+  liveCol('patients').then(ps => { cl.allP = ps.slice(); cl.allBusy = false; bumpCounter(); document.dispatchEvent(new CustomEvent('zl:patients')); if (cl.sec === 'patients' && !cl.pid && !cl.newP) renderClinic(); })
     .catch(e => { cl.allBusy = false; cl.allP = []; info('Patients could not load: ' + errText(e)); });
 }
 async function bumpCounter(){          // new patients continue after the highest imported patient number
@@ -7403,6 +7403,7 @@ function asMine(d){
     </tbody></table></div>`;
 }
 function asApprove(d){
+  if (asOwner()) loadAllPatients();      // the add form below searches every patient, not only those seen on the Patients page
   const A = cl.asst, f = A.f, own = asOwner(), dir = d.dir || [], all = (d.all || []).filter(x => x.status !== 'void' || f.st === 'void');
   const L = all.filter(x => (f.st === 'all' || (x.status || 'pending') === f.st) && (!f.from || x.date >= f.from) && (!f.to || x.date <= f.to) && (!f.who || x.uid === f.who)
     && (!f.ty || x.typeId === f.ty) && (!f.q || String(x.patientName || '').toLowerCase().includes(f.q.toLowerCase())))
@@ -7416,8 +7417,8 @@ function asApprove(d){
       <form class="aform" id="clAsAdmin" novalidate style="margin-top:8px">
         <label>Staff *<select id="aaWho"><option value="">— Select —</option>${dir.map(p => opt(p.uid, p.name)).join('')}</select></label>
         <label>Date *<input type="date" id="aaDate" value="${todayKey}" max="${todayKey}"></label>
-        <label class="grow">Patient *<input id="aaPat" list="aaPats" placeholder="Patient name or number"><datalist id="aaPats">${(cl.allP || []).slice(0, 3000).map(p => `<option value="${esc(pName(p))} · ${esc(p.code || '')}">`).join('')}</datalist></label>
-        <label>Treatment *<select id="aaType"><option value="">— Select —</option>${cl.types.filter(t => t.active !== false).map(t => opt(t.id, t.name)).join('')}<option value="other">Other</option></select></label>
+        <label class="grow">Patient *<input id="aaPat" list="aaPats" placeholder="Type a patient name or number" autocomplete="off"><datalist id="aaPats">${asPatOpts()}</datalist></label>
+        <label class="grow">Treatment *<select id="aaType">${asTypeOpts(null)}</select></label>
         <label>Doctor<select id="aaDoc">${docOpts('', '— Select —')}</select></label>
         <label class="grow">Reason *<input id="aaWhy" placeholder="e.g. Riya forgot to log it"></label>
         <button class="primary" type="submit">Add</button></form></details>` : ''}
@@ -7482,13 +7483,42 @@ async function asSubmit(){
   } catch(e){ info('Could not save: ' + errText(e)); }
 }
 // Owner / Account Manager: add for someone, any date
+/* "Add an assist for someone": the patient list (loaded here too, not only after the Patients page was opened), and once a
+   patient is picked, that patient's own treatments first; choosing one fills in its date and doctor and links the assist to it. */
+const asPatOpts = () => (cl.allP || []).map(p => `<option value="${esc(pName(p))} · ${esc(p.code || '')}">`).join('');
+const asPickedPat = () => { const v = (($('#aaPat') || {}).value || '').trim(), code = (v.split('·')[1] || '').trim(); return v ? (cl.allP || []).find(x => code ? x.code === code : pName(x).toLowerCase() === v.toLowerCase()) : null; };
+function asTypeOpts(T, p){
+  const types = cl.types.filter(t => t.active !== false), mine = (T || []).filter(t => !isMed(t) && t.status !== 'planned').sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 40);
+  return `<option value="">— Select —</option>${mine.length ? `<optgroup label="${esc(pName(p))}'s treatments">${mine.map(t => `<option value="t:${esc(t.id)}">${esc(fmtShort(t.date))} · ${esc(t.typeName)}${t.tooth ? ' (' + esc(t.tooth) + ')' : ''} · ${esc(dName(t.doctorId) || t.doctorName || '')}</option>`).join('')}</optgroup>` : ''}
+    <optgroup label="Any treatment">${types.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="other">Other</option></optgroup>`;
+}
+async function asPatPicked(){
+  const p = asPickedPat(), sel = $('#aaType'); if (!sel) return;
+  if (!p){ cl.asst.pT = null; sel.innerHTML = asTypeOpts(null); return; }
+  const L = liveDocs('treatments'), T = L ? L.filter(t => t.patientId === p.id) : await cloud.F.getDocs(cloud.F.query(cCol('treatments'), cloud.F.where('patientId', '==', p.id))).then(docsOf).catch(() => []);
+  cl.asst.pT = T; sel.innerHTML = asTypeOpts(T, p); if (T.some(t => !isMed(t) && t.status !== 'planned')) sel.selectedIndex = 1;
+  asTreatPicked();
+}
+function asTreatPicked(){
+  const v = ($('#aaType') || {}).value || ''; if (!v.startsWith('t:')) return;
+  const t = (cl.asst.pT || []).find(x => x.id === v.slice(2)); if (!t) return;
+  if ($('#aaDate')) $('#aaDate').value = t.date; if ($('#aaDoc') && t.doctorId) $('#aaDoc').value = t.doctorId;
+}
+document.addEventListener('change', e => { if (e.target.id === 'aaPat') asPatPicked(); if (e.target.id === 'aaType') asTreatPicked(); });
+document.addEventListener('zl:patients', () => { const dl = $('#aaPats'); if (dl) dl.innerHTML = asPatOpts(); });
+document.addEventListener('input', e => { if (e.target.id === 'aaPat' && asPickedPat()) asPatPicked(); });
 async function asAdminAdd(){
   const {F} = cloud, who = $('#aaWho').value, date = $('#aaDate').value, ty = $('#aaType').value, why = $('#aaWhy').value.trim(), pv = $('#aaPat').value.trim();
   if (!who || !date || !ty || !pv) return info('Choose the staff member, date, patient and treatment.'); if (!why) return info('Enter the reason (kept in the audit log).');
   const code = (pv.split('·')[1] || '').trim(), p = (cl.allP || []).find(x => code ? x.code === code : pName(x).toLowerCase() === pv.toLowerCase());
-  const st = (cl.asst.d.dir || []).find(x => x.uid === who) || {name:''}, t = cl.types.find(x => x.id === ty), doc = $('#aaDoc').value;
-  const x = {uid:who, name:st.name, date, patientName:p ? pName(p) : pv, patientId:p ? p.id : '', appointmentId:'', treatmentId:'', typeId:t ? t.id : 'other', typeName:t ? t.name : 'Other', doctorId:doc, approverUid:approverOf(doc), note:'', status:'pending', addedBy:cloud.user.email || '', addedByName:fullName(orgCtx().me) || '', at:Date.now(), history:[{at:Date.now(), by:cloud.user.email || '', change:'added for ' + st.name, reason:why}]};
-  try { const r = await F.addDoc(cCol('assists'), x); asAudit(Object.assign({id:r.id}, x, {status:''}), 'added on behalf', why, {uid:who, name:st.name, typeName:x.typeName, date}); if (p) asPatientNames(p.id, [st.name], date);
+  const tr = ty.startsWith('t:') ? (cl.asst.pT || []).find(y => y.id === ty.slice(2)) : null;   // one of this patient's treatments
+  const st = (cl.asst.d.dir || []).find(x => x.uid === who) || {name:''}, t = tr ? {id:tr.typeId || 'other', name:tr.typeName} : cl.types.find(x => x.id === ty), doc = $('#aaDoc').value || (tr && tr.doctorId) || '';
+  const x = {uid:who, name:st.name, date, patientName:p ? pName(p) : pv, patientId:p ? p.id : '', appointmentId:tr ? tr.appointmentId || '' : '', treatmentId:tr ? tr.id : '', typeId:t ? t.id : 'other', typeName:t ? t.name : 'Other', doctorId:doc, approverUid:approverOf(doc), note:'', status:'pending', addedBy:cloud.user.email || '', addedByName:fullName(orgCtx().me) || '', at:Date.now(), history:[{at:Date.now(), by:cloud.user.email || '', change:'added for ' + st.name, reason:why}]};
+  if (!p) return info('Pick the patient from the list.');
+  try { let r;
+    if (tr){ const id = `t-${tr.id}-${who}`, ex = await F.getDoc(cDoc('assists', id)); if (ex.exists() && ex.data().status !== 'void') return info(`${st.name} is already recorded on this treatment.`);
+      if (ex.exists()) return info('This assist was voided before; restore it from the list (Voided) instead.'); await F.setDoc(cDoc('assists', id), x); r = {id}; }
+    else r = await F.addDoc(cCol('assists'), x); asAudit(Object.assign({id:r.id}, x, {status:''}), 'added on behalf', why, {uid:who, name:st.name, typeName:x.typeName, date}); if (p) asPatientNames(p.id, [st.name], date);
     info(`Added for ${st.name}: waiting for approval.`); cl.asst.addOpen = false; cl.asKey = ''; renderClinic(); } catch(e){ info('Could not save: ' + errText(e)); }
 }
 async function asAdminEdit(id){
@@ -8302,7 +8332,7 @@ const liveDocs = c => cl.live && cl.live[c] && cl.live[c].docs;
 function liveStop(){ Object.values(cl.live || {}).forEach(e => { try { e.unsub && e.unsub(); } catch(x){} }); cl.live = {}; }
 // a change arrived: the patient list follows it; reports work it out again next time they're shown
 function liveChanged(c){
-  if (c === 'patients'){ cl.allP = liveDocs('patients').slice(); if (state.settings.view === 'clinic' && cl.sec === 'patients' && !cl.pid && !cl.newP) renderSoon('clinic', renderClinic); }
+  if (c === 'patients'){ cl.allP = liveDocs('patients').slice(); document.dispatchEvent(new CustomEvent('zl:patients')); if (state.settings.view === 'clinic' && cl.sec === 'patients' && !cl.pid && !cl.newP) renderSoon('clinic', renderClinic); }
   if (cl.rep && cl.rep.data) cl.rep.key = '';            // a report already shown is worked out again (from memory) next time; one still loading isn't interrupted
 }
 // documents with date in [from, to]: from the live copy when it is already open, else a date-range query (reads only that range)

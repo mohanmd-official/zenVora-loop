@@ -24,7 +24,7 @@ const liveDocs = c => cl.live && cl.live[c] && cl.live[c].docs;
 function liveStop(){ Object.values(cl.live || {}).forEach(e => { try { e.unsub && e.unsub(); } catch(x){} }); cl.live = {}; }
 // a change arrived: the patient list follows it; reports work it out again next time they're shown
 function liveChanged(c){
-  if (c === 'patients'){ cl.allP = liveDocs('patients').slice(); if (state.settings.view === 'clinic' && cl.sec === 'patients' && !cl.pid && !cl.newP) renderSoon('clinic', renderClinic); }
+  if (c === 'patients'){ cl.allP = liveDocs('patients').slice(); document.dispatchEvent(new CustomEvent('zl:patients')); if (state.settings.view === 'clinic' && cl.sec === 'patients' && !cl.pid && !cl.newP) renderSoon('clinic', renderClinic); }
   if (cl.rep && cl.rep.data) cl.rep.key = '';            // a report already shown is worked out again (from memory) next time; one still loading isn't interrupted
 }
 // documents with date in [from, to]: from the live copy when it is already open, else a date-range query (reads only that range)
