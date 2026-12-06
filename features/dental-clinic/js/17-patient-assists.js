@@ -108,7 +108,7 @@ function asApprove(d){
       <select data-asf="who"><option value="">All assistants</option>${dir.map(p => opt(p.uid, p.name, f.who)).join('')}</select>
       <select data-asf="ty"><option value="">All treatments</option>${cl.types.map(t => opt(t.id, t.name, f.ty)).join('')}</select>
       <input type="search" data-asf="q" placeholder="Patient name" value="${esc(f.q)}">
-      ${f.st === 'pending' && L.some(mayDecide) ? `<span class="sp"></span><button class="primary" data-asall>Approve all shown (${L.filter(mayDecide).length})</button>` : ''}</div>
+      </div>
     <div class="awrap"><table class="atbl"><thead><tr><th>Patient</th><th>Date</th><th>Treatment</th><th>Assistant</th><th>Doctor</th><th>Approval</th><th>Incentive</th><th></th></tr></thead><tbody>
     ${L.map(x => `<tr data-as="${esc(x.id)}"><td>${x.patientId ? `<a class="plink" href="#/clinic/patients/${esc(x.patientId)}/assists" target="_blank" title="Open the patient (new tab)"><b>${esc(x.patientName || '')}</b> ↗</a>` : `<b>${esc(x.patientName || '')}</b>`}${earlier(x)}</td><td>${esc(fmtShort(x.date))}</td><td>${esc(x.typeName || '—')}</td><td>${esc(x.name || '')}${x.addedBy && x.addedByName && x.addedByName !== x.name ? `<span class="sub2">added by ${esc(x.addedByName)}</span>` : ''}</td><td>${esc(dName(x.doctorId) || '—')}</td>
       <td>${asBadge(x)}${(x.history || []).length ? `<span class="sub2" title="${esc((x.history || []).map(h => `${fmt(h.at)} ${h.by}: ${h.change}${h.reason ? ' (' + h.reason + ')' : ''}`).join('\n'))}">✎ changed ${(x.history || []).length}×</span>` : ''}</td><td>${AS_ELIG[x.status || 'pending']}</td>

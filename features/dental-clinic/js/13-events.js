@@ -262,7 +262,6 @@ $('#clBody').addEventListener('click', async e => {
     const asp = t.closest('[data-asperson]'); if (asp){ cl.asst.person = asp.dataset.asperson; return renderClinic(); }
     if (t.closest('[data-asok]')) return asDecide([t.closest('[data-as]').dataset.as], 'approved');
     if (t.closest('[data-asno]')) return asDecide([t.closest('[data-as]').dataset.as], 'rejected');
-    if (t.closest('[data-asall]')){ const ids = [...document.querySelectorAll('#clBody [data-as] [data-asok]')].map(b => b.closest('[data-as]').dataset.as); if (!confirm(`Approve ${plural(ids.length, 'assist')} for incentive?`)) return; return asDecide(ids, 'approved'); }
     if (t.closest('[data-asvoid]')) return asVoid(t.closest('[data-as]').dataset.as);
     if (t.closest('[data-asedit]')){ cl.asst.edit = t.closest('[data-as]').dataset.as; return renderClinic(); }
     if (t.closest('[data-asedx]')){ cl.asst.edit = null; return renderClinic(); }
