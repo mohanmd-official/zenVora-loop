@@ -115,18 +115,12 @@ $('#clBody').addEventListener('input', e => {
   const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const tt = $('#rxTot'); if (tt) tt.textContent = inr([...document.querySelectorAll('#rxMeds [data-mr]')].reduce((s, r) => s + parseInt((r.querySelector('b[data-mf="cost"]').textContent || '0').replace(/[^0-9]/g, '') || 0), 0)); }
   if (e.target.matches('#tlOut,#tlAdd,#tlTotal,[data-den],[data-dapp],#tlAck,#tlAckD')) tallyCalc();
   if (e.target.matches('[data-ccost]')){ clearTimeout(e.target._t); e.target._t = setTimeout(() => consSaveCost(e.target), 700); }
-  if (e.target.matches('[data-asf=q]')){ clearTimeout(asQTimer); const t = e.target; asQTimer = setTimeout(() => asFilterSet(t), 300); }
   if (e.target.id === 'clQ'){ cl.q = e.target.value; clearTimeout(clQTimer); clQTimer = setTimeout(clDoSearch, 250); }
   if (e.target.id === 'pfDob' && $('#pfAge')){ const a = $('#pfAge'); a.disabled = !!e.target.value; a.value = ''; a.placeholder = e.target.value ? ageOf({dob:e.target.value}) : 'if DOB unknown'; }
 });
 /* Patient assists filters: a focused box (the dropdown just used, or the search box) used to hold back the redraw, so the
-   list never changed. Apply the filter, redraw, and put the cursor back in the search box when typing there. */
-let asQTimer;
-function asFilterSet(t){
-  const f = cl.asst.f, k = t.dataset.asf; if (f[k] === t.value) return; f[k] = t.value; if (k === 'from') cl.asKey = '';
-  const pos = k === 'q' ? t.selectionStart : null; document.activeElement.blur(); renderClinic();
-  if (pos != null){ const q = $('#clBody [data-asf=q]'); if (q){ q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} } }
-}
+   list never changed. Apply the filter and redraw. */
+function asFilterSet(t){ const f = cl.asst.f, k = t.dataset.asf; if (f[k] === t.value) return; f[k] = t.value; document.activeElement.blur(); renderClinic(); }
 $('#clBody').addEventListener('change', async e => {
   const {F} = cloud, t = e.target;
   if (t.id === 'tfType'){ const o = t.selectedOptions[0]; if (o) $('#tfCost').value = o.dataset.cost; }
@@ -154,9 +148,9 @@ $('#clBody').addEventListener('change', async e => {
     if (t.matches('[data-tst]')){ await F.updateDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid), {status:t.value}); }
     if (t.id === 'stDueDay'){ const v = Math.round(+t.value || 0); if (v < 1 || v > 28) return info('Pick a day from 1 to 28.'); const m = ameta(); m.dueDay = v; await saveAMeta(m); cl.ameta = Object.assign({}, cl.ameta || {}, {dueDay:v}); info(`Payments are now due by day ${v} of the next month.`); clinicSync(true); return renderClinic(); }
     if (t.matches('[data-cmamt]')){ const m = ameta(), c = m.commitments.find(x => x.id === t.closest('[data-cm]').dataset.cm); c.amount = Math.max(0, +t.value || 0); await saveAMeta(m); info('Saved.'); }
-    if (t.matches('[data-asrate]')){ const d = cl.asst.d, cur = ((d.pay || []).find(p => p.id === 'rates') || {}).rates || {}, rates = Object.assign({}, cur, {[t.closest('[data-asr]').dataset.asr]:Math.max(0, +t.value || 0)});
-      await F.setDoc(cDoc('assistPay', 'rates'), {rates}); const r = (d.pay || []).find(p => p.id === 'rates'); if (r) r.rates = rates; else (d.pay = d.pay || []).push({id:'rates', rates}); info('Saved.'); document.activeElement.blur(); return renderClinic(); }
-    if (t.matches('[data-aspay]')){ const d = cl.asst.d, id = 'e-' + t.closest('[data-as]').dataset.as, x = {amount:Math.max(0, +t.value || 0), at:Date.now()};
+    if (t.matches('[data-asrate]')){ const rates = Object.assign({}, cl.asRates || {}, {[t.closest('[data-asr]').dataset.asr]:Math.max(0, +t.value || 0)});
+      await F.setDoc(cDoc('assistPay', 'rates'), {rates}); cl.asRates = rates; cl.asKey = ''; info('Saved.'); document.activeElement.blur(); return renderClinic(); }
+    if (t.matches('[data-asunit]')){ const d = cl.asst.d, id = 'e-' + t.closest('[data-as]').dataset.as, unit = Math.max(0, +t.value || 0), x = {unit, amount:unit * Math.max(1, +t.dataset.q || 1), at:Date.now()};   // ₹ per tooth × teeth
       await F.setDoc(cDoc('assistPay', id), x); const r = (d.pay || []).find(p => p.id === id); if (r) Object.assign(r, x); else (d.pay = d.pay || []).push(Object.assign({id}, x)); info('Saved.'); document.activeElement.blur(); return renderClinic(); }
     if (t.matches('[data-medprice]')){ await F.updateDoc(cDoc('medicines', t.closest('[data-med]').dataset.med), {price:Math.max(0, +t.value || 0)}); info('Saved.'); }
     if (t.matches('[data-medunit]')){ await F.updateDoc(cDoc('medicines', t.closest('[data-med]').dataset.med), {unit:t.value}); info('Saved.'); }
@@ -267,6 +261,7 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-mrdel]') && t.closest('#rxMeds')){ t.closest('[data-mr]').remove(); return; }
     const rxp = t.closest('[data-rxprint]'); if (rxp) return printRx(rxp.dataset.rxprint);
     const ast = t.closest('[data-astab]'); if (ast){ cl.asst.tab = ast.dataset.astab; cl.asst.person = ''; return renderClinic(); }
+    if (t.closest('[data-assort]')){ cl.asst.desc = !cl.asst.desc; return renderClinic(); }
     const asm = t.closest('[data-asm]'); if (asm){ cl.asst.month = mShift(cl.asst.month, +asm.dataset.asm); cl.asKey = ''; return renderClinic(); }
     const asp = t.closest('[data-asperson]'); if (asp){ cl.asst.person = asp.dataset.asperson; return renderClinic(); }
     if (t.closest('[data-asok]')) return asDecide([t.closest('[data-as]').dataset.as], 'approved');

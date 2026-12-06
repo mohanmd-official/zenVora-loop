@@ -5,7 +5,13 @@ function clSetup(){
   const mods = (cl.settings || {}).mods || {}, ws = canW('setup');
   const opt = `<div class="box"><h3>Clinic options</h3><p class="stat" style="margin-top:0">Switch off the parts this clinic doesn't use. Switched off: hidden for everyone and not asked for; nothing recorded is deleted.</p>
     <div class="psws">${CMODS.map(([k, t, sub]) => `<label class="psw mini${ws ? '' : ' dis'}"><input type="checkbox" data-mod="${k}"${mods[k] === false ? '' : ' checked'}${ws ? '' : ' disabled'}><span class="tg"></span><span class="pst"><b>${esc(t)}</b><small>${esc(sub)}</small></span></label>`).join('')}</div></div>`;
-  return `<div class="clhead"><h2>Clinic setup</h2></div><div class="acards">${opt}
+  // Patient assist incentives: ₹ per tooth for each treatment (Owner / Account Manager)
+  if (asOwner() && modOn('assists') && !cl.asRates && !cl.asRLoad){ cl.asRLoad = true; cloud.F.getDoc(cDoc('assistPay', 'rates')).then(s => { cl.asRates = (s.exists() && s.data().rates) || {}; cl.asRLoad = false; if (cl.sec === 'setup') renderClinic(); }).catch(() => { cl.asRates = {}; cl.asRLoad = false; }); }
+  const asr = asOwner() && modOn('assists') && cl.asRates ? `<div class="box"><h3>Patient assist incentives</h3><p class="stat" style="margin-top:0">₹ an assistant earns per tooth for each approved assist. A treatment on 2 teeth pays twice; the amount can still be changed on each assist under Patient assists.</p>
+      <div class="awrap"><table class="atbl"><thead><tr><th>Treatment</th><th class="num">₹ per tooth</th></tr></thead><tbody>
+      ${cl.types.filter(t => t.active !== false).concat([{id:'other', name:'Other'}]).map(t => `<tr data-asr="${esc(t.id)}"><td>${esc(t.name)}</td><td class="num"><input type="number" data-asrate min="0" step="10" value="${+cl.asRates[t.id] || 0}" style="width:90px"></td></tr>`).join('')}
+      </tbody></table></div></div>` : '';
+  return `<div class="clhead"><h2>Clinic setup</h2></div><div class="acards">${opt}${asr}
     <div class="box"><h3>Doctors</h3>
       <form class="aform" id="clDocForm" novalidate>
         <label class="grow">Name<input id="dcName" placeholder="Dr. …"></label>

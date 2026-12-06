@@ -302,7 +302,9 @@ service cloud.firestore {
             || (perm(o, 'billing') && ob().status != 'draft' && ob().paid == 0 && reasonAdded() && nb().total == nb().subtotal - nb().discount && nb().total >= 0
                 && changed().hasOnly(['items', 'subtotal', 'discount', 'total', 'date', 'status', 'history']) && nb().paid == ob().paid
                 && ((nb().paid > 0 && nb().paid >= nb().total && nb().status == 'paid') || (nb().paid > 0 && nb().paid < nb().total && nb().status == 'partly') || (nb().paid == 0 && nb().status in ['ack', 'pending'])))
-            // the visit's doctor corrected
+            // admins keep the number of teeth (qty) in step with the treatment
+          || (isOrgAdmin(o) && changed().hasOnly(['qty']))
+          // the visit's doctor corrected
             || changed().hasOnly(['doctorId'])
             // cancel, with a reason
             || (nb().status == 'cancelled' && changed().hasOnly(['status', 'cancel', 'replacedBy', 'history']) && nb().cancel.reason.size() > 0
@@ -394,10 +396,10 @@ service cloud.firestore {
       // Patient assists: one record per assistant per treatment. Created pending (by the assistant, or by whoever saves the visit's
       // treatments, or by an admin for anyone, any date). The treating doctor (approverUid), the Chief doctor (perm assistApprove) or an
       // admin decides once: pending → approved | rejected. Admins may correct any record; a correction of a decided record sends it back
-      // to pending (re-approval). Nothing is ever deleted: a record is voided. No incentive amounts are stored here.
+      // to pending (re-approval). Nothing is ever deleted: a record is voided. No incentive amounts are stored here; qty = number of teeth on the treatment.
       match /assists/{x} {
         function asFields() { return ['uid', 'name', 'date', 'patientName', 'patientId', 'appointmentId', 'treatmentId', 'typeId', 'typeName', 'doctorId',
-          'approverUid', 'note', 'status', 'addedBy', 'addedByName', 'at', 'history', 'approvedBy', 'approverName', 'approvedAt', 'rejectReason']; }
+          'approverUid', 'note', 'status', 'addedBy', 'addedByName', 'at', 'history', 'approvedBy', 'approverName', 'approvedAt', 'rejectReason', 'qty']; }
         allow read: if (clinicMember(o) && (resource.data.uid == request.auth.uid || resource.data.get('approverUid', '') == request.auth.uid))
           || isOrgAdmin(o) || perm(o, 'assistApprove') || perm(o, 'treatments') || supportOpen(o);
         allow create: if clinicMember(o) && request.resource.data.status == 'pending' && request.resource.data.keys().hasOnly(asFields())

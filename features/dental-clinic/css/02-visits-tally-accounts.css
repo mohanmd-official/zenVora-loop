@@ -122,3 +122,8 @@ a.srcl0{text-decoration:none}.extbl td{vertical-align:middle}.nowrap{white-space
 .asedrow td{background:var(--paper2)}
 input.mini{width:72px;padding:3px 6px;text-align:right}
 button.mini2{padding:1px 7px;font-size:12px;margin-left:4px}
+/* Patient assists: ₹ per tooth × teeth, sortable date */
+.asinc{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.asinc input{width:64px}
+.thsort{background:none;border:0;padding:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;min-height:0}
+.thsort:hover{color:var(--accent)}
