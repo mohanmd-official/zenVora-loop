@@ -115,14 +115,23 @@ $('#clBody').addEventListener('input', e => {
   const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const tt = $('#rxTot'); if (tt) tt.textContent = inr([...document.querySelectorAll('#rxMeds [data-mr]')].reduce((s, r) => s + parseInt((r.querySelector('b[data-mf="cost"]').textContent || '0').replace(/[^0-9]/g, '') || 0), 0)); }
   if (e.target.matches('#tlOut,#tlAdd,#tlTotal,[data-den],[data-dapp],#tlAck,#tlAckD')) tallyCalc();
   if (e.target.matches('[data-ccost]')){ clearTimeout(e.target._t); e.target._t = setTimeout(() => consSaveCost(e.target), 700); }
+  if (e.target.matches('[data-asf=q]')){ clearTimeout(asQTimer); const t = e.target; asQTimer = setTimeout(() => asFilterSet(t), 300); }
   if (e.target.id === 'clQ'){ cl.q = e.target.value; clearTimeout(clQTimer); clQTimer = setTimeout(clDoSearch, 250); }
   if (e.target.id === 'pfDob' && $('#pfAge')){ const a = $('#pfAge'); a.disabled = !!e.target.value; a.value = ''; a.placeholder = e.target.value ? ageOf({dob:e.target.value}) : 'if DOB unknown'; }
 });
+/* Patient assists filters: a focused box (the dropdown just used, or the search box) used to hold back the redraw, so the
+   list never changed. Apply the filter, redraw, and put the cursor back in the search box when typing there. */
+let asQTimer;
+function asFilterSet(t){
+  const f = cl.asst.f, k = t.dataset.asf; if (f[k] === t.value) return; f[k] = t.value; if (k === 'from') cl.asKey = '';
+  const pos = k === 'q' ? t.selectionStart : null; document.activeElement.blur(); renderClinic();
+  if (pos != null){ const q = $('#clBody [data-asf=q]'); if (q){ q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} } }
+}
 $('#clBody').addEventListener('change', async e => {
   const {F} = cloud, t = e.target;
   if (t.id === 'tfType'){ const o = t.selectedOptions[0]; if (o) $('#tfCost').value = o.dataset.cost; }
   if (t.matches('[data-dhf]')){ cl.dhF[t.dataset.dhf] = t.value; return renderClinic(); }
-  if (t.matches('[data-asf]')){ const f = cl.asst.f, k = t.dataset.asf; f[k] = t.value; if (k === 'from') cl.asKey = ''; return renderClinic(); }
+  if (t.matches('[data-asf]')) return asFilterSet(t);
   if (t.id === 'aPick' && t.value){ cl.aDate = t.value; renderClinic(); }
   if (t.id === 'clPSort'){ cl.psort = t.value; return renderClinic(); }
   if (t.id === 'aDocF'){ cl.aDoc = t.value; renderClinic(); }
