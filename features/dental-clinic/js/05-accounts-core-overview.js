@@ -49,7 +49,7 @@ function clAccLoad(){
   if (full){
     jobs.pay = q('payments', W('date', '>=', from), W('date', '<=', to));
     jobs.led = q('ledger', W('date', '>=', from), W('date', '<=', toN));                   // + next month: bills for this month are often entered after it ends
-    jobs.fees = q('treatments', W('date', '>=', from), W('date', '<=', to)).then(ts => ts.filter(t => +t.consultantFee > 0));
+    jobs.trM = inRange('treatments', from, to).catch(() => []); jobs.fees = jobs.trM.then(ts => ts.filter(t => +t.consultantFee > 0));   // trM: every treatment (Consultants: what was done, tooth numbers)
     jobs.vendors = q('vendors');
     jobs.cpay = q('ledger', W('kind', '==', 'cpayout'));
     jobs.cfeesAll = q('treatments', W('consultantFee', '>', 0));

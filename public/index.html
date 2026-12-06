@@ -5582,7 +5582,7 @@ function clAccLoad(){
   if (full){
     jobs.pay = q('payments', W('date', '>=', from), W('date', '<=', to));
     jobs.led = q('ledger', W('date', '>=', from), W('date', '<=', toN));                   // + next month: bills for this month are often entered after it ends
-    jobs.fees = q('treatments', W('date', '>=', from), W('date', '<=', to)).then(ts => ts.filter(t => +t.consultantFee > 0));
+    jobs.trM = inRange('treatments', from, to).catch(() => []); jobs.fees = jobs.trM.then(ts => ts.filter(t => +t.consultantFee > 0));   // trM: every treatment (Consultants: what was done, tooth numbers)
     jobs.vendors = q('vendors');
     jobs.cpay = q('ledger', W('kind', '==', 'cpayout'));
     jobs.cfeesAll = q('treatments', W('consultantFee', '>', 0));
@@ -5832,9 +5832,13 @@ function consRows(d, sel){
   const ap = (d.mAppts || []).filter(x => x.doctorId === sel && inM(x) && !['cancelled', 'missed'].includes(x.status));
   const cf = Object.fromEntries((d.led || []).filter(x => x.appointmentId && x.doctorId === sel).map(x => [x.appointmentId, x]));
   const tf = d.fees.filter(t => t.doctorId === sel && inM(t));
+  // what was done at the visit: the consultant's treatments that day (with or without a fee), each with its tooth numbers
+  const done = (d.trM || []).filter(t => !isMed(t) && t.status !== 'planned' && inM(t));
+  const what = (x, tr) => { const T = done.filter(t => t.patientId === x.patientId && t.date === x.date && (t.doctorId === sel || t.appointmentId === x.id)), L = T.length ? T : tr;
+    return L.map(t => (t.typeName || '') + (t.tooth ? ' · ' + teethIn(t.tooth).join(', ') : '')).filter(Boolean).join('; ') || x.reason || ''; };
   const rows = ap.map(x => { const tr = tf.filter(t => t.patientId === x.patientId && t.date === x.date), trFee = tr.reduce((s, t) => s + (+t.consultantFee || 0), 0), c = cf[x.id];
-    return {id:x.id, date:x.date, time:x.time || '', patient:x.patientName || '', patientId:x.patientId, what:tr.map(t => t.typeName).filter(Boolean).join(', ') || x.reason || '', trFee, cost:c ? +c.amount || 0 : null, status:x.status}; });
-  tf.filter(t => !ap.some(x => x.patientId === t.patientId && x.date === t.date)).forEach(t => rows.push({id:'', date:t.date, time:'', patient:t.patientName || '', what:t.typeName || '', trFee:+t.consultantFee || 0, cost:null}));
+    return {id:x.id, date:x.date, time:x.time || '', patient:x.patientName || '', patientId:x.patientId, what:what(x, tr), trFee, cost:c ? +c.amount || 0 : null, status:x.status}; });
+  tf.filter(t => !ap.some(x => x.patientId === t.patientId && x.date === t.date)).forEach(t => rows.push({id:'', date:t.date, time:'', patient:t.patientName || '', what:(t.typeName || '') + (t.tooth ? ' · ' + teethIn(t.tooth).join(', ') : ''), trFee:+t.consultantFee || 0, cost:null}));
   return rows.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
 }
 const consAmt = r => r.trFee + (r.cost || 0);
