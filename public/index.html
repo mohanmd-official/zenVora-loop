@@ -5835,7 +5835,11 @@ function consRows(d, sel){
   // what was done at the visit: the consultant's treatments that day (with or without a fee), each with its tooth numbers
   const done = (d.trM || []).filter(t => !isMed(t) && t.status !== 'planned' && inM(t));
   const what = (x, tr) => { const T = done.filter(t => t.patientId === x.patientId && t.date === x.date && (t.doctorId === sel || t.appointmentId === x.id)), L = T.length ? T : tr;
-    return L.map(t => (t.typeName || '') + (t.tooth ? ' · ' + teethIn(t.tooth).join(', ') : '')).filter(Boolean).join('; ') || x.reason || ''; };
+    const txt = L.map(t => (t.typeName || '') + (t.tooth ? ' · ' + teethIn(t.tooth).join(', ') : '')).filter(Boolean).join('; ');
+    if (txt) return txt;
+    // nothing under this consultant: show what was recorded that day under another doctor, so a wrong doctor is easy to spot
+    const O = done.filter(t => t.patientId === x.patientId && t.date === x.date && !/consult|opg|x-?ray|iopa/i.test(t.typeName || ''));
+    return (x.reason ? x.reason + (O.length ? ' · ' : '') : '') + (O.length ? `under ${dName(O[0].doctorId) || 'another doctor'}: ` + O.map(t => (t.typeName || '') + (t.tooth ? ' · ' + teethIn(t.tooth).join(', ') : '')).join('; ') : ''); };
   const rows = ap.map(x => { const tr = tf.filter(t => t.patientId === x.patientId && t.date === x.date), trFee = tr.reduce((s, t) => s + (+t.consultantFee || 0), 0), c = cf[x.id];
     return {id:x.id, date:x.date, time:x.time || '', patient:x.patientName || '', patientId:x.patientId, what:what(x, tr), trFee, cost:c ? +c.amount || 0 : null, status:x.status}; });
   tf.filter(t => !ap.some(x => x.patientId === t.patientId && x.date === t.date)).forEach(t => rows.push({id:'', date:t.date, time:'', patient:t.patientName || '', what:(t.typeName || '') + (t.tooth ? ' · ' + teethIn(t.tooth).join(', ') : ''), trFee:+t.consultantFee || 0, cost:null}));
