@@ -107,39 +107,56 @@ function asApprove(d){
   if (!A.qtyDone){ A.qtyDone = true; asQtySync(d.all || [], d.tr); }
   const L = all.filter(x => (f.st === 'all' || (x.status || 'pending') === f.st) && (!f.who || x.uid === f.who) && (!f.ty || x.typeId === f.ty))
     .sort((a, b) => (A.desc ? -1 : 1) * String(a.date).localeCompare(String(b.date)) || String(a.patientName).localeCompare(String(b.patientName)));
-  const money = asMoneySee() && d.pay, teeth = x => { const t = asTrOf(x, d.tr), n = t ? teethIn(t.tooth) : []; return n.length ? `<span class="sub2">🦷 ${esc(n.join(', '))}${n.length > 1 ? ` · ${n.length} teeth` : ''}</span>` : ''; };
-  const inc = x => { if (!money || x.status === 'rejected' || x.status === 'void') return AS_ELIG[x.status || 'pending'];
-    const m = asMoney(x, d.pay), sub = `<span class="sub2">${AS_ELIG[x.status || 'pending']}</span>`;
-    return asOwner() ? `<span class="asinc"><input type="number" data-asunit data-q="${m.qty}" min="0" step="10" value="${m.unit}" title="₹ per tooth">${m.qty > 1 ? ` × ${m.qty} = <b>${inr(m.total)}</b>` : ''}</span>${sub}` : `<b>${inr(m.total)}</b>${m.qty > 1 ? ` <span class="stat">(${inr(m.unit)} × ${m.qty})</span>` : ''}${sub}`; };
+  const money = asMoneySee() && d.pay;
   const mayDecide = x => (x.status || 'pending') === 'pending' && (asApprover() || own || x.approverUid === cloud.uid);
-  const earlier = x => { const xs = all.filter(y => y.id !== x.id && x.patientId && y.patientId === x.patientId); return xs.length ? `<span class="sub2">${plural(xs.length, 'other assist')} for this patient · ${xs.filter(y => y.status === 'approved').length} approved${xs.some(y => y.treatmentId && y.treatmentId === x.treatmentId && y.status === 'approved') ? ' · <b>already approved on this treatment</b>' : ''}</span>` : ''; };
   const opt = (v, l, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`;
-  const pend = all.filter(mayDecide);
-  return `<div class="kpis">${kpi('Waiting for approval', pend.length, esc(monthLabel(A.month)))}${kpi('Approved', all.filter(x => x.status === 'approved').length, 'eligible for incentive')}${kpi('Rejected', all.filter(x => x.status === 'rejected').length, 'not eligible')}</div>
-    ${own ? `<details class="box asadd"${A.addOpen ? ' open' : ''}><summary><b>+ Add an assist for someone</b> <span class="stat">any date: for entries staff forgot</span></summary>
-      <form class="aform" id="clAsAdmin" novalidate style="margin-top:8px">
+  const cnt = st => (d.all || []).filter(x => st === 'all' ? x.status !== 'void' : (x.status || 'pending') === st).length, pend = all.filter(mayDecide);
+  const sts = [['pending', own || asApprover() ? 'To approve' : 'Waiting'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All']].concat(own ? [['void', 'Voided']] : []);
+  const waiting = money ? pend.reduce((s, x) => s + asMoney(x, d.pay).total, 0) : 0;
+  // one card per assist, grouped under its day
+  const tip = x => [x.addedByName && x.addedByName !== x.name ? 'Added by ' + x.addedByName : ''].concat((x.history || []).map(h => `${fmt(h.at)} ${h.by}: ${h.change}${h.reason ? ' (' + h.reason + ')' : ''}`)).filter(Boolean).join('\n');
+  const amount = x => { if (!money || x.status === 'rejected' || x.status === 'void') return '';
+    const m = asMoney(x, d.pay);
+    if (asOwner() && A.incEdit === x.id) return `<label class="asinc">₹ per tooth <input type="number" data-asunit data-q="${m.qty}" min="0" step="10" value="${m.unit}" autofocus></label>`;
+    return `<${asOwner() ? 'button class="asamt" data-asincedit title="Change the ₹ per tooth"' : 'span class="asamt"'}><b>${inr(m.total)}</b>${m.qty > 1 ? `<small>${inr(m.unit)} × ${m.qty}</small>` : ''}</${asOwner() ? 'button' : 'span'}>`; };
+  const card = x => { const t = asTrOf(x, d.tr), tn = t ? teethIn(t.tooth) : [], others = all.filter(y => y.id !== x.id && x.patientId && y.patientId === x.patientId), hist = (x.history || []).length;
+    return `<div class="ascard" data-as="${esc(x.id)}" title="${esc(tip(x))}">
+      <div class="asmain">${x.patientId ? `<a class="plink" href="#/clinic/patients/${esc(x.patientId)}/assists" target="_blank" title="Open the patient (new tab)"><b>${esc(x.patientName || '')}</b> ↗</a>` : `<b>${esc(x.patientName || '')}</b>`}
+        <span class="sub2">${esc(x.typeName || '—')}${tn.length ? ` · ${tn.length > 1 ? 'teeth' : 'tooth'} ${esc(tn.join(', '))}` : ''} · ${esc(dName(x.doctorId) || '—')}</span>
+        ${others.length ? `<span class="sub2 asmore-p">${plural(others.length, 'more assist')} for this patient${others.some(y => y.treatmentId && y.treatmentId === x.treatmentId && y.status === 'approved') ? ' · <b>already approved on this treatment</b>' : ''}</span>` : ''}</div>
+      <span class="aswho">${esc(x.name || '')}</span>
+      ${f.st === 'pending' ? '' : `<span>${asBadge(x)}</span>`}
+      <span class="asamtw">${amount(x)}</span>
+      <div class="asact">${mayDecide(x) ? '<button class="primary" data-asok>Approve</button><button data-asno>Reject</button>' : ''}
+        ${own && x.status !== 'void' ? `<details class="asmenu"><summary aria-label="More: edit, void, history">⋯</summary><div><button data-asedit>Edit</button><button class="danger" data-asvoid>Void</button>${hist ? `<span class="stat">✎ changed ${hist}× (hover the card for details)</span>` : ''}</div></details>` : ''}</div>
+      ${A.edit === x.id ? `<div class="asedrow"><form class="aform" id="clAsEdit" data-as="${esc(x.id)}" novalidate>
+        <label>Staff<select id="aeWho">${dir.map(p => opt(p.uid, p.name, x.uid)).join('')}</select></label><label>Date<input type="date" id="aeDate" value="${esc(x.date)}" max="${todayKey}"></label>
+        <label>Treatment<select id="aeType">${cl.types.map(t => opt(t.id, t.name, x.typeId)).join('')}<option value="other"${x.typeId === 'other' ? ' selected' : ''}>Other</option></select></label><label>Doctor<select id="aeDoc">${docOpts(x.doctorId, '— Select —')}</select></label>
+        <label class="grow">Reason for the change *<input id="aeWhy" placeholder="e.g. wrong assistant picked"></label><button class="primary" type="submit">Save</button><button type="button" data-asedx>Cancel</button>
+        ${x.status === 'approved' ? '<span class="stat">Approved: saving sends it back to the doctor for re-approval.</span>' : ''}</form></div>` : ''}
+    </div>`; };
+  const days = []; L.forEach(x => { const g = days[days.length - 1]; if (g && g.date === x.date) g.xs.push(x); else days.push({date:x.date, xs:[x]}); });
+  return `<div class="aslay">
+    <aside class="asside">
+      ${own ? `<button class="primary asaddbtn" data-asaddopen>${A.addOpen ? '× Close' : '+ Add assist'}</button>` : ''}
+      <div class="asstl">${sts.map(([k, l]) => `<button data-asst="${k}" class="${f.st === k ? 'on' : ''}">${l} <span>${cnt(k)}</span></button>`).join('')}</div>
+      <label class="stat">Assistant<select data-asf="who"><option value="">All assistants</option>${dir.map(p => opt(p.uid, p.name, f.who)).join('')}</select></label>
+      <label class="stat">Treatment<select data-asf="ty"><option value="">All treatments</option>${cl.types.map(t => opt(t.id, t.name, f.ty)).join('')}</select></label>
+      ${money ? `<div class="box askpi"><span class="stat">Incentive waiting</span><b>${inr(waiting)}</b><span class="stat">if all ${pend.length} are approved</span></div>` : ''}
+    </aside>
+    <section class="asbody">
+      ${own && A.addOpen ? `<div class="box"><h3>Add an assist for someone</h3><p class="stat" style="margin-top:0">Any date: for entries staff forgot.</p>
+      <form class="aform" id="clAsAdmin" novalidate>
         <label>Staff *<select id="aaWho"><option value="">— Select —</option>${dir.map(p => opt(p.uid, p.name)).join('')}</select></label>
         <label>Date *<input type="date" id="aaDate" value="${todayKey}" max="${todayKey}"></label>
         <label class="grow">Patient *<input id="aaPat" list="aaPats" placeholder="Type a patient name or number" autocomplete="off"><datalist id="aaPats">${asPatOpts()}</datalist></label>
         <label class="grow">Treatment *<select id="aaType">${asTypeOpts(null)}</select></label>
         <label>Doctor<select id="aaDoc">${docOpts('', '— Select —')}</select></label>
         <label class="grow">Reason *<input id="aaWhy" placeholder="e.g. Riya forgot to log it"></label>
-        <button class="primary" type="submit">Add</button></form></details>` : ''}
-    <div class="vbar asf" style="padding:0;margin:8px 0">
-      <select data-asf="st">${[['pending', 'Pending approval'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All statuses']].concat(own ? [['void', 'Voided']] : []).map(([v, l]) => opt(v, l, f.st)).join('')}</select>
-      <select data-asf="who"><option value="">All assistants</option>${dir.map(p => opt(p.uid, p.name, f.who)).join('')}</select>
-      <select data-asf="ty"><option value="">All treatments</option>${cl.types.map(t => opt(t.id, t.name, f.ty)).join('')}</select>
-      </div>
-    <div class="awrap"><table class="atbl"><thead><tr><th>Patient</th><th><button class="thsort" data-assort title="Oldest first / newest first">Date ${A.desc ? '↓' : '↑'}</button></th><th>Treatment</th><th>Assistant</th><th>Doctor</th><th>Approval</th><th>Incentive${money && asOwner() ? ' <span class="stat">₹ per tooth</span>' : ''}</th><th></th></tr></thead><tbody>
-    ${L.map(x => `<tr data-as="${esc(x.id)}"><td>${x.patientId ? `<a class="plink" href="#/clinic/patients/${esc(x.patientId)}/assists" target="_blank" title="Open the patient (new tab)"><b>${esc(x.patientName || '')}</b> ↗</a>` : `<b>${esc(x.patientName || '')}</b>`}${earlier(x)}</td><td>${esc(fmtShort(x.date))}</td><td>${esc(x.typeName || '—')}${teeth(x)}</td><td>${esc(x.name || '')}${x.addedBy && x.addedByName && x.addedByName !== x.name ? `<span class="sub2">added by ${esc(x.addedByName)}</span>` : ''}</td><td>${esc(dName(x.doctorId) || '—')}</td>
-      <td>${asBadge(x)}${(x.history || []).length ? `<span class="sub2" title="${esc((x.history || []).map(h => `${fmt(h.at)} ${h.by}: ${h.change}${h.reason ? ' (' + h.reason + ')' : ''}`).join('\n'))}">✎ changed ${(x.history || []).length}×</span>` : ''}</td><td>${inc(x)}</td>
-      <td style="white-space:nowrap">${mayDecide(x) ? '<button class="primary" data-asok>Approve</button> <button data-asno>Reject</button>' : ''}${own && x.status !== 'void' ? ' <button data-asedit title="Change the assistant, treatment or date">Edit</button> <button class="danger" data-asvoid title="Void (kept in history)">Void</button>' : ''}</td></tr>
-      ${A.edit === x.id ? `<tr class="asedrow"><td colspan="8"><form class="aform" id="clAsEdit" data-as="${esc(x.id)}" novalidate>
-        <label>Staff<select id="aeWho">${dir.map(p => opt(p.uid, p.name, x.uid)).join('')}</select></label><label>Date<input type="date" id="aeDate" value="${esc(x.date)}" max="${todayKey}"></label>
-        <label>Treatment<select id="aeType">${cl.types.map(t => opt(t.id, t.name, x.typeId)).join('')}<option value="other"${x.typeId === 'other' ? ' selected' : ''}>Other</option></select></label><label>Doctor<select id="aeDoc">${docOpts(x.doctorId, '— Select —')}</select></label>
-        <label class="grow">Reason for the change *<input id="aeWhy" placeholder="e.g. wrong assistant picked"></label><button class="primary" type="submit">Save</button><button type="button" data-asedx>Cancel</button>
-        ${x.status === 'approved' ? '<span class="stat">Approved: saving sends it back to the doctor for re-approval.</span>' : ''}</form></td></tr>` : ''}`).join('') || '<tr><td colspan="8" class="stat">Nothing matches these filters.</td></tr>'}
-    </tbody></table></div>`;
+        <button class="primary" type="submit">Add</button></form></div>` : ''}
+      <div class="ashead"><span class="stat">${plural(L.length, 'assist')} · ${esc(monthLabel(A.month))} · ${A.desc ? 'newest' : 'oldest'} first</span><button data-assort>Date ${A.desc ? '↓ newest first' : '↑ oldest first'}</button></div>
+      ${days.map(g => `<div class="asday"><div class="asdayh"><b>${esc(fmtLong(g.date))}</b><span class="stat">${plural(g.xs.length, 'assist')}${money ? ' · ' + inr(g.xs.filter(x => x.status !== 'rejected' && x.status !== 'void').reduce((s, x) => s + asMoney(x, d.pay).total, 0)) : ''}</span></div>${g.xs.map(card).join('')}</div>`).join('') || '<div class="empty">Nothing here for this month.</div>'}
+    </section></div>`;
 }
 /* incentive earned per staff member in a month: approved patient assists × the rate for that treatment (or the amount set on the entry) */
 function incentivesByUid(all, payDocs, month){

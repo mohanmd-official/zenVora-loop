@@ -123,7 +123,49 @@ a.srcl0{text-decoration:none}.extbl td{vertical-align:middle}.nowrap{white-space
 input.mini{width:72px;padding:3px 6px;text-align:right}
 button.mini2{padding:1px 7px;font-size:12px;margin-left:4px}
 /* Patient assists: ₹ per tooth × teeth, sortable date */
-.asinc{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.asinc input{width:64px}
+
+.asinc input{width:70px}
 .thsort{background:none;border:0;padding:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;min-height:0}
 .thsort:hover{color:var(--accent)}
+/* All assists: left panel (status, filters, total) + assists grouped by day */
+.aslay{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-top:10px}
+.asside{flex:1 1 220px;max-width:260px;display:flex;flex-direction:column;gap:10px}
+.asside label{display:flex;flex-direction:column;gap:4px}
+.asside select{width:100%}
+.asaddbtn{width:100%}
+.asstl{background:var(--paper);border-radius:20px;padding:6px;display:flex;flex-direction:column;gap:2px}
+.asstl button{display:flex;justify-content:space-between;align-items:center;border:0;background:transparent;border-radius:14px;padding:10px 14px;font:inherit;color:inherit;text-align:left;min-height:44px}
+.asstl button span{color:var(--muted)}
+.asstl button.on{background:color-mix(in srgb,var(--accent) 12%,var(--paper));font-weight:600;color:var(--accent)}
+.asstl button.on span{color:inherit}
+.askpi{display:flex;flex-direction:column;gap:2px;margin:0}
+.askpi b{font-size:22px}
+.asbody{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.ashead{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.asday{background:var(--paper);border-radius:22px;overflow:hidden}
+.asdayh{display:flex;align-items:center;gap:10px;padding:12px 20px;background:color-mix(in srgb,var(--accent) 5%,var(--paper));border-bottom:1px solid var(--line)}
+.ascard{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.ascard:last-child{border-bottom:0}
+.asmain{flex:1 1 260px;min-width:0}
+.asmore-p{color:#8A3A1B}
+.aswho{flex:0 0 120px;font-size:14px}
+.asamtw{flex:0 0 100px;text-align:right}
+.asamt{display:inline-flex;flex-direction:column;align-items:flex-end;background:none;border:0;padding:4px 6px;border-radius:10px;font:inherit;color:inherit;min-height:0}
+button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.asamt small{font-size:12px;color:var(--muted)}
+.asinc{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.asact{display:flex;gap:6px;align-items:center}
+.asmenu{position:relative}
+.asmenu summary{list-style:none;cursor:pointer;width:38px;height:38px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 8%,var(--paper));font-weight:700}
+.asmenu summary::-webkit-details-marker{display:none}
+.asmenu > div{position:absolute;right:0;top:44px;z-index:5;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.asedrow{flex:1 1 100%}
+.asmain .sub2{display:block}
+@media (max-width:760px){
+  .asside{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .asaddbtn,.asstl,.askpi{grid-column:1 / -1}
+  .asstl{flex-direction:row;overflow-x:auto;border-radius:999px;padding:4px}
+  .asstl button{white-space:nowrap;border-radius:999px;padding:8px 12px;gap:6px}
+  .askpi{flex-direction:row;align-items:baseline;gap:8px;padding:10px 14px}.askpi b{font-size:18px}
+  .ascard{padding:12px 14px}.aswho,.asamtw{flex:0 0 auto}.asamtw{margin-left:auto}
+}

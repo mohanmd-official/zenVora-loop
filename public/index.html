@@ -803,10 +803,52 @@ a.srcl0{text-decoration:none}.extbl td{vertical-align:middle}.nowrap{white-space
 input.mini{width:72px;padding:3px 6px;text-align:right}
 button.mini2{padding:1px 7px;font-size:12px;margin-left:4px}
 /* Patient assists: ₹ per tooth × teeth, sortable date */
-.asinc{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.asinc input{width:64px}
+
+.asinc input{width:70px}
 .thsort{background:none;border:0;padding:0;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;min-height:0}
 .thsort:hover{color:var(--accent)}
+/* All assists: left panel (status, filters, total) + assists grouped by day */
+.aslay{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-top:10px}
+.asside{flex:1 1 220px;max-width:260px;display:flex;flex-direction:column;gap:10px}
+.asside label{display:flex;flex-direction:column;gap:4px}
+.asside select{width:100%}
+.asaddbtn{width:100%}
+.asstl{background:var(--paper);border-radius:20px;padding:6px;display:flex;flex-direction:column;gap:2px}
+.asstl button{display:flex;justify-content:space-between;align-items:center;border:0;background:transparent;border-radius:14px;padding:10px 14px;font:inherit;color:inherit;text-align:left;min-height:44px}
+.asstl button span{color:var(--muted)}
+.asstl button.on{background:color-mix(in srgb,var(--accent) 12%,var(--paper));font-weight:600;color:var(--accent)}
+.asstl button.on span{color:inherit}
+.askpi{display:flex;flex-direction:column;gap:2px;margin:0}
+.askpi b{font-size:22px}
+.asbody{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.ashead{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.asday{background:var(--paper);border-radius:22px;overflow:hidden}
+.asdayh{display:flex;align-items:center;gap:10px;padding:12px 20px;background:color-mix(in srgb,var(--accent) 5%,var(--paper));border-bottom:1px solid var(--line)}
+.ascard{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.ascard:last-child{border-bottom:0}
+.asmain{flex:1 1 260px;min-width:0}
+.asmore-p{color:#8A3A1B}
+.aswho{flex:0 0 120px;font-size:14px}
+.asamtw{flex:0 0 100px;text-align:right}
+.asamt{display:inline-flex;flex-direction:column;align-items:flex-end;background:none;border:0;padding:4px 6px;border-radius:10px;font:inherit;color:inherit;min-height:0}
+button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.asamt small{font-size:12px;color:var(--muted)}
+.asinc{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.asact{display:flex;gap:6px;align-items:center}
+.asmenu{position:relative}
+.asmenu summary{list-style:none;cursor:pointer;width:38px;height:38px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 8%,var(--paper));font-weight:700}
+.asmenu summary::-webkit-details-marker{display:none}
+.asmenu > div{position:absolute;right:0;top:44px;z-index:5;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.asedrow{flex:1 1 100%}
+.asmain .sub2{display:block}
+@media (max-width:760px){
+  .asside{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .asaddbtn,.asstl,.askpi{grid-column:1 / -1}
+  .asstl{flex-direction:row;overflow-x:auto;border-radius:999px;padding:4px}
+  .asstl button{white-space:nowrap;border-radius:999px;padding:8px 12px;gap:6px}
+  .askpi{flex-direction:row;align-items:baseline;gap:8px;padding:10px 14px}.askpi b{font-size:18px}
+  .ascard{padding:12px 14px}.aswho,.asamtw{flex:0 0 auto}.asamtw{margin-left:auto}
+}
 /* ---------- toasts ---------- */
 .toasts{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:40;width:min(340px,calc(100% - 24px))}
 .toast{background:var(--paper);border-left:4px solid var(--prog);border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.25);animation:slide .25s ease-out}
@@ -6558,7 +6600,7 @@ $('#clBody').addEventListener('change', async e => {
     if (t.matches('[data-asrate]')){ const rates = Object.assign({}, cl.asRates || {}, {[t.closest('[data-asr]').dataset.asr]:Math.max(0, +t.value || 0)});
       await F.setDoc(cDoc('assistPay', 'rates'), {rates}); cl.asRates = rates; cl.asKey = ''; info('Saved.'); document.activeElement.blur(); return renderClinic(); }
     if (t.matches('[data-asunit]')){ const d = cl.asst.d, id = 'e-' + t.closest('[data-as]').dataset.as, unit = Math.max(0, +t.value || 0), x = {unit, amount:unit * Math.max(1, +t.dataset.q || 1), at:Date.now()};   // ₹ per tooth × teeth
-      await F.setDoc(cDoc('assistPay', id), x); const r = (d.pay || []).find(p => p.id === id); if (r) Object.assign(r, x); else (d.pay = d.pay || []).push(Object.assign({id}, x)); info('Saved.'); document.activeElement.blur(); return renderClinic(); }
+      await F.setDoc(cDoc('assistPay', id), x); const r = (d.pay || []).find(p => p.id === id); if (r) Object.assign(r, x); else (d.pay = d.pay || []).push(Object.assign({id}, x)); cl.asst.incEdit = null; info('Saved.'); document.activeElement.blur(); return renderClinic(); }
     if (t.matches('[data-medprice]')){ await F.updateDoc(cDoc('medicines', t.closest('[data-med]').dataset.med), {price:Math.max(0, +t.value || 0)}); info('Saved.'); }
     if (t.matches('[data-medunit]')){ await F.updateDoc(cDoc('medicines', t.closest('[data-med]').dataset.med), {unit:t.value}); info('Saved.'); }
     if (t.matches('[data-tyneed]')){ await F.updateDoc(cDoc('treatmentTypes', t.closest('[data-ty]').dataset.ty), {needsDoc:t.value}); info('Saved.'); clinicSync(true); }
@@ -6676,7 +6718,9 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-asvoid]')) return asVoid(t.closest('[data-as]').dataset.as);
     if (t.closest('[data-asedit]')){ cl.asst.edit = t.closest('[data-as]').dataset.as; return renderClinic(); }
     if (t.closest('[data-asedx]')){ cl.asst.edit = null; return renderClinic(); }
-    if (t.closest('.asadd summary')){ cl.asst.addOpen = !cl.asst.addOpen; return; }
+    if (t.closest('[data-asaddopen]')){ cl.asst.addOpen = !cl.asst.addOpen; return renderClinic(); }
+    const ass = t.closest('[data-asst]'); if (ass){ cl.asst.f.st = ass.dataset.asst; return renderClinic(); }
+    if (t.closest('[data-asincedit]')){ cl.asst.incEdit = t.closest('[data-as]').dataset.as; renderClinic(); const i = $('#clBody [data-asunit]'); if (i){ i.focus(); i.select(); } return; }
     if (t.closest('[data-tdel]')){ if (!confirm('Delete this treatment?')) return; await F.deleteDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid)); }
     if (t.closest('#gbGo')) return genBillSubmit();
     if (t.closest('[data-bshowx]')){ cl.billShowX = !cl.billShowX; return renderClinic(); }
@@ -7441,39 +7485,56 @@ function asApprove(d){
   if (!A.qtyDone){ A.qtyDone = true; asQtySync(d.all || [], d.tr); }
   const L = all.filter(x => (f.st === 'all' || (x.status || 'pending') === f.st) && (!f.who || x.uid === f.who) && (!f.ty || x.typeId === f.ty))
     .sort((a, b) => (A.desc ? -1 : 1) * String(a.date).localeCompare(String(b.date)) || String(a.patientName).localeCompare(String(b.patientName)));
-  const money = asMoneySee() && d.pay, teeth = x => { const t = asTrOf(x, d.tr), n = t ? teethIn(t.tooth) : []; return n.length ? `<span class="sub2">🦷 ${esc(n.join(', '))}${n.length > 1 ? ` · ${n.length} teeth` : ''}</span>` : ''; };
-  const inc = x => { if (!money || x.status === 'rejected' || x.status === 'void') return AS_ELIG[x.status || 'pending'];
-    const m = asMoney(x, d.pay), sub = `<span class="sub2">${AS_ELIG[x.status || 'pending']}</span>`;
-    return asOwner() ? `<span class="asinc"><input type="number" data-asunit data-q="${m.qty}" min="0" step="10" value="${m.unit}" title="₹ per tooth">${m.qty > 1 ? ` × ${m.qty} = <b>${inr(m.total)}</b>` : ''}</span>${sub}` : `<b>${inr(m.total)}</b>${m.qty > 1 ? ` <span class="stat">(${inr(m.unit)} × ${m.qty})</span>` : ''}${sub}`; };
+  const money = asMoneySee() && d.pay;
   const mayDecide = x => (x.status || 'pending') === 'pending' && (asApprover() || own || x.approverUid === cloud.uid);
-  const earlier = x => { const xs = all.filter(y => y.id !== x.id && x.patientId && y.patientId === x.patientId); return xs.length ? `<span class="sub2">${plural(xs.length, 'other assist')} for this patient · ${xs.filter(y => y.status === 'approved').length} approved${xs.some(y => y.treatmentId && y.treatmentId === x.treatmentId && y.status === 'approved') ? ' · <b>already approved on this treatment</b>' : ''}</span>` : ''; };
   const opt = (v, l, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`;
-  const pend = all.filter(mayDecide);
-  return `<div class="kpis">${kpi('Waiting for approval', pend.length, esc(monthLabel(A.month)))}${kpi('Approved', all.filter(x => x.status === 'approved').length, 'eligible for incentive')}${kpi('Rejected', all.filter(x => x.status === 'rejected').length, 'not eligible')}</div>
-    ${own ? `<details class="box asadd"${A.addOpen ? ' open' : ''}><summary><b>+ Add an assist for someone</b> <span class="stat">any date: for entries staff forgot</span></summary>
-      <form class="aform" id="clAsAdmin" novalidate style="margin-top:8px">
+  const cnt = st => (d.all || []).filter(x => st === 'all' ? x.status !== 'void' : (x.status || 'pending') === st).length, pend = all.filter(mayDecide);
+  const sts = [['pending', own || asApprover() ? 'To approve' : 'Waiting'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All']].concat(own ? [['void', 'Voided']] : []);
+  const waiting = money ? pend.reduce((s, x) => s + asMoney(x, d.pay).total, 0) : 0;
+  // one card per assist, grouped under its day
+  const tip = x => [x.addedByName && x.addedByName !== x.name ? 'Added by ' + x.addedByName : ''].concat((x.history || []).map(h => `${fmt(h.at)} ${h.by}: ${h.change}${h.reason ? ' (' + h.reason + ')' : ''}`)).filter(Boolean).join('\n');
+  const amount = x => { if (!money || x.status === 'rejected' || x.status === 'void') return '';
+    const m = asMoney(x, d.pay);
+    if (asOwner() && A.incEdit === x.id) return `<label class="asinc">₹ per tooth <input type="number" data-asunit data-q="${m.qty}" min="0" step="10" value="${m.unit}" autofocus></label>`;
+    return `<${asOwner() ? 'button class="asamt" data-asincedit title="Change the ₹ per tooth"' : 'span class="asamt"'}><b>${inr(m.total)}</b>${m.qty > 1 ? `<small>${inr(m.unit)} × ${m.qty}</small>` : ''}</${asOwner() ? 'button' : 'span'}>`; };
+  const card = x => { const t = asTrOf(x, d.tr), tn = t ? teethIn(t.tooth) : [], others = all.filter(y => y.id !== x.id && x.patientId && y.patientId === x.patientId), hist = (x.history || []).length;
+    return `<div class="ascard" data-as="${esc(x.id)}" title="${esc(tip(x))}">
+      <div class="asmain">${x.patientId ? `<a class="plink" href="#/clinic/patients/${esc(x.patientId)}/assists" target="_blank" title="Open the patient (new tab)"><b>${esc(x.patientName || '')}</b> ↗</a>` : `<b>${esc(x.patientName || '')}</b>`}
+        <span class="sub2">${esc(x.typeName || '—')}${tn.length ? ` · ${tn.length > 1 ? 'teeth' : 'tooth'} ${esc(tn.join(', '))}` : ''} · ${esc(dName(x.doctorId) || '—')}</span>
+        ${others.length ? `<span class="sub2 asmore-p">${plural(others.length, 'more assist')} for this patient${others.some(y => y.treatmentId && y.treatmentId === x.treatmentId && y.status === 'approved') ? ' · <b>already approved on this treatment</b>' : ''}</span>` : ''}</div>
+      <span class="aswho">${esc(x.name || '')}</span>
+      ${f.st === 'pending' ? '' : `<span>${asBadge(x)}</span>`}
+      <span class="asamtw">${amount(x)}</span>
+      <div class="asact">${mayDecide(x) ? '<button class="primary" data-asok>Approve</button><button data-asno>Reject</button>' : ''}
+        ${own && x.status !== 'void' ? `<details class="asmenu"><summary aria-label="More: edit, void, history">⋯</summary><div><button data-asedit>Edit</button><button class="danger" data-asvoid>Void</button>${hist ? `<span class="stat">✎ changed ${hist}× (hover the card for details)</span>` : ''}</div></details>` : ''}</div>
+      ${A.edit === x.id ? `<div class="asedrow"><form class="aform" id="clAsEdit" data-as="${esc(x.id)}" novalidate>
+        <label>Staff<select id="aeWho">${dir.map(p => opt(p.uid, p.name, x.uid)).join('')}</select></label><label>Date<input type="date" id="aeDate" value="${esc(x.date)}" max="${todayKey}"></label>
+        <label>Treatment<select id="aeType">${cl.types.map(t => opt(t.id, t.name, x.typeId)).join('')}<option value="other"${x.typeId === 'other' ? ' selected' : ''}>Other</option></select></label><label>Doctor<select id="aeDoc">${docOpts(x.doctorId, '— Select —')}</select></label>
+        <label class="grow">Reason for the change *<input id="aeWhy" placeholder="e.g. wrong assistant picked"></label><button class="primary" type="submit">Save</button><button type="button" data-asedx>Cancel</button>
+        ${x.status === 'approved' ? '<span class="stat">Approved: saving sends it back to the doctor for re-approval.</span>' : ''}</form></div>` : ''}
+    </div>`; };
+  const days = []; L.forEach(x => { const g = days[days.length - 1]; if (g && g.date === x.date) g.xs.push(x); else days.push({date:x.date, xs:[x]}); });
+  return `<div class="aslay">
+    <aside class="asside">
+      ${own ? `<button class="primary asaddbtn" data-asaddopen>${A.addOpen ? '× Close' : '+ Add assist'}</button>` : ''}
+      <div class="asstl">${sts.map(([k, l]) => `<button data-asst="${k}" class="${f.st === k ? 'on' : ''}">${l} <span>${cnt(k)}</span></button>`).join('')}</div>
+      <label class="stat">Assistant<select data-asf="who"><option value="">All assistants</option>${dir.map(p => opt(p.uid, p.name, f.who)).join('')}</select></label>
+      <label class="stat">Treatment<select data-asf="ty"><option value="">All treatments</option>${cl.types.map(t => opt(t.id, t.name, f.ty)).join('')}</select></label>
+      ${money ? `<div class="box askpi"><span class="stat">Incentive waiting</span><b>${inr(waiting)}</b><span class="stat">if all ${pend.length} are approved</span></div>` : ''}
+    </aside>
+    <section class="asbody">
+      ${own && A.addOpen ? `<div class="box"><h3>Add an assist for someone</h3><p class="stat" style="margin-top:0">Any date: for entries staff forgot.</p>
+      <form class="aform" id="clAsAdmin" novalidate>
         <label>Staff *<select id="aaWho"><option value="">— Select —</option>${dir.map(p => opt(p.uid, p.name)).join('')}</select></label>
         <label>Date *<input type="date" id="aaDate" value="${todayKey}" max="${todayKey}"></label>
         <label class="grow">Patient *<input id="aaPat" list="aaPats" placeholder="Type a patient name or number" autocomplete="off"><datalist id="aaPats">${asPatOpts()}</datalist></label>
         <label class="grow">Treatment *<select id="aaType">${asTypeOpts(null)}</select></label>
         <label>Doctor<select id="aaDoc">${docOpts('', '— Select —')}</select></label>
         <label class="grow">Reason *<input id="aaWhy" placeholder="e.g. Riya forgot to log it"></label>
-        <button class="primary" type="submit">Add</button></form></details>` : ''}
-    <div class="vbar asf" style="padding:0;margin:8px 0">
-      <select data-asf="st">${[['pending', 'Pending approval'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All statuses']].concat(own ? [['void', 'Voided']] : []).map(([v, l]) => opt(v, l, f.st)).join('')}</select>
-      <select data-asf="who"><option value="">All assistants</option>${dir.map(p => opt(p.uid, p.name, f.who)).join('')}</select>
-      <select data-asf="ty"><option value="">All treatments</option>${cl.types.map(t => opt(t.id, t.name, f.ty)).join('')}</select>
-      </div>
-    <div class="awrap"><table class="atbl"><thead><tr><th>Patient</th><th><button class="thsort" data-assort title="Oldest first / newest first">Date ${A.desc ? '↓' : '↑'}</button></th><th>Treatment</th><th>Assistant</th><th>Doctor</th><th>Approval</th><th>Incentive${money && asOwner() ? ' <span class="stat">₹ per tooth</span>' : ''}</th><th></th></tr></thead><tbody>
-    ${L.map(x => `<tr data-as="${esc(x.id)}"><td>${x.patientId ? `<a class="plink" href="#/clinic/patients/${esc(x.patientId)}/assists" target="_blank" title="Open the patient (new tab)"><b>${esc(x.patientName || '')}</b> ↗</a>` : `<b>${esc(x.patientName || '')}</b>`}${earlier(x)}</td><td>${esc(fmtShort(x.date))}</td><td>${esc(x.typeName || '—')}${teeth(x)}</td><td>${esc(x.name || '')}${x.addedBy && x.addedByName && x.addedByName !== x.name ? `<span class="sub2">added by ${esc(x.addedByName)}</span>` : ''}</td><td>${esc(dName(x.doctorId) || '—')}</td>
-      <td>${asBadge(x)}${(x.history || []).length ? `<span class="sub2" title="${esc((x.history || []).map(h => `${fmt(h.at)} ${h.by}: ${h.change}${h.reason ? ' (' + h.reason + ')' : ''}`).join('\n'))}">✎ changed ${(x.history || []).length}×</span>` : ''}</td><td>${inc(x)}</td>
-      <td style="white-space:nowrap">${mayDecide(x) ? '<button class="primary" data-asok>Approve</button> <button data-asno>Reject</button>' : ''}${own && x.status !== 'void' ? ' <button data-asedit title="Change the assistant, treatment or date">Edit</button> <button class="danger" data-asvoid title="Void (kept in history)">Void</button>' : ''}</td></tr>
-      ${A.edit === x.id ? `<tr class="asedrow"><td colspan="8"><form class="aform" id="clAsEdit" data-as="${esc(x.id)}" novalidate>
-        <label>Staff<select id="aeWho">${dir.map(p => opt(p.uid, p.name, x.uid)).join('')}</select></label><label>Date<input type="date" id="aeDate" value="${esc(x.date)}" max="${todayKey}"></label>
-        <label>Treatment<select id="aeType">${cl.types.map(t => opt(t.id, t.name, x.typeId)).join('')}<option value="other"${x.typeId === 'other' ? ' selected' : ''}>Other</option></select></label><label>Doctor<select id="aeDoc">${docOpts(x.doctorId, '— Select —')}</select></label>
-        <label class="grow">Reason for the change *<input id="aeWhy" placeholder="e.g. wrong assistant picked"></label><button class="primary" type="submit">Save</button><button type="button" data-asedx>Cancel</button>
-        ${x.status === 'approved' ? '<span class="stat">Approved: saving sends it back to the doctor for re-approval.</span>' : ''}</form></td></tr>` : ''}`).join('') || '<tr><td colspan="8" class="stat">Nothing matches these filters.</td></tr>'}
-    </tbody></table></div>`;
+        <button class="primary" type="submit">Add</button></form></div>` : ''}
+      <div class="ashead"><span class="stat">${plural(L.length, 'assist')} · ${esc(monthLabel(A.month))} · ${A.desc ? 'newest' : 'oldest'} first</span><button data-assort>Date ${A.desc ? '↓ newest first' : '↑ oldest first'}</button></div>
+      ${days.map(g => `<div class="asday"><div class="asdayh"><b>${esc(fmtLong(g.date))}</b><span class="stat">${plural(g.xs.length, 'assist')}${money ? ' · ' + inr(g.xs.filter(x => x.status !== 'rejected' && x.status !== 'void').reduce((s, x) => s + asMoney(x, d.pay).total, 0)) : ''}</span></div>${g.xs.map(card).join('')}</div>`).join('') || '<div class="empty">Nothing here for this month.</div>'}
+    </section></div>`;
 }
 /* incentive earned per staff member in a month: approved patient assists × the rate for that treatment (or the amount set on the entry) */
 function incentivesByUid(all, payDocs, month){

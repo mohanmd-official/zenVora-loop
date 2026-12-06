@@ -151,7 +151,7 @@ $('#clBody').addEventListener('change', async e => {
     if (t.matches('[data-asrate]')){ const rates = Object.assign({}, cl.asRates || {}, {[t.closest('[data-asr]').dataset.asr]:Math.max(0, +t.value || 0)});
       await F.setDoc(cDoc('assistPay', 'rates'), {rates}); cl.asRates = rates; cl.asKey = ''; info('Saved.'); document.activeElement.blur(); return renderClinic(); }
     if (t.matches('[data-asunit]')){ const d = cl.asst.d, id = 'e-' + t.closest('[data-as]').dataset.as, unit = Math.max(0, +t.value || 0), x = {unit, amount:unit * Math.max(1, +t.dataset.q || 1), at:Date.now()};   // ₹ per tooth × teeth
-      await F.setDoc(cDoc('assistPay', id), x); const r = (d.pay || []).find(p => p.id === id); if (r) Object.assign(r, x); else (d.pay = d.pay || []).push(Object.assign({id}, x)); info('Saved.'); document.activeElement.blur(); return renderClinic(); }
+      await F.setDoc(cDoc('assistPay', id), x); const r = (d.pay || []).find(p => p.id === id); if (r) Object.assign(r, x); else (d.pay = d.pay || []).push(Object.assign({id}, x)); cl.asst.incEdit = null; info('Saved.'); document.activeElement.blur(); return renderClinic(); }
     if (t.matches('[data-medprice]')){ await F.updateDoc(cDoc('medicines', t.closest('[data-med]').dataset.med), {price:Math.max(0, +t.value || 0)}); info('Saved.'); }
     if (t.matches('[data-medunit]')){ await F.updateDoc(cDoc('medicines', t.closest('[data-med]').dataset.med), {unit:t.value}); info('Saved.'); }
     if (t.matches('[data-tyneed]')){ await F.updateDoc(cDoc('treatmentTypes', t.closest('[data-ty]').dataset.ty), {needsDoc:t.value}); info('Saved.'); clinicSync(true); }
@@ -269,7 +269,9 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-asvoid]')) return asVoid(t.closest('[data-as]').dataset.as);
     if (t.closest('[data-asedit]')){ cl.asst.edit = t.closest('[data-as]').dataset.as; return renderClinic(); }
     if (t.closest('[data-asedx]')){ cl.asst.edit = null; return renderClinic(); }
-    if (t.closest('.asadd summary')){ cl.asst.addOpen = !cl.asst.addOpen; return; }
+    if (t.closest('[data-asaddopen]')){ cl.asst.addOpen = !cl.asst.addOpen; return renderClinic(); }
+    const ass = t.closest('[data-asst]'); if (ass){ cl.asst.f.st = ass.dataset.asst; return renderClinic(); }
+    if (t.closest('[data-asincedit]')){ cl.asst.incEdit = t.closest('[data-as]').dataset.as; renderClinic(); const i = $('#clBody [data-asunit]'); if (i){ i.focus(); i.select(); } return; }
     if (t.closest('[data-tdel]')){ if (!confirm('Delete this treatment?')) return; await F.deleteDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid)); }
     if (t.closest('#gbGo')) return genBillSubmit();
     if (t.closest('[data-bshowx]')){ cl.billShowX = !cl.billShowX; return renderClinic(); }
