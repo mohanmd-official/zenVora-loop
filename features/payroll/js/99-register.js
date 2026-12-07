@@ -3,7 +3,7 @@ ZL.add({
   id:'payroll',
   flags:[['attendance', 'Attendance', 'check-in / check-out'], ['payroll', 'Payroll', 'salary & payable (needs Attendance)', 'attendance']],
   views:{attendance:{render:renderAttendance, tab:'#attTab', on:() => feat('attendance'), key:'5'}},
-  onView(v, from){ if (v === 'attendance' && from !== 'attendance') att.key = ''; },
+  onView(v, from){ if (v === 'attendance' && from !== 'attendance') { att.key = ''; att.acctsOrg = ''; att.wk = null; } },
   reset(){ attReset(); },
   roleChanged(){ attReset(); },
   supportView(){ if (!feat('attendance')) return null; att.mode = 'team'; return 'attendance'; },

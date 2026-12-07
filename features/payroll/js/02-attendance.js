@@ -27,7 +27,7 @@ const attSelf = () => { const oc = orgCtx(); return !!(oc && !oc.support && attR
 const payOn = () => feat('payroll');
 const attCol = uid => cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'attendance', uid, 'events');
 
-function attReset(){ if (att.unsub){ att.unsub(); att.unsub = null; } clearInterval(att.tick); Object.assign(att, {mode:null, ev:{}, accts:[], detail:null, key:''}); }
+function attReset(){ if (att.unsub){ att.unsub(); att.unsub = null; } clearInterval(att.tick); Object.assign(att, {mode:null, ev:{}, accts:[], acctsOrg:'', sel:null, wk:null, tab:'week', detail:null, key:''}); if (att.req) reqClose(); }
 
 // Pair check-ins with check-outs (several sessions per day are fine)
 function sessionsOf(events){
@@ -86,8 +86,14 @@ function attSummary(events, mk, acc){
           ahead:noAtt ? 0 : ahead, aheadFrom, aheadAmt, salary:base - lopAmt - aheadAmt, extra:otDayPay + otHrPay, pay:pay0 + inc, done:B.e < todayKey, effMonth};
 }
 
+// the staff who check in
+async function attMembers(){
+  return (await cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members'))).docs.map(d => Object.assign({uid:d.id}, d.data())).filter(a => !a.removed && attRequired(a))
+    .sort((a, b) => roleRank(a.role) - roleRank(b.role) || fullName(a).localeCompare(fullName(b)));
+}
 async function attLoad(){
   if (!cloud || !cloud.uid || !orgCtx()) return;
+  if (att.mode === 'me') return atsLoad();
   const key = orgCtx().orgId + '|' + att.mode + '|' + att.month + '|' + (att.detail || '');
   if (key === att.key) return;
   att.key = key;
@@ -98,10 +104,7 @@ async function attLoad(){
   const map = d => { const x = d.data({serverTimestamps:'estimate'}); return {id:d.id, type:x.type, src:x.src, at:tsMs(x.at)}; };
   const watch = uid => { att.unsub = F.onSnapshot(q(uid), qs => { att.ev[uid] = qs.docs.map(map); if (att.key === key) renderAttendance(); }, e => { if (!attRO()) info('Attendance could not load: ' + (e.code || e.message)); }); };
   try {
-    if (att.mode === 'me') return watch(cloud.uid);
-    const accs = await F.getDocs(F.collection(fs, 'orgs', orgCtx().orgId, 'members'));
-    att.accts = accs.docs.map(d => Object.assign({uid:d.id}, d.data())).filter(a => !a.removed && attRequired(a))
-      .sort((a, b) => roleRank(a.role) - roleRank(b.role) || fullName(a).localeCompare(fullName(b)));
+    att.accts = await attMembers(); att.acctsOrg = orgCtx().orgId;
     if (payOn() && ZL.api('dental-clinic')){ const m0 = att.month; ZL.api('dental-clinic').loadIncentives(m0).then(m => { att.inc = m; att.incM = m0; if (att.key === key) renderAttendance(); }); }
     if (att.detail) return watch(att.detail);
     await Promise.all(att.accts.map(async a => { const qs = await F.getDocs(q(a.uid)); att.ev[a.uid] = qs.docs.map(map); }));
@@ -112,7 +115,7 @@ async function attLoad(){
 function renderAttendance(){
   if (!cloud || !cloud.uid || !orgCtx()) return;
   regLoad();
-  const mgr = canManageAtt(), modes = [mgr && 'team', attSelf() && 'me', canMarkAtt() && 'mark', !attRO() && regApprover() && 'appr'].filter(Boolean);
+  const mgr = canManageAtt(), modes = [mgr && 'team', (attSelf() || canMarkAtt()) && 'me', !attRO() && regApprover() && 'appr'].filter(Boolean);
   if (attRO()) att.mode = 'team'; else if (!modes.includes(att.mode)) att.mode = modes[0] || 'me';
   $('#attMode').hidden = modes.length < 2 || attRO();
   document.querySelectorAll('#attMode button').forEach(b => { b.hidden = !modes.includes(b.dataset.m); b.classList.toggle('on', b.dataset.m === att.mode); });
@@ -120,38 +123,17 @@ function renderAttendance(){
   const cur = att.month === todayKey.slice(0, 7);
   $('#attTitle').textContent = parseDay(att.month + '-01').toLocaleDateString([], {month:'long', year:'numeric'});
   $('#attNow').disabled = cur;
+  { const one = att.mode === 'me'; $('#attBar').style.display = one && $('#attMode').hidden ? 'none' : ''; $('#attBar .daynav').style.display = $('#attTitle').style.display = one ? 'none' : ''; }
   $('#attExport').hidden = !(mgr && att.mode === 'team' && !att.detail);
   attLoad();
   const body = $('#attBody');
   if (body.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;   // don't wipe a form being typed in
   if (body.querySelector('[data-ed].dirty')) return;                                                       // nor unsaved attendance edits
-  body.innerHTML = att.mode === 'me' ? attMine() : att.mode === 'mark' ? attMark() : att.mode === 'appr' ? attApprovals() : att.detail ? attDetail() : attTeam();
+  const sx = (body.querySelector('.ats-staff') || {}).scrollLeft || 0;
+  body.innerHTML = att.mode === 'me' ? atsHtml() : att.mode === 'appr' ? attApprovals() : att.detail ? attDetail() : attTeam();
+  { const st = body.querySelector('.ats-staff'); if (st) st.scrollLeft = sx; }
   numberTables(body);
   attTick();
-}
-
-function attMine(){
-  const evs = att.ev[cloud.uid];
-  if (!evs) return '<div class="empty">Loading your attendance…</div>';
-  const S = attSummary(evs, att.month, orgCtx().me || {}), cur = att.month === todayKey.slice(0, 7);
-  let card = '';
-  if (cur){
-    const t = S.rows.find(r => r.k === todayKey) || {ss:[]}, ss = t.ss, open = ss.find(s => !s.out);
-    const done = ss.filter(s => s.out).reduce((a, s) => a + s.out - s.in, 0);
-    card = `<div class="punch${open ? ' isin' : ''}">
-      <div>
-        <div class="pg">${greet()}, ${esc(firstName(fullName(orgCtx().me || {}) || (cloud.user && cloud.user.displayName) || ''))}</div>
-        <div class="pd">${esc(fmtLong(todayKey))} · Work ${esc(shiftTxt(S.c))} (${hm(S.sh)})</div>
-        <div class="pstat">${open ? `<i class="dot s-done"></i>Checked in since ${esc(timeOnly(open.in))}` : ss.length ? `<i class="dot s-off"></i>Checked out at ${esc(timeOnly(ss[ss.length - 1].out))}` : '<i class="dot s-off"></i>Not checked in yet'}</div>
-        <div class="psess">${ss.map(s => `<span>${esc(timeOnly(s.in))} → ${s.out ? esc(timeOnly(s.out)) : 'now'}</span>`).join('')}</div>
-      </div>
-      <div class="pr">
-        <div class="ptimer" id="attTimer" data-done="${done}" data-open="${open ? open.in : ''}">${hms(done + (open ? Date.now() - open.in : 0))}</div>
-        <div class="plbl">worked today</div>
-        <button class="pbtn ${open ? 'out' : 'in'}" id="punchBtn" data-t="${open ? 'out' : 'in'}">${open ? 'Check out' : ss.length ? 'Check in again' : 'Check in'}</button>
-      </div></div>`;
-  }
-  return card + attKpis(S, false) + regMineBox() + attTable(S, false, true);
 }
 
 /* Mark attendance: an attendance proxy (or a manager) checks staff in and out */
@@ -163,11 +145,6 @@ function markList(accts, ev){
       <td class="stat">${ss.map(x => `${esc(timeOnly(x.in))}–${x.out ? esc(timeOnly(x.out)) : '…'}`).join(', ') || '—'}</td>
       <td style="text-align:right"><button class="pbtn sm ${open ? 'out' : 'in'}" data-mkt="${open ? 'out' : 'in'}">${open ? 'Check out' : ss.length ? 'Check in again' : 'Check in'}</button></td></tr>`; }).join('');
   return `<div class="awrap"><table class="atbl"><thead><tr><th>Staff</th><th>Now</th><th>Today</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="stat">No staff yet.</td></tr>'}</tbody></table></div>`;
-}
-function attMark(){
-  if (!att.accts.length) return att.key ? '<div class="empty">No staff yet.</div>' : '<div class="empty">Loading team…</div>';
-  return `` + markList(att.accts, att.ev)
-    + '<div style="height:14px"></div>' + regProxyBox(att.accts.filter(a => a.active !== false));
 }
 async function proxyPunch(uid, type, btn){
   if (!navigator.onLine) return info("You're offline. Connect to the internet first.");

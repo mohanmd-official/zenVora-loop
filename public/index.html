@@ -486,10 +486,42 @@ body.sidenav #tabs .ftab{display:none}   /* features live in the left menu */
 .paytbl td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .paytbl tr.neg td.num{color:var(--high)}
 .paytbl tr.ptot td{border-bottom:0;border-top:2px solid var(--ink,#222);font-weight:700;font-size:16px;padding-top:9px}
-/* Requests: leave + regularization */
-.reqh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.reqh h3{margin:0}.reqh .sp{flex:1}
-.reqbox form{margin-top:8px}
 .astat.leave{white-space:nowrap}
+/* Attendance summary: staff row, one card, a line per day */
+.ats-staff{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 10px;margin-bottom:8px}
+.ats-staff button{flex:none;min-height:44px;padding:0 18px;border:0;background:var(--paper);color:var(--ink);font-size:14px}
+.ats-staff button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.ats-card:first-child{margin-top:12px}.ats-card{background:var(--paper);border-radius:24px;padding:26px 30px;box-shadow:var(--shadow)}
+.ats-head{display:flex;flex-wrap:wrap;align-items:center;gap:16px 36px}
+.ats-id{flex:1 1 200px;color:var(--muted)}.ats-id h2{margin:0 0 4px;font-size:23px;font-weight:600;color:var(--ink)}
+.ats-n{font-size:13px;color:var(--muted)}.ats-n b{display:block;font-size:27px;font-weight:600;line-height:1.15;color:var(--ink)}
+.ats-act{display:flex;gap:8px}.ats-act button{min-height:44px;min-width:100px;padding:0 20px;background:var(--paper);font-size:14px}
+.ats-act .ats-punch.in{background:var(--done);border-color:transparent;color:#fff}
+.ats-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px;margin:18px 0 10px;border-bottom:1px solid var(--line)}
+.ats-tabs{display:flex;flex-wrap:wrap;gap:0 24px}.ats-bar button{border:0;background:none;border-radius:0;min-height:46px;padding:0;color:var(--muted);font-size:14px}
+.ats-tabs button[aria-pressed=true]{color:var(--accent-ink);font-weight:600;box-shadow:inset 0 -2px var(--accent-ink)}
+.ats-wk{display:flex;align-items:center;gap:2px}.ats-wk button{min-width:40px;color:var(--ink);font-size:20px}.ats-wk [data-atw="0"]{font-size:13px;color:var(--accent-ink);padding:0 8px}
+.ats-day{display:grid;grid-template-columns:72px 76px minmax(0,1fr) 76px 70px;gap:12px;align-items:center;min-height:56px}
+.ats-day b{font-weight:500}.ats-day.today b{color:var(--accent-ink);font-weight:600}.ats-day.later b{color:var(--muted);font-weight:400}
+.ats-day .ti,.ats-day .to{color:var(--muted);font-size:13px;white-space:nowrap}.ats-day .ti,.ats-day .hr{text-align:right}.ats-day .hr{font-weight:500;white-space:nowrap}
+.ats-line{position:relative;height:44px}.ats-line::before{content:"";position:absolute;left:0;right:0;top:21px;height:2px;background:var(--line)}
+.ats-line i{position:absolute;top:19px;height:6px;border-radius:3px;background:var(--done)}
+.ats-line > div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px}.ats-line.end > div{justify-content:flex-end}
+.ats-tag{padding:4px 14px;border-radius:999px;font-size:12.5px;font-weight:500;background:var(--paper2);color:var(--muted);box-shadow:0 0 0 1px var(--line)}
+.ats-tag.lv{background:color-mix(in srgb,var(--prog) 18%,var(--paper));color:color-mix(in srgb,var(--prog) 45%,var(--ink));box-shadow:none}
+.view .ats-fix{border:0;border-radius:8px;background:var(--paper);color:var(--accent-ink);min-height:44px;padding:0 8px;font-size:13px}
+.ats-list > div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;min-height:56px}.ats-list b{min-width:120px;font-weight:500}.ats-list span{flex:1 1 140px}.ats-list .why{color:var(--muted)}.ats-list .st{flex:0 0 auto}.ats-list .st span{flex:none}.ats-list > .ats-fix{padding:0}
+#attReqBox{width:min(440px,100%);padding:26px}
+.areq{display:flex;flex-direction:column;gap:16px}.areq h2{margin:0;font-size:20px;font-weight:600}.areq .seg{display:flex}.areq .seg button{flex:1;min-height:42px}
+.areq label{margin:0;text-transform:none;letter-spacing:0;font-size:13px;display:flex;flex-direction:column;gap:6px;min-width:0}.areq input{height:46px;min-width:0;font-size:15px}
+.areq .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.areq .err{color:var(--high);font-size:13.5px}.areq .err:empty{display:none}
+.areq .foot{display:flex;justify-content:flex-end;gap:8px}.areq .foot button{min-height:44px}.areq .ghost{border:0;background:none}
+@media (max-width:760px){
+  .ats-id{flex-basis:100%}.ats-tabs{flex-wrap:nowrap;gap:0 16px}.ats-tabs button{font-size:13px;white-space:nowrap}.ats-line .ats-fix{font-size:12px;padding:0 4px;white-space:nowrap}
+  .ats-card{padding:20px 18px}.ats-act{flex:1 1 100%}.ats-act button{flex:1}
+  .ats-day{grid-template-columns:54px minmax(0,1fr) auto;grid-template-areas:"d l h" ". i o";gap:0 10px;padding:4px 0}
+  .ats-day b{grid-area:d}.ats-line{grid-area:l}.ats-day .hr{grid-area:h}.ats-day .ti{grid-area:i;text-align:left}.ats-day .to{grid-area:o;text-align:right}
+}
 /* clinic */
 .phead{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .pinfo{flex:1;min-width:240px;display:flex;flex-direction:column;gap:3px}
@@ -1355,7 +1387,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
 <!-- ATTENDANCE -->
 <section class="view" id="v-attendance" hidden>
   <div class="vbar" id="attBar">
-    <div class="seg" id="attMode" hidden><button data-m="team">Team</button><button data-m="me">My attendance</button><button data-m="mark">Mark attendance</button><button data-m="appr">Approvals</button></div>
+    <div class="seg" id="attMode" hidden><button data-m="team">Team</button><button data-m="me">Attendance summary</button><button data-m="appr">Approvals</button></div>
     <div class="daynav"><button id="attPrev" title="Previous month">‹</button><button id="attNow">This month</button><button id="attNext" title="Next month">›</button></div>
     <strong id="attTitle"></strong>
     <span class="sp"></span>
@@ -1363,6 +1395,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
   </div>
   <div class="ins" id="attBody"></div>
 </section>
+<div class="ov" id="attReqOv"><div class="modal" id="attReqBox" role="dialog" aria-label="Request"></div></div>
 
 <!-- CLINIC (patient management) -->
 <section class="view" id="v-clinic" hidden>
@@ -4212,9 +4245,10 @@ function regLoad(force){
   const oc = orgCtx(); if (!oc || oc.support || !feat('attendance') || regs.busy) return;
   const key = oc.orgId + '|' + cloud.uid; if (!force && regs.key === key && regs.list) return;
   regs.key = key; regs.busy = true;
-  const {F} = cloud, W = F.where, q = (...w) => F.getDocs(F.query(regCol(), ...w)).then(docsOf).catch(() => []);
-  const both = col => { const ql = (...w) => F.getDocs(F.query(col, ...w)).then(docsOf).catch(() => []);
-    return Promise.all(isAdminRole(oc.role) ? [F.getDocs(col).then(docsOf).catch(() => [])] : [ql(W('uid', '==', cloud.uid)), ql(W('by', '==', cloud.uid)), ql(W('approver', '==', cloud.uid))])
+  const {F} = cloud, W = F.where;
+  // the Account Manager and a Proxy attendance person see everyone's; others their own and those they approve
+  const both = col => { const ql = (...w) => F.getDocs(F.query(col, ...w)).then(docsOf).catch(() => []), own = () => Promise.all([ql(W('uid', '==', cloud.uid)), ql(W('by', '==', cloud.uid)), ql(W('approver', '==', cloud.uid))]);
+    return (isAdminRole(oc.role) || isProxyMe() ? F.getDocs(col).then(qs => [docsOf(qs)]).catch(own) : own())
       .then(r => { const m = new Map(); r.flat().forEach(x => m.set(x.id, x)); return [...m.values()].sort((a, b) => (b.at || 0) - (a.at || 0)); }); };
   Promise.all([both(regCol()), both(lvCol())]).then(([R, L]) => {
     regs.list = R; regs.leaves = L; regs.busy = false;
@@ -4227,34 +4261,6 @@ const lvPendingForMe = () => (regs.leaves || []).filter(r => r.status === 'pendi
 const reqPendingN = () => regPendingForMe().length + lvPendingForMe().length;
 const regPendingForMe = () => (regs.list || []).filter(r => r.status === 'pending' && r.uid !== cloud.uid && (r.approver === cloud.uid || (orgCtx() && isAdminRole(orgCtx().role))));
 const regApprover = () => !!(orgCtx() && (isAdminRole(orgCtx().role) || (regs.list || []).concat(regs.leaves || []).some(r => r.approver === cloud.uid)));
-const whoSel = (id, people) => people ? `<label class="grow">Person<select id="${id}">${people.map(a => `<option value="${esc(a.uid)}"${a.uid === cloud.uid ? ' selected' : ''}>${esc(fullName(a))}${a.uid === cloud.uid ? ' (you)' : ''}</option>`).join('')}</select></label>` : '';
-function regForm(people){
-  return `<form class="aform" id="attRegForm" novalidate>${whoSel('rgWho', people)}
-      <label>Date<input type="date" id="rgDate" value="${shiftDay(todayKey, -1)}" min="${shiftDay(todayKey, -31)}" max="${todayKey}"></label>
-      <label>Check-in<input type="time" id="rgIn"></label><label>Check-out<input type="time" id="rgOut"></label>
-      <label class="grow">Reason *<input id="rgWhy" placeholder="e.g. Forgot to check out, left at 6 PM"></label>
-      <button class="primary" type="submit">Send for approval</button>
-      <p class="stat full" style="margin:0">For a past day when the check-in or check-out was missed. Added to attendance once approved.</p></form>`;
-}
-function lvForm(people){
-  return `<form class="aform" id="attLvForm" novalidate>${whoSel('lvWho', people)}
-      <label>From<input type="date" id="lvFrom" value="${todayKey}" min="${shiftDay(todayKey, -31)}" max="${shiftDay(todayKey, 120)}"></label>
-      <label>To<input type="date" id="lvTo" value="${todayKey}" min="${shiftDay(todayKey, -31)}" max="${shiftDay(todayKey, 120)}"></label>
-      <label class="grow">Reason *<input id="lvWhy" placeholder="e.g. Family function"></label>
-      <button class="primary" type="submit">Send for approval</button>
-      <p class="stat full" style="margin:0">${OFFS_PER_MONTH} days of leave a month are allocated, earned by working; leave beyond that is deducted from the salary.</p></form>`;
-}
-// one Requests box: Request leave / Regularize attendance, and the requests sent
-function reqBox(people){
-  regLoad();
-  const f = att.reqForm || '', mine = people ? x => x.by === cloud.uid && x.uid !== cloud.uid : x => x.uid === cloud.uid;
-  const all = (regs.list || []).filter(mine).map(x => Object.assign({kind:'reg'}, x)).concat((regs.leaves || []).filter(mine).map(x => Object.assign({kind:'leave'}, x)))
-    .sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20);
-  return `<div class="box reqbox"><div class="reqh"><h3>${people ? 'Requests for others' : 'Requests'}</h3><span class="sp"></span>
-      <button data-reqf="leave" class="${f === 'leave' ? 'primary' : ''}">🌴 Request leave</button><button data-reqf="reg" class="${f === 'reg' ? 'primary' : ''}">🕘 Regularize attendance</button></div>
-    ${f === 'leave' ? lvForm(people) : f === 'reg' ? regForm(people) : ''}
-    ${all.length ? `<div style="margin-top:10px">${reqTable(all, 'mine')}</div>` : ''}</div>`;
-}
 const lvDays = x => Math.round((parseDay(x.to) - parseDay(x.from)) / 864e5) + 1;
 const reqWhen = x => x.kind === 'leave' ? `${esc(fmtShort(x.from))}${x.to !== x.from ? ' – ' + esc(fmtShort(x.to)) : ''} <span class="stat">(${plural(lvDays(x), 'day')})</span>`
   : `${esc(fmtShort(x.date))} <span class="stat">${[x.inTime ? 'in ' + hm12(x.inTime) : '', x.outTime ? 'out ' + hm12(x.outTime) : ''].filter(Boolean).join(' · ')}</span>`;
@@ -4267,8 +4273,6 @@ function reqTable(L, mode){
     ${L.map(x => `<tr><td><b>${esc(x.name || '')}</b>${x.by !== x.uid ? `<span class="sub2">sent by ${esc(x.byName || '')}</span>` : ''}</td><td>${x.kind === 'leave' ? '🌴 Leave' : '🕘 Regularize'}</td><td>${reqWhen(x)}</td><td class="stat">${esc(x.reason || '')}</td><td style="white-space:nowrap">${act(x)}</td></tr>`).join('')}
     </tbody></table></div>`;
 }
-function regMineBox(){ return reqBox(null); }
-function regProxyBox(people){ return reqBox(people); }
 const reqAll = () => (regs.list || []).map(x => Object.assign({kind:'reg'}, x)).concat((regs.leaves || []).map(x => Object.assign({kind:'leave'}, x))).sort((a, b) => (b.at || 0) - (a.at || 0));
 function attApprovals(){
   regLoad();
@@ -4279,33 +4283,34 @@ function attApprovals(){
     + (D.length ? `<h3 style="font-size:13px;margin:16px 0 6px">Decided</h3>` + reqTable(D, 'done') : '');
 }
 async function regSubmit(){
-  const {F, fs} = cloud, oc = orgCtx(), who = $('#rgWho') ? $('#rgWho').value : cloud.uid, d = $('#rgDate').value, i = $('#rgIn').value, o = $('#rgOut').value, why = $('#rgWhy').value.trim();
-  if (!d) return info('Pick the date.'); if (!i && !o) return info('Enter the check-in or check-out time that was missed.'); if (!why) return info('Add a reason.');
+  const fail = t => { const e = $('#reqErr'); if (e) e.textContent = t; else info(t); };
+  const {F, fs} = cloud, oc = orgCtx(), who = att.req.uid, d = $('#rgDate').value, i = $('#rgIn').value, o = $('#rgOut').value, why = $('#rgWhy').value.trim();
+  if (!d) return fail('Pick the date.'); if (!i && !o) return fail('Enter the check-in or check-out time that was missed.'); if (!why) return fail('Add a reason.');
   const at = t => { const x = parseDay(d); const [hh, mm] = t.split(':').map(Number); x.setHours(hh, mm, 0, 0); return x.getTime(); };
-  if ((i && at(i) > Date.now()) || (o && at(o) > Date.now())) return info("That time hasn't happened yet.");
-  if (i && o && at(o) <= at(i)) return info('Check-out must be after check-in.');
+  if ((i && at(i) > Date.now()) || (o && at(o) > Date.now())) return fail("That time hasn't happened yet.");
+  if (i && o && at(o) <= at(i)) return fail('Check-out must be after check-in.');
   try {
     const m = who === cloud.uid ? oc.me : (await F.getDoc(F.doc(fs, 'orgs', oc.orgId, 'members', who))).data() || {};
     const approver = m.reportsTo || oc.org.adminUid || '';
-    if (!approver || approver === who) return info('This person has no reporting manager to approve it. Ask the Account Manager to set "Reports to".');
+    if (!approver || approver === who) return fail('This person has no reporting manager to approve it. Ask the Account Manager to set "Reports to".');
     const r = {uid:who, name:fullName(m) || '', by:cloud.uid, byName:fullName(oc.me) || '', date:d, inTime:i || '', outTime:o || '', inAt:i ? at(i) : 0, outAt:o ? at(o) : 0, reason:why, status:'pending', approver, approverName:m.reportsToName || 'Account Manager', at:Date.now()};
     await F.addDoc(regCol(), r);
-    info(`Sent to ${r.approverName} for approval.`); att.reqForm = ''; ['rgIn', 'rgOut', 'rgWhy'].forEach(id => { const e = $('#' + id); if (e) e.value = ''; });
-    document.activeElement.blur(); regLoad(true);
-  } catch(e){ info('Could not send: ' + errText(e)); }
+    info(`Sent to ${r.approverName} for approval.`); att.tab = 'reg'; if (att.req) reqClose(); regLoad(true);
+  } catch(e){ fail('Could not send: ' + errText(e)); }
 }
 async function lvSubmit(){
-  const {F, fs} = cloud, oc = orgCtx(), who = $('#lvWho') ? $('#lvWho').value : cloud.uid, from = $('#lvFrom').value, to = $('#lvTo').value, why = $('#lvWhy').value.trim();
-  if (!from || !to) return info('Pick the dates.'); if (to < from) return info('"To" must be on or after "From".'); if (!why) return info('Add a reason.');
-  if ((regs.leaves || []).some(x => x.uid === who && x.status !== 'rejected' && x.from <= to && x.to >= from)) return info('There is already a leave request for these dates.');
+  const fail = t => { const e = $('#reqErr'); if (e) e.textContent = t; else info(t); };
+  const {F, fs} = cloud, oc = orgCtx(), who = att.req.uid, from = $('#lvFrom').value, to = $('#lvTo').value, why = $('#lvWhy').value.trim();
+  if (!from || !to) return fail('Pick the dates.'); if (to < from) return fail('"To" must be on or after "From".'); if (!why) return fail('Add a reason.');
+  if ((regs.leaves || []).some(x => x.uid === who && x.status !== 'rejected' && x.from <= to && x.to >= from)) return fail('There is already a leave request for these dates.');
   try {
     const m = who === cloud.uid ? oc.me : (await F.getDoc(F.doc(fs, 'orgs', oc.orgId, 'members', who))).data() || {};
     const approver = m.reportsTo || oc.org.adminUid || '';
-    if (!approver || approver === who) return info('This person has no reporting manager to approve it. Ask the Account Manager to set "Reports to".');
+    if (!approver || approver === who) return fail('This person has no reporting manager to approve it. Ask the Account Manager to set "Reports to".');
     const r = {uid:who, name:fullName(m) || '', by:cloud.uid, byName:fullName(oc.me) || '', from, to, reason:why, status:'pending', approver, approverName:m.reportsToName || 'Account Manager', at:Date.now()};
     await F.addDoc(lvCol(), r);
-    info(`Leave request (${plural(lvDays(r), 'day')}) sent to ${r.approverName}.`); att.reqForm = ''; regLoad(true);
-  } catch(e){ info('Could not send: ' + errText(e)); }
+    info(`Leave request (${plural(lvDays(r), 'day')}) sent to ${r.approverName}.`); att.tab = 'leave'; if (att.req) reqClose(); regLoad(true);
+  } catch(e){ fail('Could not send: ' + errText(e)); }
 }
 async function lvDecide(id, ok){
   const r = (regs.leaves || []).find(x => x.id === id); if (!r) return;
@@ -4327,19 +4332,19 @@ async function regDecide(id, ok){
   catch(e){ info('Could not save: ' + errText(e)); }
 }
 document.addEventListener('click', async e => {
-  const q = e.target.closest('[data-reqf]'); if (q){ att.reqForm = att.reqForm === q.dataset.reqf ? '' : q.dataset.reqf; return renderAttendance(); }
-  const a = e.target.closest('[data-regok],[data-regno],[data-regdel],[data-regday],[data-lvok],[data-lvno],[data-lvdel],[data-lvday]'); if (!a) return;
+  const a = e.target.closest('[data-regok],[data-regno],[data-regdel],[data-lvok],[data-lvno],[data-lvdel]'); if (!a) return;
   if (a.dataset.lvok) return lvDecide(a.dataset.lvok, true);
   if (a.dataset.lvno) return lvDecide(a.dataset.lvno, false);
   if (a.dataset.lvdel){ if (!confirm('Withdraw this leave request?')) return; try { await cloud.F.deleteDoc(lvRef(a.dataset.lvdel)); info('Withdrawn.'); regLoad(true); } catch(err){ info(errText(err)); } return; }
-  if (a.dataset.lvday){ att.reqForm = 'leave'; renderAttendance(); const d = a.dataset.lvday; ['#lvFrom', '#lvTo'].forEach(i => { const f = $(i); if (f) f.value = d; }); const w = $('#lvWhy'); if (w){ w.closest('.box').scrollIntoView({behavior:'smooth', block:'center'}); w.focus(); } return; }
-  if (a.dataset.regday && !$('#rgDate')){ att.reqForm = 'reg'; renderAttendance(); }
   if (a.dataset.regok) return regDecide(a.dataset.regok, true);
   if (a.dataset.regno) return regDecide(a.dataset.regno, false);
   if (a.dataset.regdel){ if (!confirm('Withdraw this request?')) return; try { await cloud.F.deleteDoc(regRef(a.dataset.regdel)); info('Withdrawn.'); regLoad(true); } catch(err){ info(errText(err)); } return; }
-  if (a.dataset.regday){ const f = $('#rgDate'); if (f){ f.value = a.dataset.regday; f.closest('.box').scrollIntoView({behavior:'smooth', block:'center'}); $('#rgOut').focus(); } }
 });
-document.addEventListener('submit', e => { if (e.target.id === 'attRegForm'){ e.preventDefault(); e.stopPropagation(); regSubmit(); } if (e.target.id === 'attLvForm'){ e.preventDefault(); e.stopPropagation(); lvSubmit(); } }, true);
+document.addEventListener('submit', async e => {
+  const f = {attRegForm:regSubmit, attLvForm:lvSubmit}[e.target.id]; if (!f) return;
+  e.preventDefault(); e.stopPropagation(); const b = e.target.querySelector('[type=submit]'); if (b.disabled) return;
+  b.disabled = true; await f(); b.disabled = false;
+}, true);
 function wRegs(){ return reqTable(reqAll().filter(x => x.status === 'pending' && x.uid !== cloud.uid && (x.approver === cloud.uid || isAdminRole(orgCtx().role))), 'approve'); }
 
 /* ================= attendance: check-in / check-out, team summary, pay ================= */
@@ -4371,7 +4376,7 @@ const attSelf = () => { const oc = orgCtx(); return !!(oc && !oc.support && attR
 const payOn = () => feat('payroll');
 const attCol = uid => cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'attendance', uid, 'events');
 
-function attReset(){ if (att.unsub){ att.unsub(); att.unsub = null; } clearInterval(att.tick); Object.assign(att, {mode:null, ev:{}, accts:[], detail:null, key:''}); }
+function attReset(){ if (att.unsub){ att.unsub(); att.unsub = null; } clearInterval(att.tick); Object.assign(att, {mode:null, ev:{}, accts:[], acctsOrg:'', sel:null, wk:null, tab:'week', detail:null, key:''}); if (att.req) reqClose(); }
 
 // Pair check-ins with check-outs (several sessions per day are fine)
 function sessionsOf(events){
@@ -4430,8 +4435,14 @@ function attSummary(events, mk, acc){
           ahead:noAtt ? 0 : ahead, aheadFrom, aheadAmt, salary:base - lopAmt - aheadAmt, extra:otDayPay + otHrPay, pay:pay0 + inc, done:B.e < todayKey, effMonth};
 }
 
+// the staff who check in
+async function attMembers(){
+  return (await cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members'))).docs.map(d => Object.assign({uid:d.id}, d.data())).filter(a => !a.removed && attRequired(a))
+    .sort((a, b) => roleRank(a.role) - roleRank(b.role) || fullName(a).localeCompare(fullName(b)));
+}
 async function attLoad(){
   if (!cloud || !cloud.uid || !orgCtx()) return;
+  if (att.mode === 'me') return atsLoad();
   const key = orgCtx().orgId + '|' + att.mode + '|' + att.month + '|' + (att.detail || '');
   if (key === att.key) return;
   att.key = key;
@@ -4442,10 +4453,7 @@ async function attLoad(){
   const map = d => { const x = d.data({serverTimestamps:'estimate'}); return {id:d.id, type:x.type, src:x.src, at:tsMs(x.at)}; };
   const watch = uid => { att.unsub = F.onSnapshot(q(uid), qs => { att.ev[uid] = qs.docs.map(map); if (att.key === key) renderAttendance(); }, e => { if (!attRO()) info('Attendance could not load: ' + (e.code || e.message)); }); };
   try {
-    if (att.mode === 'me') return watch(cloud.uid);
-    const accs = await F.getDocs(F.collection(fs, 'orgs', orgCtx().orgId, 'members'));
-    att.accts = accs.docs.map(d => Object.assign({uid:d.id}, d.data())).filter(a => !a.removed && attRequired(a))
-      .sort((a, b) => roleRank(a.role) - roleRank(b.role) || fullName(a).localeCompare(fullName(b)));
+    att.accts = await attMembers(); att.acctsOrg = orgCtx().orgId;
     if (payOn() && ZL.api('dental-clinic')){ const m0 = att.month; ZL.api('dental-clinic').loadIncentives(m0).then(m => { att.inc = m; att.incM = m0; if (att.key === key) renderAttendance(); }); }
     if (att.detail) return watch(att.detail);
     await Promise.all(att.accts.map(async a => { const qs = await F.getDocs(q(a.uid)); att.ev[a.uid] = qs.docs.map(map); }));
@@ -4456,7 +4464,7 @@ async function attLoad(){
 function renderAttendance(){
   if (!cloud || !cloud.uid || !orgCtx()) return;
   regLoad();
-  const mgr = canManageAtt(), modes = [mgr && 'team', attSelf() && 'me', canMarkAtt() && 'mark', !attRO() && regApprover() && 'appr'].filter(Boolean);
+  const mgr = canManageAtt(), modes = [mgr && 'team', (attSelf() || canMarkAtt()) && 'me', !attRO() && regApprover() && 'appr'].filter(Boolean);
   if (attRO()) att.mode = 'team'; else if (!modes.includes(att.mode)) att.mode = modes[0] || 'me';
   $('#attMode').hidden = modes.length < 2 || attRO();
   document.querySelectorAll('#attMode button').forEach(b => { b.hidden = !modes.includes(b.dataset.m); b.classList.toggle('on', b.dataset.m === att.mode); });
@@ -4464,38 +4472,17 @@ function renderAttendance(){
   const cur = att.month === todayKey.slice(0, 7);
   $('#attTitle').textContent = parseDay(att.month + '-01').toLocaleDateString([], {month:'long', year:'numeric'});
   $('#attNow').disabled = cur;
+  { const one = att.mode === 'me'; $('#attBar').style.display = one && $('#attMode').hidden ? 'none' : ''; $('#attBar .daynav').style.display = $('#attTitle').style.display = one ? 'none' : ''; }
   $('#attExport').hidden = !(mgr && att.mode === 'team' && !att.detail);
   attLoad();
   const body = $('#attBody');
   if (body.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;   // don't wipe a form being typed in
   if (body.querySelector('[data-ed].dirty')) return;                                                       // nor unsaved attendance edits
-  body.innerHTML = att.mode === 'me' ? attMine() : att.mode === 'mark' ? attMark() : att.mode === 'appr' ? attApprovals() : att.detail ? attDetail() : attTeam();
+  const sx = (body.querySelector('.ats-staff') || {}).scrollLeft || 0;
+  body.innerHTML = att.mode === 'me' ? atsHtml() : att.mode === 'appr' ? attApprovals() : att.detail ? attDetail() : attTeam();
+  { const st = body.querySelector('.ats-staff'); if (st) st.scrollLeft = sx; }
   numberTables(body);
   attTick();
-}
-
-function attMine(){
-  const evs = att.ev[cloud.uid];
-  if (!evs) return '<div class="empty">Loading your attendance…</div>';
-  const S = attSummary(evs, att.month, orgCtx().me || {}), cur = att.month === todayKey.slice(0, 7);
-  let card = '';
-  if (cur){
-    const t = S.rows.find(r => r.k === todayKey) || {ss:[]}, ss = t.ss, open = ss.find(s => !s.out);
-    const done = ss.filter(s => s.out).reduce((a, s) => a + s.out - s.in, 0);
-    card = `<div class="punch${open ? ' isin' : ''}">
-      <div>
-        <div class="pg">${greet()}, ${esc(firstName(fullName(orgCtx().me || {}) || (cloud.user && cloud.user.displayName) || ''))}</div>
-        <div class="pd">${esc(fmtLong(todayKey))} · Work ${esc(shiftTxt(S.c))} (${hm(S.sh)})</div>
-        <div class="pstat">${open ? `<i class="dot s-done"></i>Checked in since ${esc(timeOnly(open.in))}` : ss.length ? `<i class="dot s-off"></i>Checked out at ${esc(timeOnly(ss[ss.length - 1].out))}` : '<i class="dot s-off"></i>Not checked in yet'}</div>
-        <div class="psess">${ss.map(s => `<span>${esc(timeOnly(s.in))} → ${s.out ? esc(timeOnly(s.out)) : 'now'}</span>`).join('')}</div>
-      </div>
-      <div class="pr">
-        <div class="ptimer" id="attTimer" data-done="${done}" data-open="${open ? open.in : ''}">${hms(done + (open ? Date.now() - open.in : 0))}</div>
-        <div class="plbl">worked today</div>
-        <button class="pbtn ${open ? 'out' : 'in'}" id="punchBtn" data-t="${open ? 'out' : 'in'}">${open ? 'Check out' : ss.length ? 'Check in again' : 'Check in'}</button>
-      </div></div>`;
-  }
-  return card + attKpis(S, false) + regMineBox() + attTable(S, false, true);
 }
 
 /* Mark attendance: an attendance proxy (or a manager) checks staff in and out */
@@ -4507,11 +4494,6 @@ function markList(accts, ev){
       <td class="stat">${ss.map(x => `${esc(timeOnly(x.in))}–${x.out ? esc(timeOnly(x.out)) : '…'}`).join(', ') || '—'}</td>
       <td style="text-align:right"><button class="pbtn sm ${open ? 'out' : 'in'}" data-mkt="${open ? 'out' : 'in'}">${open ? 'Check out' : ss.length ? 'Check in again' : 'Check in'}</button></td></tr>`; }).join('');
   return `<div class="awrap"><table class="atbl"><thead><tr><th>Staff</th><th>Now</th><th>Today</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="stat">No staff yet.</td></tr>'}</tbody></table></div>`;
-}
-function attMark(){
-  if (!att.accts.length) return att.key ? '<div class="empty">No staff yet.</div>' : '<div class="empty">Loading team…</div>';
-  return `` + markList(att.accts, att.ev)
-    + '<div style="height:14px"></div>' + regProxyBox(att.accts.filter(a => a.active !== false));
 }
 async function proxyPunch(uid, type, btn){
   if (!navigator.onLine) return info("You're offline. Connect to the internet first.");
@@ -4772,12 +4754,114 @@ async function pxLoad(){
   } catch(e){ attHome.px = {accts:[], ev:{}}; info('Attendance could not load: ' + errText(e)); }
   attHome.pxBusy = false; if (state.settings.view === 'home') renderSoon('home', () => { if (state.settings.view === 'home') renderHome(); });
 }
+/* ---------- Attendance summary: one person's week ----------
+   Everyone sees their own. A Proxy attendance person (reception) and managers get the staff row on top: pick a name, then
+   Check in / out and Request act on that person only. Tabs: week · Leave · Regularisation. */
+const at12 = ts => { const d = new Date(ts); return hm12(d.getHours() + ':' + d.getMinutes()); };
+const atsTeam = () => canMarkAtt() ? att.accts.filter(a => a.active !== false) : [];
+const atsWho = () => { const T = atsTeam(); return T.some(a => a.uid === att.sel) ? att.sel : attSelf() || !T.length ? cloud.uid : T[0].uid; };
+const atsMember = uid => att.accts.find(a => a.uid === uid) || (uid === cloud.uid ? orgCtx().me : null) || {};
+const atsCanReq = uid => !attRO() && (uid === cloud.uid || isProxyMe());       // the rules let only a Proxy attendance person ask for others
+const atsWeek = () => att.wk || weekStart(todayKey);
+const atsMonth = () => { const m = shiftDay(atsWeek(), 3).slice(0, 7), n = todayKey.slice(0, 7); return m > n ? n : m; };   // the month the two totals are for
+// what is loaded: whole weeks around that month (and the week shown, when it is a future one)
+const atsRange = () => { const B = monthBounds(atsMonth()), w = shiftDay(atsWeek(), 6), e = shiftDay(weekStart(B.e), 6); return {s:weekStart(B.s), e:w > e ? w : e}; };
+const atsReqs = (uid, kind) => ((kind === 'leave' ? regs.leaves : regs.list) || []).filter(x => x.uid === uid).map(x => Object.assign({kind}, x));
+
+async function atsLoad(){
+  const oc = orgCtx(), {F, fs} = cloud;
+  if (canMarkAtt() && att.acctsOrg !== oc.orgId){
+    const k0 = oc.orgId + '|team'; if (att.key === k0) return; att.key = k0;
+    let L = [];
+    try { L = await attMembers(); } catch(e){ info('Staff list could not load: ' + errText(e)); }
+    if (orgCtx() !== oc || att.key !== k0) return;
+    att.accts = L; att.acctsOrg = oc.orgId; return renderAttendance();
+  }
+  const uid = atsWho(), R = atsRange(), key = [oc.orgId, 'me', uid, R.s, R.e].join('|');
+  if (key === att.key) return;
+  att.key = key; if (att.unsub){ att.unsub(); att.unsub = null; }
+  delete att.ev[uid];
+  att.unsub = F.onSnapshot(F.query(attCol(uid), F.where('at', '>=', F.Timestamp.fromDate(parseDay(R.s))), F.where('at', '<', F.Timestamp.fromDate(parseDay(shiftDay(R.e, 1))))),
+    qs => { if (att.key !== key) return; att.ev[uid] = qs.docs.map(d => { const x = d.data({serverTimestamps:'estimate'}); return {id:d.id, type:x.type, src:x.src, at:tsMs(x.at)}; }); renderAttendance(); },
+    e => info('Attendance could not load: ' + (e.code || e.message)));
+}
+
+function atsHtml(){
+  const uid = atsWho(), T = atsTeam(), m = atsMember(uid), evs = att.ev[uid], tab = att.tab || 'week';
+  if (canMarkAtt() && att.acctsOrg !== orgCtx().orgId) return '<div class="empty">Loading…</div>';
+  const chips = T.length ? `<div class="ats-staff" role="group" aria-label="Staff">${T.map(a => `<button data-atsel="${esc(a.uid)}" aria-pressed="${a.uid === uid}">${esc(fullName(a))}</button>`).join('')}</div>` : '';
+  if (!evs) return chips + '<div class="ats-card"><div class="stat">Loading…</div></div>';
+  const M = atsMonth(), S = attSummary(evs, M, m), R = atsRange(), live = todayKey >= R.s && todayKey <= R.e;
+  const ss = sessionsOf(evs).filter(x => dayKey(x.in) === todayKey), open = ss.find(x => !x.out), last = ss[ss.length - 1];
+  const now = !live ? '' : open ? 'In since ' + at12(open.in) : last ? 'Out at ' + at12(last.out) : leaveOn(uid, todayKey) ? 'On leave today' : 'Not checked in';
+  const mon = M === todayKey.slice(0, 7) ? '' : ' · ' + parseDay(M + '-01').toLocaleDateString([], {month:'short'});
+  const wk = atsWeek(), thisWk = weekStart(todayKey), dm = k => parseDay(k).toLocaleDateString([], {day:'numeric', month:'short'});
+  return chips + `<div class="ats-card">
+    <div class="ats-head"><div class="ats-id"><h2>${esc(fullName(m))}</h2><div>${[esc(titleOf(m) || ROLE_LABEL[m.role] || ''), now].filter(Boolean).join(' · ')}</div></div>
+      <div class="ats-n"><b>${S.P}</b>Present days${mon}</div><div class="ats-n"><b>${S.L}</b>Leave taken${mon}</div>
+      <div class="ats-act">${live && !attRO() && (uid === cloud.uid ? attSelf() : canMarkAtt()) ? `<button class="ats-punch ${open ? 'out' : 'in'}" data-atpunch="${open ? 'out' : 'in'}">${open ? 'Check out' : 'Check in'}</button>` : ''}${atsCanReq(uid) ? `<button data-atreq="leave">Request</button>` : ''}</div></div>
+    <div class="ats-bar"><div class="ats-tabs">${[['week', 'Attendance summary'], ['leave', 'Leave'], ['reg', 'Regularisation']].map(([k, t]) => `<button data-atab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>
+      ${tab === 'week' ? `<div class="ats-wk">${wk !== thisWk ? '<button data-atw="0">This week</button>' : ''}<button data-atw="-7" aria-label="Previous week">‹</button><span>${esc(dm(wk))} – ${esc(dm(shiftDay(wk, 6)))}</span><button data-atw="7" aria-label="Next week">›</button></div>` : ''}</div>
+    ${tab === 'week' ? atsDays(uid, m, evs) : atsList(uid, tab)}</div>`;
+}
+function atsDays(uid, m, evs){
+  const wk = atsWeek(), D = days(wk, shiftDay(wk, 6)), by = {};
+  [...new Set(D.map(k => k.slice(0, 7)))].forEach(mk => attSummary(evs, mk, m).rows.forEach(r => { by[r.k] = r; }));
+  const c = attCfg(m), mins = ts => { const d = new Date(ts); return d.getHours() * 60 + d.getMinutes(); };
+  let a = toMin(c.shiftStart) - 30, z = toMin(c.shiftEnd) + 60;                // the line runs a little past the work timing, further if someone did
+  D.forEach(k => by[k].ss.forEach(s => { a = Math.min(a, mins(s.in)); z = Math.max(z, s.out ? dayKey(s.out) > k ? 1440 : mins(s.out) : 0); }));
+  const L = atsReqs(uid, 'leave'), G = atsReqs(uid, 'reg'), old = shiftDay(todayKey, -31), ask = atsCanReq(uid);
+  return `<div class="ats-days">${D.map(k => {
+    const r = by[k], ss = r.ss, e = ss[ss.length - 1], lv = L.find(x => x.status === 'approved' && x.from <= k && x.to >= k), lp = L.find(x => x.status === 'pending' && x.from <= k && x.to >= k), gp = G.find(x => x.status === 'pending' && x.date === k);
+    const fix = t => ask && k >= old ? `<button class="ats-fix" data-atreq="reg" data-d="${k}">${t ? t + ' · ' : ''}Regularise</button>` : t ? `<span class="ats-tag">${t}</span>` : '';
+    const tag = !ss.length && lv ? '<span class="ats-tag lv">Leave</span>' : !ss.length && lp ? '<span class="ats-tag lv">Leave · pending</span>' : gp ? '<span class="ats-tag">Regularisation · pending</span>'
+      : r.st === 'missed' ? fix('Missed check-out') : r.st === 'leave' ? '<span class="ats-tag">Absent</span>' + fix('') : '';
+    const bars = ss.map(s => { const x = mins(s.in), y = s.out ? dayKey(s.out) > k ? 1440 : mins(s.out) : k === todayKey ? Math.max(x, mins(Date.now())) : x; return `<i style="left:${((x - a) / (z - a) * 100).toFixed(2)}%;width:${(Math.max(1, (y - x) / (z - a) * 100)).toFixed(2)}%"></i>`; }).join('');
+    return `<div class="ats-day${k === todayKey ? ' today' : k > todayKey ? ' later' : ''}"><b>${esc(parseDay(k).toLocaleDateString([], {weekday:'short'}))} ${parseDay(k).getDate()}</b>
+      <span class="ti">${ss.length ? at12(ss[0].in) : ''}</span><div class="ats-line${ss.length && tag ? ' end' : ''}">${bars}${tag ? `<div>${tag}</div>` : ''}</div>
+      <span class="to">${e ? e.out ? at12(e.out) : k === todayKey ? 'Now' : '' : ''}</span><span class="hr">${r.worked >= 30000 ? hm(r.worked) : ''}</span></div>`; }).join('')}</div>`;
+}
+function atsList(uid, kind){
+  const L = atsReqs(uid, kind).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30), p = kind === 'leave' ? 'lv' : 'reg';
+  return `<div class="ats-list">${regs.list ? L.map(x => `<div><b>${esc(fmtShort(kind === 'leave' ? x.from : x.date))}${kind === 'leave' && x.to !== x.from ? ' – ' + esc(fmtShort(x.to)) : ''}</b>
+      <span>${kind === 'leave' ? plural(lvDays(x), 'day') : [x.inTime ? 'In ' + hm12(x.inTime) : '', x.outTime ? 'Out ' + hm12(x.outTime) : ''].filter(Boolean).join(' · ')}</span>
+      <span class="why">${esc(x.reason || '')}</span>
+      <span class="st"><span class="upill ${RST[x.status][1]}">${x.status === 'pending' ? 'Pending' : RST[x.status][0]}</span>${x.status === 'pending' && x.by === cloud.uid ? ` <button class="linkb" data-${p}del="${esc(x.id)}">Withdraw</button>` : ''}</span></div>`).join('') || '<p class="stat">No requests yet.</p>' : '<p class="stat">Loading…</p>'}
+    ${atsCanReq(uid) ? `<button class="ats-fix" data-atreq="${kind}">+ ${kind === 'leave' ? 'Leave' : 'Regularisation'} request</button>` : ''}</div>`;
+}
+
+/* the request form: always for the person being looked at (att.req.uid) */
+function reqOpen(uid, t, d){ att.req = {uid, name:fullName(atsMember(uid)), t, d:d || ''}; reqPaint(); $('#attReqOv').classList.add('on'); }
+function reqClose(){ att.req = null; $('#attReqOv').classList.remove('on'); $('#attReqBox').innerHTML = ''; }
+function reqPaint(){
+  const q = att.req, why = ($('#rgWhy') || $('#lvWhy') || {}).value || '', min = shiftDay(todayKey, -31), max = shiftDay(todayKey, 120), day = q.d || todayKey;
+  $('#attReqBox').innerHTML = `<form id="${q.t === 'leave' ? 'attLvForm' : 'attRegForm'}" class="areq" novalidate><h2>${q.uid === cloud.uid && !atsTeam().length ? 'New request' : 'Request for ' + esc(q.name)}</h2>
+    <div class="seg">${[['leave', 'Leave'], ['reg', 'Regularisation']].map(([k, t]) => `<button type="button" data-reqt="${k}" class="${q.t === k ? 'on' : ''}" aria-pressed="${q.t === k}">${t}</button>`).join('')}</div>
+    ${q.t === 'leave' ? `<div class="two"><label>From<input type="date" id="lvFrom" value="${day}" min="${min}" max="${max}"></label><label>To<input type="date" id="lvTo" value="${day}" min="${min}" max="${max}"></label></div>`
+      : `<label>Date<input type="date" id="rgDate" value="${day > todayKey ? todayKey : day}" min="${min}" max="${todayKey}"></label><div class="two"><label>Check-in<input type="time" id="rgIn"></label><label>Check-out<input type="time" id="rgOut"></label></div>`}
+    <label>Reason<input id="${q.t === 'leave' ? 'lvWhy' : 'rgWhy'}" value="${esc(why)}"></label><div class="err" id="reqErr" role="alert"></div>
+    <div class="foot"><button type="button" class="ghost" data-reqx>Cancel</button><button class="primary" type="submit">Send for approval</button></div></form>`;
+}
+$('#attReqOv').addEventListener('click', e => {
+  if (e.target.id === 'attReqOv' || e.target.closest('[data-reqx]')) return reqClose();
+  const t = e.target.closest('[data-reqt]'); if (t){ att.req.t = t.dataset.reqt; reqPaint(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && att.req){ e.stopPropagation(); reqClose(); } }, true);
+$('#attBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-atsel],[data-atab],[data-atw],[data-atreq],[data-atpunch]'); if (!b) return;
+  const d = b.dataset, uid = atsWho();
+  if (d.atsel){ att.sel = d.atsel; return renderAttendance(); }
+  if (d.atab){ att.tab = d.atab; return renderAttendance(); }
+  if (d.atw){ att.wk = +d.atw ? shiftDay(atsWeek(), +d.atw) : null; return renderAttendance(); }
+  if (d.atreq) return reqOpen(uid, d.atreq, d.d);
+  if (d.atpunch){ if (uid === cloud.uid) return punch(d.atpunch, b); if (await proxyPunch(uid, d.atpunch, b)) attHome.px = null; }
+});
 /* ================= Payroll: how this feature plugs into core (see core/js/03-feature-registry.js) ================= */
 ZL.add({
   id:'payroll',
   flags:[['attendance', 'Attendance', 'check-in / check-out'], ['payroll', 'Payroll', 'salary & payable (needs Attendance)', 'attendance']],
   views:{attendance:{render:renderAttendance, tab:'#attTab', on:() => feat('attendance'), key:'5'}},
-  onView(v, from){ if (v === 'attendance' && from !== 'attendance') att.key = ''; },
+  onView(v, from){ if (v === 'attendance' && from !== 'attendance') { att.key = ''; att.acctsOrg = ''; att.wk = null; } },
   reset(){ attReset(); },
   roleChanged(){ attReset(); },
   supportView(){ if (!feat('attendance')) return null; att.mode = 'team'; return 'attendance'; },

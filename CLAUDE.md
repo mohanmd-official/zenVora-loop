@@ -55,9 +55,10 @@ Each feature folder: `feature.json` (name, order, enabled) · `tab.html` · `vie
 ## Payroll — `features/payroll/js/`
 | File | What's inside |
 |---|---|
-| 01-attendance-regularization | **Requests** box (`reqBox`: 🌴 Request leave `lvForm`/`lvSubmit` + 🕘 Regularize attendance `regForm`/`regSubmit`), one approvals list for both (`attApprovals`, `reqTable`, `lvDecide`, `regDecide`, `reqPendingN`, Home `wRegs`); `leaveOn(uid, day)` marks approved leave in the tables (pay unchanged: leave counts against the 4 allocated days either way) |
+| 01-attendance-regularization | leave + regularization requests: `regLoad`, `regSubmit`, `lvSubmit` (for `att.req.uid`), approvals (`attApprovals`, `reqTable`, `lvDecide`, `regDecide`, `reqPendingN`, Home `wRegs`); `leaveOn(uid, day)` = approved leave |
 | 02-attendance | Attendance (`att`, check-in/out `punch`, team, month editor, work timing `wtFields`/`wtRead`, `attSummary`, pay, Sundays, incentives). Pay rule: **allocated leave** `OFFS_PER_MONTH` (4) is earned by working: `earned` = 4 × worked days (`W`, less short hours) ÷ (month − 4), capped at 4; leave taken (`used` = leave days + short hours (finished days more than `SHORT_GRACE_MIN` (15) under the shift, ÷ shift)) beyond `earned` is deducted (`lop`); at month end unused allocated leave is paid as extra days (`otDays`); overtime = every minute beyond the shift. The current month pays only what is earned so far: today (if not checked in) and later days come off (`ahead` / `aheadAmt`) |
 | 03-home-widgets | Home: Check in / out, Mark attendance (`attHome`) |
+| 04-attendance-summary | **Attendance summary** (`att.mode` 'me'): `atsHtml` one person's week, present days + leave taken, tabs week / Leave / Regularisation; Proxy attendance people and managers get the staff row (`atsTeam`, `att.sel`) and check in / out and request for the person picked; request dialog `reqOpen` |
 | 99-register | flags attendance + payroll, view `attendance` (key 5), Home widgets, person fields, `api` for other features |
 
 ## Dental Clinic — `features/dental-clinic/js/`

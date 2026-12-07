@@ -176,7 +176,7 @@ service cloud.firestore {
       match /attRegs/{r} {
         allow read: if hasFeature(o, 'attendance') && isMember(o)
           && (resource.data.uid == request.auth.uid || resource.data.by == request.auth.uid
-              || resource.data.approver == request.auth.uid || isOrgAdmin(o));
+              || resource.data.approver == request.auth.uid || isOrgAdmin(o) || isProxy(o));
         allow create: if hasFeature(o, 'attendance') && isMember(o)
           && request.resource.data.status == 'pending'
           && request.resource.data.by == request.auth.uid
@@ -196,7 +196,7 @@ service cloud.firestore {
       match /attLeaves/{r} {
         allow read: if hasFeature(o, 'attendance') && isMember(o)
           && (resource.data.uid == request.auth.uid || resource.data.by == request.auth.uid
-              || resource.data.approver == request.auth.uid || isOrgAdmin(o));
+              || resource.data.approver == request.auth.uid || isOrgAdmin(o) || isProxy(o));
         allow create: if hasFeature(o, 'attendance') && isMember(o)
           && request.resource.data.status == 'pending'
           && request.resource.data.by == request.auth.uid
