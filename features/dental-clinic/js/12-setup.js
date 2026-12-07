@@ -1,7 +1,7 @@
 /* ---------- Clinic setup: doctors, treatment list, receipt details ---------- */
 function clSetup(){
   const s = cl.settings;
-  if (isOwner() && !cl.members && !cl.mLoading){ cl.mLoading = true; cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members')).then(qs => { cl.members = docsOf(qs).filter(m => !m.removed && m.active); cl.mLoading = false; if (cl.sec === 'setup') renderClinic(); }).catch(() => { cl.mLoading = false; }); }
+  if (isOwner() && !cl.members && !cl.mLoading){ cl.mLoading = true; cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members')).then(qs => { cl.members = docsOf(qs).filter(m => !m.removed && m.active && !noLogin(m)); cl.mLoading = false; if (cl.sec === 'setup') renderClinic(); }).catch(() => { cl.mLoading = false; }); }
   const mods = (cl.settings || {}).mods || {}, ws = canW('setup');
   const opt = `<div class="box"><h3>Clinic options</h3><p class="stat" style="margin-top:0">Switch off the parts this clinic doesn't use. Switched off: hidden for everyone and not asked for; nothing recorded is deleted.</p>
     <div class="psws">${CMODS.map(([k, t, sub]) => `<label class="psw mini${ws ? '' : ' dis'}"><input type="checkbox" data-mod="${k}"${mods[k] === false ? '' : ' checked'}${ws ? '' : ' disabled'}><span class="tg"></span><span class="pst"><b>${esc(t)}</b><small>${esc(sub)}</small></span></label>`).join('')}</div></div>`;

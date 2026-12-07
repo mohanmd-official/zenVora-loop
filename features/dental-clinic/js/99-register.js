@@ -56,13 +56,13 @@ ZL.add({
   },
   // Organization → People: what each person may do in the clinic
   person:{order:10,                                  // Clinic access sits next to Role, before Work timing
-    addHtml:() => feat('clinic') ? `<label>Clinic access<select id="paCPre">${CPRESETS.map(([k, l]) => `<option value="${k}"${k === 'receptionist' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : '',
-    editHtml:m => clinicAccessHtml(m),
+    addHtml:() => feat('clinic') ? `<label data-login>Clinic access<select id="paCPre">${CPRESETS.map(([k, l]) => `<option value="${k}"${k === 'receptionist' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : '',
+    editHtml:m => noLogin(m) ? '' : clinicAccessHtml(m),
     read(where){
       if (where === 'add') return $('#paCPre') ? {perms:permsFromPreset($('#paCPre').value)} : {};
       return document.querySelector('#pEdit [data-cp]') ? {perms:Object.fromEntries([...document.querySelectorAll('#pEdit [data-cp]')].map(c => [c.dataset.cp, c.checked]))} : {};
     },
-    roleTags:m => feat('clinic') ? `<span class="sub2">Clinic: ${esc(isAdminRole(m.role) ? 'full access' : presetOf(m.perms))}</span>` : '',
+    roleTags:m => feat('clinic') && !noLogin(m) ? `<span class="sub2">Clinic: ${esc(isAdminRole(m.role) ? 'full access' : presetOf(m.perms))}</span>` : '',
   },
 });
 // Organization → People → Edit: "Apply a preset…" ticks the clinic permissions

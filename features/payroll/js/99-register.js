@@ -23,7 +23,7 @@ ZL.add({
   // Organization → People: work timing, Proxy attendance
   person:{
     addHtml:() => feat('attendance') ? `<div class="full wtrow"><span class="fhead" style="margin:0">Work timing</span>${wtFields('paW', attCfg(null))}</div>` : '',
-    editHtml:m => feat('attendance') ? `<div class="full cperm"><div class="fhead" style="margin:4px 0">Attendance · work timing</div><label class="ckl" style="color:var(--ink);margin-bottom:6px"><input type="checkbox" id="peAttReq"${attRequired(m) ? ' checked' : ''}> <b>Attendance required</b>&nbsp;</label><div class="wtrow" style="margin-bottom:6px">${wtFields('peW', attCfg(m))}</div><label class="ckl" style="color:var(--ink)"><input type="checkbox" id="peProxy"${m.attProxy ? ' checked' : ''}> <b>Proxy attendance</b>&nbsp;</label></div>` : '',
+    editHtml:m => feat('attendance') ? `<div class="full cperm"><div class="fhead" style="margin:4px 0">Attendance · work timing</div><label class="ckl" style="color:var(--ink);margin-bottom:6px"><input type="checkbox" id="peAttReq"${attRequired(m) ? ' checked' : ''}> <b>Attendance required</b>&nbsp;</label><div class="wtrow" style="margin-bottom:6px">${wtFields('peW', attCfg(m))}</div>${noLogin(m) ? '' : `<label class="ckl" style="color:var(--ink)"><input type="checkbox" id="peProxy"${m.attProxy ? ' checked' : ''}> <b>Proxy attendance</b>&nbsp;</label>`}</div>` : '',
     read(where, role, m){
       if (where === 'add') return $('#paWS') && !isAdminRole(role) ? {att:wtRead('paW')} : {};
       const o = {}; if ($('#peAttReq')) o.attRequired = $('#peAttReq').checked; if ($('#peProxy')) o.attProxy = $('#peProxy').checked; if ($('#peWS')) o.att = wtRead('peW', (m || {}).att); return o;

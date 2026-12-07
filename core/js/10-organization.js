@@ -14,6 +14,8 @@ function auditMember(m0, upd){
   if ('attRequired' in upd && upd.attRequired !== attRequired(m0)) auditLog('attendance', t, attRequired(m0), upd.attRequired);
 }
 const isOrgAdmin = () => { const oc = orgCtx(); return !!(oc && !oc.support && isAdminRole(oc.role)); };
+/* People without a login (members/nl-…, noLogin:true): no email or account; reception (Proxy attendance) marks their attendance */
+const noLogin = m => !!(m && m.noLogin);
 const orgDoc = (...p) => cloud.F.doc(cloud.fs, 'orgs', orgCtx().orgId, ...p);
 const orgCol = (...p) => cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, ...p);
 
@@ -26,7 +28,7 @@ function orgLoad(){
   orgView.unsub.push(F.onSnapshot(orgCol('members'), qs => {
     orgView.members = qs.docs.map(d => Object.assign({uid:d.id}, d.data()));
     if (isOrgAdmin()){                                  // keep the seat count the Super Admin bills on up to date
-      const seats = orgView.members.filter(m => m.active && !m.removed).length;
+      const seats = orgView.members.filter(m => m.active && !m.removed && !noLogin(m)).length;
       if (oc.org.seats !== seats) F.updateDoc(F.doc(cloud.fs, 'orgs', oc.orgId), {seats}).catch(() => {});
       dirSync(orgView.members);                         // the names colleagues pick from when giving a task
     }
@@ -60,21 +62,22 @@ function orgPeople(){
   if (!L) return '<div class="empty">Loading people…</div>';
   const list = L.filter(m => !m.removed).sort((a, b) => roleRank(a.role) - roleRank(b.role) || fullName(a).localeCompare(fullName(b)));
   const byUid = Object.fromEntries(list.map(m => [m.uid, m]));
-  const toOpts = (sel, self) => `<option value="">— Nobody (top of the organization)</option>` + list.filter(m => m.uid !== self).map(m => `<option value="${esc(m.uid)}"${m.uid === sel ? ' selected' : ''}>${esc(fullName(m))}${m.title ? ' · ' + esc(m.title) : ''}</option>`).join('');
+  const toOpts = (sel, self) => `<option value="">— Nobody (top of the organization)</option>` + list.filter(m => m.uid !== self && !noLogin(m)).map(m => `<option value="${esc(m.uid)}"${m.uid === sel ? ' selected' : ''}>${esc(fullName(m))}${m.title ? ' · ' + esc(m.title) : ''}</option>`).join('');
   const roleOpts = sel => ['employee', 'manager', 'orgadmin', 'owner'].map(r => `<option value="${r}"${r === sel ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('');
   if (!orgView.tmp) orgView.tmp = genPass();
   let top = '';
   if (admin){
-    top = shareLinkHtml(linkName(oc.orgId, oc.org), oc.org.name) + `<div class="box"><h3>Add a person <span class="sub">creates their login for ${esc(oc.org.name)}</span></h3>
-      <form class="aform" id="pAdd" novalidate>
+    top = shareLinkHtml(linkName(oc.orgId, oc.org), oc.org.name) + `<div class="box"><h3>Add a person</h3>
+      <form class="aform${orgView.noLogin ? ' nologin' : ''}" id="pAdd" novalidate>
+        <label class="ckl full" style="color:var(--ink)"><input type="checkbox" id="paNoLogin"${orgView.noLogin ? ' checked' : ''}> <b>No login</b>&nbsp;· attendance is marked by reception</label>
         <label class="grow">Full name<input id="paName" autocomplete="off" placeholder="e.g. Priya S"></label>
-        <label class="grow">Email<input id="paEmail" type="email" autocomplete="off" placeholder="name@example.com"></label>
+        <label class="grow" data-login>Email<input id="paEmail" type="email" autocomplete="off" placeholder="name@example.com"></label>
         <label>Job title<input id="paTitle" autocomplete="off" placeholder="e.g. Dental assistant"></label>
         <label>Reports to<select id="paTo">${toOpts(cloud.uid, '')}</select></label>
-        <label>Role<select id="paRole">${roleOpts('employee')}</select></label>
+        <label data-login>Role<select id="paRole">${roleOpts('employee')}</select></label>
         ${ZL.part('person', 'addHtml').join('')}
-        <label>Temporary password<span class="pwgen"><input id="paPass" value="${esc(orgView.tmp)}" autocomplete="off"><button type="button" id="paGen" title="Generate a new password">↻</button></span></label>
-        <button class="primary" type="submit" id="paSubmit">Create login</button>
+        <label data-login>Temporary password<span class="pwgen"><input id="paPass" value="${esc(orgView.tmp)}" autocomplete="off"><button type="button" id="paGen" title="Generate a new password">↻</button></span></label>
+        <button class="primary" type="submit" id="paSubmit">${orgView.noLogin ? 'Add person' : 'Create login'}</button>
       </form>
       <p class="stat" style="margin:8px 0 0"><b>Account Manager</b>: full admin of ${esc(oc.org.name)} · <b>Manager</b>: ${ZL.part('person', 'managerHint').join(', ') || 'helps run the team'} · <b>Employee</b>: their own ${ZL.part('person', 'employeeHint').concat(feat('agenda') ? ['planner'] : []).join(' and ') || 'account'}.</p>
       ${msgHtml(orgView.msg)}${shareHtml('pShare', orgView.share)}
@@ -83,25 +86,25 @@ function orgPeople(){
       ${orgView.pending.map(p => `<div class="req"><div class="rq"><b>${esc(p.name || p.email)}</b><span>${esc(p.email)}</span></div><button class="primary" data-pend="${esc(p.uid)}">Add to team</button></div>`).join('')}</div>`;
   }
   const rows = list.map(m => {
-    const me = m.uid === cloud.uid, mgr = byUid[m.reportsTo];
+    const me = m.uid === cloud.uid, mgr = byUid[m.reportsTo], nl = noLogin(m);
     if (admin && orgView.edit === m.uid) return `<tr class="peditrow" data-uid="${esc(m.uid)}"><td colspan="7">
       <form class="aform" id="pEdit" data-uid="${esc(m.uid)}">
         <label class="grow">Full name<input id="peName" value="${esc(m.name || '')}"></label>
         <label>Job title<input id="peTitle" value="${esc(m.title || '')}"></label>
         <label>Reports to<select id="peTo">${toOpts(m.reportsTo || '', m.uid)}</select></label>
-        <label>Role<select id="peRole"${me ? ' disabled title="You can\'t change your own role"' : m.role === 'owner' && orgCtx().role !== 'owner' ? ' disabled title="Only an Owner can change another Owner"' : ''}>${roleOpts(m.role)}</select></label>
+        <label${nl ? ' hidden' : ''}>Role<select id="peRole"${nl ? ' disabled' : me ? ' disabled title="You can\'t change your own role"' : m.role === 'owner' && orgCtx().role !== 'owner' ? ' disabled title="Only an Owner can change another Owner"' : ''}>${roleOpts(m.role)}</select></label>
         ${ZL.part('person', 'editHtml', m, me).join('')}
         <button class="primary" type="submit">Save</button><button type="button" data-pa="cancel">Cancel</button>
       </form></td></tr>`;
-    const st = !m.active ? ['Disabled', 'off'] : m.mustChangePassword ? ['Awaiting first sign-in', 'pend'] : ['Active', 'on'];
+    const st = !m.active ? ['Disabled', 'off'] : nl ? ['No login', 'off'] : m.mustChangePassword ? ['Awaiting first sign-in', 'pend'] : ['Active', 'on'];
     return `<tr data-uid="${esc(m.uid)}" data-email="${esc(m.email)}">
-      <td><div style="display:flex;gap:9px;align-items:center"><div class="uav" style="width:28px;height:28px;font-size:12px">${initial(fullName(m))}</div><div><b>${esc(fullName(m))}</b>${me ? ' <span class="stat">(you)</span>' : ''}<span class="sub2">${esc(m.email)}</span></div></div></td>
+      <td><div style="display:flex;gap:9px;align-items:center"><div class="uav" style="width:28px;height:28px;font-size:12px">${initial(fullName(m))}</div><div><b>${esc(fullName(m))}</b>${me ? ' <span class="stat">(you)</span>' : ''}${nl ? '' : `<span class="sub2">${esc(m.email)}</span>`}</div></div></td>
       <td>${esc(m.title || '—')}${ZL.part('person', 'titleTags', m).join('')}</td>
       <td>${mgr ? esc(fullName(mgr)) : '<span class="stat">—</span>'}</td>
       <td>${m.role === 'employee' ? 'Employee' : `<em class="rtag" style="margin:0">${ROLE_LABEL[m.role] || m.role}</em>`}${ZL.part('person', 'roleTags', m).join('')}</td>
       <td><span class="upill ${st[1]}">${st[0]}</span></td>
-      <td class="stat">${m.lastLogin ? esc(fmt(m.lastLogin)) : 'Never'}</td>
-      ${admin ? `<td><div class="uact"><button data-pa="edit">Edit</button>${me ? '' : `<button data-pa="toggle">${m.active ? 'Disable' : 'Enable'}</button><button data-pa="reset" title="Email them a link to choose a new password">Reset password</button><button data-pa="remove" class="danger">Remove</button>`}</div></td>` : ''}
+      <td class="stat">${nl ? '—' : m.lastLogin ? esc(fmt(m.lastLogin)) : 'Never'}</td>
+      ${admin ? `<td><div class="uact"><button data-pa="edit">Edit</button>${me ? '' : `<button data-pa="toggle">${m.active ? 'Disable' : 'Enable'}</button>${nl ? '' : '<button data-pa="reset" title="Email them a link to choose a new password">Reset password</button>'}<button data-pa="remove" class="danger">Remove</button>`}</div></td>` : ''}
     </tr>`;
   }).join('');
   return `<div class="sect">${top}
@@ -191,7 +194,21 @@ function noReportLoop(uid, to){
   for (let x = to, n = 0; x && n < 100; x = by[x] && by[x].reportsTo, n++) if (x === uid) return false;
   return true;
 }
+async function addNoLogin(){
+  const {F} = cloud, name = $('#paName').value.trim(), title = $('#paTitle').value.trim(), reportsTo = $('#paTo').value, mg = (orgView.members || []).find(m => m.uid === reportsTo);
+  orgView.share = '';
+  try {
+    if (!name) throw custom('Enter their name.');
+    if ((orgView.members || []).some(m => !m.removed && fullName(m).toLowerCase() === name.toLowerCase())) throw custom(`${name} is already in ${orgCtx().org.name}.`);
+    const extra = Object.assign({}, ...ZL.part('person', 'read', 'add', 'employee', null)); delete extra.perms;
+    $('#paSubmit').disabled = true;
+    await F.setDoc(orgDoc('members', 'nl-' + F.doc(orgCol('members')).id), Object.assign({noLogin:true, email:'', name, title, reportsTo, reportsToName:mg ? fullName(mg) : '', reportsToTitle:mg ? (mg.title || ROLE_LABEL[mg.role] || '') : '', role:'employee', perms:{}, active:true, removed:false, mustChangePassword:false, createdAt:Date.now(), createdBy:cloud.user.email || ''}, extra));
+    orgView.msg = {t:`${name} is added. Reception can mark their attendance.`, ok:true};
+  } catch(err){ orgView.msg = {t:errText(err)}; return formErr('pAdd', orgView.msg, '#paSubmit'); }
+  document.activeElement.blur(); renderOrg(); ['#paName', '#paTitle'].forEach(s => { const el = $(s); if (el) el.value = ''; });
+}
 async function addPerson(){
+  if ($('#paNoLogin').checked) return addNoLogin();
   const {F, fs} = cloud, oc = orgCtx();
   const name = $('#paName').value.trim(), email = $('#paEmail').value.trim().toLowerCase(), title = $('#paTitle').value.trim();
   const reportsTo = $('#paTo').value, role = $('#paRole').value, pass = $('#paPass').value;
@@ -238,6 +255,7 @@ async function joinPending(uid, extra){
 }
 $('#orgSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ orgView.sec = b.dataset.s; orgView.edit = null; orgView.msg = null; renderOrg(); } });
 $('#orgBody').addEventListener('change', e => {
+  if (e.target.id === 'paNoLogin'){ orgView.noLogin = e.target.checked; $('#pAdd').classList.toggle('nologin', orgView.noLogin); $('#paSubmit').textContent = orgView.noLogin ? 'Add person' : 'Create login'; return; }
   const pk = e.target.closest('[data-plk]'); if (pk) return savePlanner('remOff', {[pk.dataset.plk]:!pk.checked});
   const pl = e.target.closest('[data-pl]'); if (pl) return savePlanner(pl.dataset.pl, pl.type === 'checkbox' ? pl.checked : pl.value);
 });
@@ -271,11 +289,11 @@ $('#orgBody').addEventListener('click', async e => {
     pa.disabled = true;
     try {
       if ((a === 'toggle' && m.active || a === 'remove') && m.role === 'owner' && lastOwner(uid)){ pa.disabled = false; return info('This is the only Owner: make someone else Owner first.'); }
-      if (a === 'toggle'){ await F.updateDoc(orgDoc('members', uid), {active:!m.active}); info(m.active ? `${m.email} can no longer sign in (signed out immediately).` : `${m.email} can sign in again.`); }
+      if (a === 'toggle'){ await F.updateDoc(orgDoc('members', uid), {active:!m.active}); info(noLogin(m) ? `${fullName(m)} is ${m.active ? 'disabled' : 'enabled'}.` : m.active ? `${m.email} can no longer sign in (signed out immediately).` : `${m.email} can sign in again.`); }
       if (a === 'reset'){ await F.sendPasswordResetEmail(cloud.auth, m.email); info(`Password-reset email sent to ${m.email}.`); }
       if (a === 'remove'){
-        if (!confirm(`Remove ${fullName(m)} from ${orgCtx().org.name}?\n\nThey lose access immediately. Their attendance history is kept, and adding the same email again later restores it.`)){ pa.disabled = false; return; }
-        await F.updateDoc(orgDoc('members', uid), {active:false, removed:true}); info(`${m.email} has been removed.`);
+        if (!confirm(`Remove ${fullName(m)} from ${orgCtx().org.name}?\n\n${noLogin(m) ? 'Their attendance history is kept.' : 'They lose access immediately. Their attendance history is kept, and adding the same email again later restores it.'}`)){ pa.disabled = false; return; }
+        await F.updateDoc(orgDoc('members', uid), {active:false, removed:true}); info(`${m.email || fullName(m)} has been removed.`);
       }
     } catch(err){ info('That did not work: ' + errText(err)); pa.disabled = false; }
     return;

@@ -110,7 +110,7 @@ function assigneeOpts(it, forNew){
   if (teamOrg()){
     h += add('u:' + myUid(), myName() + ' (me)');
     if (canAssignOrg() || (it && it.shared)){
-      const ppl = team.dir.filter(p => p.uid !== myUid()).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      const ppl = team.dir.filter(p => p.uid !== myUid() && !p.uid.startsWith('nl-')).sort((a, b) => String(a.name).localeCompare(String(b.name)));
       if (ppl.length) h += `<optgroup label="${esc(orgCtx().org.name)}">${ppl.map(p => add('u:' + p.uid, p.name + (p.title ? ' · ' + p.title : ''))).join('')}</optgroup>`;
     }
   }
@@ -190,7 +190,7 @@ document.addEventListener('submit', e => {
 });
 function openTeam(){
   const org = teamOrg(), cfg = plannerCfg(), can = canAssignOrg();
-  const ppl = org ? team.dir.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))) : [];
+  const ppl = org ? team.dir.filter(p => !p.uid.startsWith('nl-')).sort((a, b) => String(a.name).localeCompare(String(b.name))) : [];
   const why = !org ? '' : cfg.assign === 'off' ? 'Your Account Manager has turned off giving tasks to colleagues.' : !can ? 'Only managers and the Account Manager can give tasks to colleagues.' : 'Give any task to a colleague: it shows on both of your boards and stays in step.';
   $('#teamModal').innerHTML = `<div class="tm-head"><b style="font-size:16px">👥 Team</b><span class="sp"></span><button class="ghost tm-x" id="tmClose">✕</button></div>
     ${org ? `<div class="tmsec"><h4>${esc(orgCtx().org.name)} <span class="stat">${ppl.length} ${ppl.length === 1 ? 'person' : 'people'}</span></h4><p class="stat">${esc(why)}</p>

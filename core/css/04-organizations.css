@@ -42,4 +42,4 @@
 .tnode.off{opacity:.55}
 .peditrow td{background:var(--panel)}
 .legacy{margin-top:6px}
-
+#pAdd.nologin [data-login],#pEdit label[hidden]{display:none}
