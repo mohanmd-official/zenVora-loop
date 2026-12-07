@@ -339,19 +339,22 @@ service cloud.firestore {
         allow delete: if false;
       }
       // Accounts ledger: income, expenses & bills, petty cash, consultant payments.
-      // Front desk may only record petty cash spends; only Accounts (the owner) tops petty cash up.
+      // Petty cash: front desk (perm petty) adds top-ups, spends and counts; only the Owner / Account Manager edits or deletes them.
       match /ledger/{l} {
+        function isPetty(d) { return d.get('kind', '') in ['petty', 'pettyspend']; }
+        function pettyAdmin() { return isOrgAdmin(o) && clinicOn(o); }
         allow read: if perm(o, 'accounts') || perm(o, 'reports') || supportOpen(o) || isOwner(o)
           || (perm(o, 'petty') && resource.data.kind in ['petty', 'pettyspend'])
           || (perm(o, 'tally') && resource.data.kind == 'expense');
         // the Chief doctor (owner) may enter the per-patient cost of a consultant's visit (ledger id cf-<appointmentId>)
-        allow create: if perm(o, 'accounts') || (perm(o, 'petty') && request.resource.data.kind == 'pettyspend')
+        allow create: if pettyAdmin() || (perm(o, 'accounts') && request.resource.data.get('fix', false) != true)
+          || (perm(o, 'petty') && isPetty(request.resource.data) && request.resource.data.get('fix', false) != true)
           || (isOwner(o) && l == 'cf-' + request.resource.data.appointmentId && request.resource.data.kind == 'expense')
           // billing: a patient's change taken from the petty box (ledger chg-<paymentId>, written with the payment)
           || (perm(o, 'billing') && l == 'chg-' + request.resource.data.paymentId && request.resource.data.kind == 'pettyspend' && request.resource.data.change == true);
-        allow update: if perm(o, 'accounts')
+        allow update: if pettyAdmin() || (perm(o, 'accounts') && !isPetty(resource.data) && !isPetty(request.resource.data))
           || (isOwner(o) && l == 'cf-' + request.resource.data.appointmentId && request.resource.data.kind == 'expense' && resource.data.appointmentId == request.resource.data.appointmentId);
-        allow delete: if perm(o, 'accounts') || (isOwner(o) && l == 'cf-' + resource.data.appointmentId)
+        allow delete: if pettyAdmin() || (perm(o, 'accounts') && !isPetty(resource.data)) || (isOwner(o) && l == 'cf-' + resource.data.appointmentId)
           || (perm(o, 'billing') && l == 'chg-' + resource.data.paymentId && resource.data.get('change', false) == true);    // deleting the payment gives the change back
       }
       // Audit log: a copy of every deleted money record (ledger entries, tallies). Write-once: nobody can change or remove it.

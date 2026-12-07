@@ -1,7 +1,7 @@
 /* ---------- Accounts ----------
    Income  = patient payments + any manual / past income entries.
    Clinic expenses = expenses (incl. lab & material bills) + consultant fees from treatments.
-   Petty cash is a separate cash box: the owner tops it up, front desk records what it is spent on.
+   Petty cash is a separate purse counted in notes (24-petty-cash).
    Daily tally = counting the main cash drawer by denomination against what the system expects. */
 const VENDOR_TYPES = ['Lab', 'Materials', 'Other'];
 const DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
@@ -72,7 +72,7 @@ function clAccLoad(){
   Promise.all(ks.map(k => jobs[k])).then(vals => {
     if (a.key !== key) return;
     const d = {}; ks.forEach((k, i) => d[k] = vals[i]);
-    d.pettyBal = paidSum(d.pin || []) - paidSum(d.pout || []);
+    d.pettyBal = pettyRun((d.pin || []).concat(d.pout || [])).bal;
     if (d.expAll){ d.billsAll = d.expAll.filter(x => x.vendorId); d.cfeeManual = d.expAll.filter(x => x.doctorId && !x.vendorId); }
     a.d = d; again();
   }).catch(e => { a.d = {err:errText(e)}; again(); });

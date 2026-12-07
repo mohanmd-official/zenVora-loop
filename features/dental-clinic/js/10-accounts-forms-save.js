@@ -30,15 +30,6 @@ async function accSubmit(id, form){
       if (fd) await F.setDoc(cDoc('ledgerDocs', ref.id), fd);
       a.pre = null; a.busy = false; if (!vt) a.exAdd = false; info(vt ? 'Bill added.' : 'Expense added.');
     }
-    if (id === 'accPinForm'){ if (num('#piAmt') <= 0) return info('Enter the amount.'); if (!val('#piNote')) return info('Add a note for this top-up.'); if (val('#piDate') > todayKey) return info("The date can't be in the future.");
-      await add({kind:'petty', date:val('#piDate') || todayKey, mode:'cash', amount:num('#piAmt'), source:val('#piSrc') || 'drawer', note:val('#piNote')}); info(val('#piSrc') === 'drawer' ? 'Petty cash topped up (taken out of the main drawer: shows in that day\'s tally).' : 'Petty cash topped up.'); }
-    if (id === 'accPcountForm'){ const raw = val('#pcAmt'); if (raw === '') return info('Enter how much cash is in the petty box now.');
-      const counted = Math.max(0, Math.round(+raw || 0)), bal = (a.d && a.d.pettyBal) || 0, diff = counted - bal;
-      if (!diff) return info(`The box matches: ${inr(counted)}.`);
-      await add(diff > 0 ? {kind:'petty', date:todayKey, mode:'cash', amount:diff, opening:true, note:`Opening balance / box counted: ${inr(counted)} in the box`} : {kind:'pettyspend', date:todayKey, mode:'cash', amount:-diff, adjust:true, note:`Box count correction: ${inr(counted)} in the box`});
-      info(`Petty cash balance is now ${inr(counted)}.`); }
-    if (id === 'accPoutForm'){ if (num('#poAmt') <= 0) return info('Enter the amount.'); if (!val('#poNote')) return info('Say what the money was spent on.');
-      { const bal = (a.d && a.d.pettyBal) || 0; if (num('#poAmt') > bal && !confirm(`Only ${inr(Math.max(0, bal))} is left in the petty box. Record this spend of ${inr(num('#poAmt'))} anyway? Ask the owner to top up.`)) return; } await add({kind:'pettyspend', date:val('#poDate') || todayKey, mode:'cash', amount:num('#poAmt'), note:val('#poNote')}); info('Petty cash spend recorded.'); }
     if (id === 'accVenForm'){ if (!val('#vnName')) return info('Enter the vendor name.'); await F.addDoc(cCol('vendors'), {name:val('#vnName'), type:form.dataset.vt || 'Other', phone:val('#vnPhone'), gstin:val('#vnGst'), notes:val('#vnNotes'), active:true, createdAt:Date.now()}); info('Vendor added.'); }
     if (id === 'accCmForm'){ const n = val('#cmName'); if (!n) return info('Enter the commitment name.'); const m = ameta(); if (m.commitments.some(c => c.name.toLowerCase() === n.toLowerCase())) return info('Already in the list.'); m.commitments.push({id:'c' + Date.now().toString(36), name:n, amount:num('#cmAmt')}); await saveAMeta(m); }
     if (id === 'accCatForm'){ const n = val('#catName'); if (!n) return; const m = ameta(); if (!m.cats.includes(n)) m.cats.push(n); await saveAMeta(m); }

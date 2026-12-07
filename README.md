@@ -161,14 +161,14 @@ Turn it on per organization: Super Admin → Organizations → the org → tick 
 
 | Preset | Gets |
 |---|---|
-| Receptionist | Patients, Appointments, Petty cash spends |
+| Receptionist | Patients, Appointments, Petty cash |
 | Front desk + billing | + Billing (payments, receipts) and Daily cash tally |
 | Doctor | Patients, Appointments, Treatments & photos |
 | Accountant | Billing, Accounts, Petty cash, Daily tally, all reports |
 | Full clinic access | everything |
 | (extra tick) Approve patient assists | for the Chief doctor: approves the assists staff log each day |
 
-Account Managers always have full access, and only Accounts (the owner) can top up petty cash.
+Account Managers always have full access, and only they (and the Owner) can edit petty cash entries.
 
 **The patient workflow**
 1. **Add patient** (Patients → + New patient, or straight from the booking form). Age is worked out from the date of birth.
@@ -243,7 +243,7 @@ Home → **Reminders** shows the open organization reminders (with **✓ Close**
   - **GPay / UPI, Debit card, Credit card, Others:** enter what each app or slip shows; each is checked against the Collection report. Differences need a note and the day is **Not tallied**.
   - The month's **report vs tally** table is below; a saved tally is always re-checked against the payments as they are now. The Account Manager can **🗑 Delete this tally** (a copy goes to the audit log).
 - **Clinic expenses** is the **overview of every expense**, each fetched from the page where it is recorded (nothing is entered twice): **Lab** and **Materials** bills, **Consultants** (fees from treatments, per-visit costs and manual fees), **Staff salary** (payments), **Petty cash top-ups** (money handed to the petty box; the individual petty spends are listed only on the Petty cash page) and **Other** expenses entered here with **+ Add expense** (rent, electricity (EB), clinic loan, internet & phone, water, maintenance, miscellaneous and your own categories). At the top: the month's **total**, **To pay** (red when something is overdue), a colour bar and chips per source (click a chip to show only that source). **Payments to make** lists every unpaid bill (any month), consultant balances and salary still to pay, with **Mark paid** (method and paid date). Below: filters (date range, category, method, status) and the list, each row with its source (click to open that page) and Paid / Unpaid / Due soon / Due today / **Overdue** status. Not counted: petty box openings / count corrections, consultant payouts (paying a fee already counted), patient payments and the daily tally.
-- **Petty cash:** a separate cash box. The owner tops it up (note required, and **taken from**: main cash drawer, bank or owner; a top-up from the drawer shows in that day's tally as "moved to petty cash"). A top-up is what counts in Clinic expenses (as "Petty cash"); the individual spends are tracked here only; front desk records each spend (note required). **Count the box / opening balance:** the owner enters the cash actually in the box and the balance is set to it (the difference is recorded as an opening balance or a correction). A warning shows if spends are more than top-ups.
+- **Petty cash:** a separate purse counted in notes. Anyone with the *Petty cash* permission (reception) can **Top up** (from the main cash drawer or the bank; a top-up from the drawer shows in that day's tally as "moved to petty cash"), **Add spend** (notes given, change back) and do the **Daily tally**. Save works only when the notes match the amount; a tally that doesn't match needs a reason and sets the balance to the cash counted. Only the Owner / Account Manager can **Edit** or delete top-ups and spends and **Edit cash in purse**. A top-up is what counts in Clinic expenses; spends are tracked here only.
 - **Lab / Materials:** as many vendors as you like (with GSTIN). Add bills (paid or **not paid yet**), filter by vendor, see what's unpaid, **Mark paid**.
 - **Staff salary** (Account Manager, with Attendance and Payroll): every staff member for the month: present days, loss of pay, salary, extra hours, extra days / Sundays worked, incentive and **payable**. **Pay** records the salary as a clinic expense (category Staff salary), so it counts in the month's expenses; **Undo** removes it.
 - **Consultants:** every consultant doctor in one table: fees this month, fees to date, paid to date and **to pay now**, with **+ Fee** and **Pay**. Click a consultant to see the **days they came and each patient** (from the appointments booked with them; cancelled and missed ones are left out) in a **☰ Table** or **▦ Calendar** view. The Account Manager or the Chief doctor types the **cost per patient** (it saves as you type and counts as a consultant fee). **⬇ Excel / CSV** and **🖨 Statement** give that consultant's patient list and month total to share on pay day.
