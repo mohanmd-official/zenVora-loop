@@ -892,7 +892,7 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
 .pt-list{padding:10px 28px}.pt-tabs{display:flex;gap:24px;border-bottom:1px solid var(--line)}.pt-tabs button{border:0;background:none;border-radius:0;padding:0;min-height:46px;color:var(--muted)}
 .pt-tabs button[aria-pressed=true]{color:var(--accent-ink);font-weight:600;box-shadow:inset 0 -2px var(--accent-ink)}
 .pt-row{display:grid;grid-template-columns:64px minmax(0,1.2fr) minmax(0,1.7fr) minmax(0,1fr) 84px 72px;gap:14px;align-items:center;min-height:58px}
-.pt-row b{font-weight:500}.pt-row .am{text-align:right;font-weight:600;white-space:nowrap}.pt-row .am.in{color:var(--done)}.pt-row .ac{text-align:right}
+.pt-row .upill{white-space:nowrap}.pt-tabs{overflow-x:auto}.pt-tabs button{white-space:nowrap;flex:none}.pt-row b{font-weight:500}.pt-row .am{text-align:right;font-weight:600;white-space:nowrap}.pt-row .am.in{color:var(--done)}.pt-row .ac{text-align:right}
 #ptBox{width:min(600px,100%);padding:26px}.pt-form{display:flex;flex-direction:column;gap:16px}
 .pt-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px}.pt-h h2{margin:0;font-size:20px;font-weight:600}.pt-h b{font-size:25px;font-weight:600}.pt-h .ok{color:var(--done)}.pt-h .bad{color:var(--high)}
 .pt-form label{margin:0;text-transform:none;letter-spacing:0;font-size:13px;display:flex;flex-direction:column;gap:6px;min-width:0}.pt-form label :is(input,select){height:46px;min-width:0;font-size:15px}
@@ -8541,7 +8541,7 @@ const denTxt = c => DENOMS.filter(v => +(c || {})[v]).map(v => `₹${v} × ${+c[
 const PT_SRC = {drawer:'Main cash drawer', bank:'Bank'};
 
 function accPetty(){
-  const a = cl.acc, admin = isOwner(), R = pettyRun(ptAll()), add = ptCanAdd(), show = admin ? a.ptShow || 'all' : 'all';
+  const a = cl.acc, admin = isOwner(), R = pettyRun(ptAll()), add = ptCanAdd(), show = a.ptShow || 'all';
   const kindOf = x => ptIsCount(x) ? 'count' : x.kind === 'petty' ? 'top' : 'spend';
   const L = ptSort(ptAll().filter(x => (x.date || '').slice(0, 7) === a.month && (show === 'all' || kindOf(x) === show))).reverse();
   const t = ptSort(ptAll().filter(x => x.tally && x.date === todayKey)).pop(), td = t ? R.diff[t.id] || 0 : 0;
@@ -8553,16 +8553,26 @@ function accPetty(){
   return `<div class="pt-card"><div class="pt-top"><div><div class="stat">Cash in purse</div><div class="pt-balr"><div class="pt-bal">${inr(R.bal)}</div>${admin ? '<button class="pt-ed" data-pt="fix">Edit cash in purse</button>' : ''}</div></div>
       ${add ? '<div class="pt-act"><button class="primary" data-pt="spend">Add spend</button><button data-pt="top">Top up</button><button data-pt="tally">Daily tally</button></div>' : ''}</div>
     <div class="pt-notes"><div>${chips}</div><b class="${t && !td ? 'ok' : 'wait'}">${t ? 'Tallied today' + (td ? ` · ${inr(Math.abs(td))} ${td < 0 ? 'missing' : 'extra'}` : '') : 'Not tallied today'}</b></div></div>
-    <div class="pt-card pt-list">${admin ? `<div class="pt-tabs">${[['all', 'All'], ['top', 'Top-ups'], ['spend', 'Spent']].map(([k, l]) => `<button data-ptshow="${k}" aria-pressed="${show === k}">${l}</button>`).join('')}</div>` : ''}
-      ${L.map(x => { const n = amt(x); return `<div class="pt-row" data-led="${esc(x.id)}"><span class="stat">${esc(parseDay(x.date).toLocaleDateString([], {day:'numeric', month:'short'}))}</span><b>${what(x)}</b><span class="stat nt">${notes(x)}</span>
+    <div class="pt-card pt-list"><div class="pt-tabs">${[['all', 'All'], ['top', 'Top-ups'], ['spend', 'Spent'], ['days', 'Daily tally']].map(([k, l]) => `<button data-ptshow="${k}" aria-pressed="${show === k}">${l}</button>`).join('')}</div>
+      ${show === 'days' ? ptDays(R, add) : L.map(x => { const n = amt(x); return `<div class="pt-row" data-led="${esc(x.id)}"><span class="stat">${esc(parseDay(x.date).toLocaleDateString([], {day:'numeric', month:'short'}))}</span><b>${what(x)}</b><span class="stat nt">${notes(x)}</span>
         <span class="stat by">${who(x)}${x.editedName ? `<br>Edited by ${esc(x.editedName)}` : ''}</span><b class="am${n > 0 ? ' in' : ''}">${n ? (n > 0 ? '+' : '−') + inr(Math.abs(n)) : ''}</b><span class="ac">${admin && !ptIsCount(x) && !x.change ? `<button class="pt-ed" data-pted="${esc(x.id)}">Edit</button>` : ''}</span></div>`; }).join('') || '<p class="stat">No entries this month.</p>'}</div>`;
+}
+
+// one line a day: Tallied / Not tallied (today and yesterday can be counted)
+const ptRunTo = k => pettyRun(ptAll().filter(x => (x.date || '') <= k));
+function ptDays(R, add){
+  const a = cl.acc, all = ptSort(ptAll()), m0 = a.month + '-01', st = pettyStart() || (all[0] || {}).date || todayKey, from = st > m0 ? st : m0, to = mEnd(a.month) < todayKey ? mEnd(a.month) : todayKey;
+  return days(from, to).reverse().map(k => { const t = all.filter(x => x.tally && x.date === k).pop(), n = t ? R.diff[t.id] || 0 : 0;
+    return `<div class="pt-row day"><span class="stat">${esc(parseDay(k).toLocaleDateString([], {day:'numeric', month:'short'}))}</span><span><span class="upill ${!t ? 'gone' : n ? 'pend' : 'on'}">${!t ? 'Not tallied' : 'Tallied'}</span></span>
+      <span class="stat nt">${t ? n ? `${inr(Math.abs(n))} ${n < 0 ? 'missing' : 'extra'}${t.note ? ' · ' + esc(t.note) : ''}` : 'Matched' : ''}</span><span class="stat by">${t ? esc(t.byName || (t.by || '').split('@')[0]) : ''}</span>
+      <b class="am">${inr(t ? t.counted : ptRunTo(k).bal)}</b><span class="ac">${add && k >= shiftDay(todayKey, -1) && (!t || k === todayKey) ? `<button class="pt-ed" data-pt="tally" data-ptday="${k}">${t ? 'Redo' : 'Tally'}</button>` : ''}</span></div>`; }).join('') || '<p class="stat">Nothing to tally this month.</p>';
 }
 
 /* ----- the form: top-up, spend, daily tally, edit cash in purse ----- */
 let pt = null;                                            // {m:'top'|'spend'|'tally'|'fix', x (entry being edited), give, back, side, ask, busy}
-function ptOpen(m, x){
-  const R = pettyRun(ptAll());
-  pt = {m, x:x || null, side:'give', ask:false, busy:false, R, give:Object.assign({}, x ? x.den : m === 'fix' && R.known ? R.n : {}), back:Object.assign({}, x ? x.back : {}),
+function ptOpen(m, x, day){
+  const R = m === 'tally' ? ptRunTo(day || todayKey) : pettyRun(ptAll());
+  pt = {m, x:x || null, day:day || todayKey, side:'give', ask:false, busy:false, R, give:Object.assign({}, x ? x.den : m === 'fix' && R.known ? R.n : {}), back:Object.assign({}, x ? x.back : {}),
     f:{date:x ? x.date : todayKey, amount:x ? String(x.amount || '') : '', src:x ? x.source || 'drawer' : 'drawer', note:x ? x.note || '' : ''}};
   DENOMS.forEach(v => { if (!(pt.give[v] > 0)) delete pt.give[v]; });
   ptPaint(); $('#ptOv').classList.add('on');
@@ -8588,11 +8598,11 @@ function ptCheck(){
     lack = !pt.f.date || pt.f.date > todayKey ? 'Pick a date up to today.' : N.bal < 0 && N.bal < pt.R.bal ? (pt.x ? 'The purse would go below ₹0.' : `Only ${inr(Math.max(0, pt.R.bal))} in the purse.`)
       : neg.length ? `Not enough ${neg.map(v => '₹' + v).join(', ')} in the purse.` : '';
   }
-  const diff = g - pt.R.bal, ready = !lack && !pt.busy && (pt.m === 'fix' ? !!note : pt.m === 'tally' ? match || (g > 0 && !!note) || (pt.R.bal < 0 && !!note) : (match || (old && want > 0)) && (pt.m !== 'spend' || !!note));
+  const diff = g - pt.R.bal, ready = !lack && !pt.busy && (pt.m === 'fix' ? true : pt.m === 'tally' ? match || !!note : (match || (old && want > 0)) && (pt.m !== 'spend' || !!note));
   return {g, b, total, want, match, started, lack, diff, ready, old};
 }
 function ptPaint(){
-  const title = pt.m === 'top' ? pt.x ? 'Edit top-up' : 'Top up' : pt.m === 'spend' ? pt.x ? 'Edit spend' : 'Add spend' : pt.m === 'tally' ? 'Daily tally' : 'Edit cash in purse', f = pt.f, k = ptSide(), srcs = Object.entries(PT_SRC);
+  const title = pt.m === 'top' ? pt.x ? 'Edit top-up' : 'Top up' : pt.m === 'spend' ? pt.x ? 'Edit spend' : 'Add spend' : pt.m === 'tally' ? 'Daily tally' + (pt.day !== todayKey ? ' · ' + esc(fmtShort(pt.day)) : '') : 'Edit cash in purse', f = pt.f, k = ptSide(), srcs = Object.entries(PT_SRC);
   if (!PT_SRC[f.src]) srcs.push([f.src, 'Other']);                                // older top-ups only
   const amount = `<label>Amount (₹)<input data-ptf="amount" inputmode="numeric" value="${esc(f.amount)}"></label>`, text = l => `<label>${l}<input data-ptf="note" value="${esc(f.note)}"></label>`;
   $('#ptBox').innerHTML = `<form id="ptForm" class="pt-form" novalidate><div class="pt-h"><h2>${title}</h2><b id="ptTotal" aria-live="polite"></b></div>
@@ -8601,9 +8611,9 @@ function ptPaint(){
     ${pt.m === 'top' ? `<div class="pt-f">${amount}<label>Taken from<select data-ptf="src">${srcs.map(([v, l]) => `<option value="${esc(v)}"${v === f.src ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${text('Note')}</div>` : ''}
     <div class="pt-grid">${DENOMS.map(v => { const h = pt.m === 'tally' || (pt.m === 'spend' && k === 'give' && !ptPast()) ? ptHave(v) : null;
       return `<div class="pt-den"><span><b>₹${v}</b>${h == null ? '' : ` <small data-pth="${v}">of ${h}</small>`}</span><button type="button" data-ptd="${v}" data-by="-1" aria-label="One less ₹${v}">−</button><input inputmode="numeric" data-ptn="${v}" aria-label="Number of ₹${v}" value="${+pt[k][v] || 0}"><button type="button" data-ptd="${v}" data-by="1" aria-label="One more ₹${v}">+</button></div>`; }).join('')}</div>
-    ${pt.m === 'tally' || pt.m === 'fix' ? `<div class="pt-diff" id="ptDiff"><span>${pt.m === 'fix' ? 'As per the entries' : 'Should be in purse'} ${inr(pt.R.bal)}</span><b></b></div><div id="ptWhy">${text(pt.m === 'fix' ? 'Reason' : 'Reason for the difference')}</div>` : ''}
+    ${pt.m === 'tally' || pt.m === 'fix' ? `<div class="pt-diff" id="ptDiff"><span>${pt.m === 'fix' ? 'As per the entries' : 'Should be in purse'} ${inr(pt.R.bal)}</span><b></b></div><div id="ptWhy">${text(pt.m === 'fix' ? 'Reason (optional)' : 'Reason for the difference')}</div>` : ''}
     <div class="pt-err" id="ptErr" role="alert"></div>
-    <div class="pt-foot">${pt.x ? `<button type="button" class="pt-del" data-ptdel>${pt.ask ? 'Confirm delete' : 'Delete'}</button>` : ''}<span class="sp"></span><button type="button" class="ghost" data-ptx>Cancel</button><button class="primary" type="submit" id="ptSave">Save</button></div></form>`;
+    <div class="pt-foot">${pt.m === 'fix' ? '<button type="button" class="pt-del" data-ptzero>Set to ₹0</button>' : ''}${pt.x ? `<button type="button" class="pt-del" data-ptdel>${pt.ask ? 'Confirm delete' : 'Delete'}</button>` : ''}<span class="sp"></span><button type="button" class="ghost" data-ptx>Cancel</button><button class="primary" type="submit" id="ptSave">Save</button></div></form>`;
   ptSync();
 }
 function ptSync(){
@@ -8614,7 +8624,7 @@ function ptSync(){
   if (!money){
     const D = $('#ptDiff'), none = !c.g && pt.R.bal > 0 && pt.m === 'tally';
     D.className = 'pt-diff ' + (none ? '' : c.diff ? 'warn' : 'ok'); D.lastElementChild.textContent = none ? 'Count the notes' : c.diff ? `${inr(Math.abs(c.diff))} ${c.diff < 0 ? 'missing' : 'extra'}` : 'Matched';
-    $('#ptWhy').hidden = pt.m === 'tally' && (!c.diff || none);
+    $('#ptWhy').hidden = pt.m === 'tally' && !c.diff;
     document.querySelectorAll('#ptBox [data-pth]').forEach(s => s.classList.toggle('off', c.g > 0 && (+pt.give[s.dataset.pth] || 0) !== ptHave(s.dataset.pth)));
   }
   $('#ptErr').textContent = c.lack; $('#ptSave').disabled = !c.ready;
@@ -8641,7 +8651,7 @@ async function ptSave(){
       }
       const m = pt.m; await F.addDoc(cCol('ledger'), Object.assign(who, e)); return ptDone(m === 'top' ? 'Topped up.' : 'Spend added.');
     }
-    const x = Object.assign(who, {date:todayKey, count:Object.assign({}, pt.give), counted:c.g, note:pt.m === 'fix' || c.diff ? pt.f.note.trim() : ''}, pt.m === 'fix' ? {fix:true} : {tally:true},
+    const x = Object.assign(who, {date:pt.day, count:Object.assign({}, pt.give), counted:c.g, note:pt.m === 'fix' || c.diff ? pt.f.note.trim() : ''}, pt.m === 'fix' ? {fix:true} : {tally:true},
       c.diff < 0 ? {kind:'pettyspend', adjust:true, amount:-c.diff} : {kind:'petty', opening:true, amount:c.diff});
     const msg = pt.m === 'fix' ? `Cash in purse is now ${inr(c.g)}.` : c.diff ? `Tally saved: ${inr(Math.abs(c.diff))} ${c.diff < 0 ? 'missing' : 'extra'}.` : 'Tally matched.';
     await F.addDoc(cCol('ledger'), x); return ptDone(msg);
@@ -8658,6 +8668,7 @@ $('#ptOv').addEventListener('click', e => {
   if (!pt) return; const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.ptx !== undefined) return ptClose();
   if (t.dataset.ptdel !== undefined) return ptDelete();
+  if (t.dataset.ptzero !== undefined){ pt.give = {}; return ptPaint(); }
   if (t.dataset.ptside){ pt.side = t.dataset.ptside; return ptPaint(); }
   if (t.dataset.ptd){ const v = t.dataset.ptd; $(`#ptBox [data-ptn="${v}"]`).value = ptSet(v, (+pt[ptSide()][v] || 0) + +t.dataset.by); }
 });
@@ -8673,7 +8684,7 @@ $('#clBody').addEventListener('click', e => {
   const b = e.target.closest('[data-pt],[data-pted],[data-ptshow]'); if (!b) return;
   if (b.dataset.ptshow){ cl.acc.ptShow = b.dataset.ptshow; return renderClinic(); }
   if (b.dataset.pted){ const x = ptAll().find(y => y.id === b.dataset.pted); if (x && isOwner()) ptOpen(x.kind === 'petty' ? 'top' : 'spend', x); return; }
-  if (b.dataset.pt === 'fix' ? isOwner() : ptCanAdd()) ptOpen(b.dataset.pt);
+  if (b.dataset.pt === 'fix' ? isOwner() : ptCanAdd()) ptOpen(b.dataset.pt, null, b.dataset.ptday);
 });
 /* ================= Dental Clinic: how this feature plugs into core (see core/js/03-feature-registry.js) ================= */
 ZL.add({

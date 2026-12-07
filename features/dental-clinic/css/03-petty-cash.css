@@ -9,7 +9,7 @@
 .pt-list{padding:10px 28px}.pt-tabs{display:flex;gap:24px;border-bottom:1px solid var(--line)}.pt-tabs button{border:0;background:none;border-radius:0;padding:0;min-height:46px;color:var(--muted)}
 .pt-tabs button[aria-pressed=true]{color:var(--accent-ink);font-weight:600;box-shadow:inset 0 -2px var(--accent-ink)}
 .pt-row{display:grid;grid-template-columns:64px minmax(0,1.2fr) minmax(0,1.7fr) minmax(0,1fr) 84px 72px;gap:14px;align-items:center;min-height:58px}
-.pt-row b{font-weight:500}.pt-row .am{text-align:right;font-weight:600;white-space:nowrap}.pt-row .am.in{color:var(--done)}.pt-row .ac{text-align:right}
+.pt-row .upill{white-space:nowrap}.pt-tabs{overflow-x:auto}.pt-tabs button{white-space:nowrap;flex:none}.pt-row b{font-weight:500}.pt-row .am{text-align:right;font-weight:600;white-space:nowrap}.pt-row .am.in{color:var(--done)}.pt-row .ac{text-align:right}
 #ptBox{width:min(600px,100%);padding:26px}.pt-form{display:flex;flex-direction:column;gap:16px}
 .pt-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px}.pt-h h2{margin:0;font-size:20px;font-weight:600}.pt-h b{font-size:25px;font-weight:600}.pt-h .ok{color:var(--done)}.pt-h .bad{color:var(--high)}
 .pt-form label{margin:0;text-transform:none;letter-spacing:0;font-size:13px;display:flex;flex-direction:column;gap:6px;min-width:0}.pt-form label :is(input,select){height:46px;min-width:0;font-size:15px}
