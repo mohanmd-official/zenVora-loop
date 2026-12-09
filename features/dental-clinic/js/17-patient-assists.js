@@ -17,9 +17,13 @@ const asCanAdd = () => !!(orgCtx() && !orgCtx().support && (asOwner() || (asAppr
 // staff names for the chips (the directory, without yourself and the doctors who do the procedures)
 // who earns incentives: clinicMeta/settings.asElig (list of uids, set in Clinic setup); not set yet = everyone
 const asIsElig = uid => { const L = (cl.settings || {}).asElig; return !Array.isArray(L) || L.includes(uid); };
+// reception (Proxy attendance) logs assists for every eligible staff member, without seeing approval or amounts
+const asProxy = () => !!(orgCtx() && !orgCtx().support && (orgCtx().me || {}).attProxy && !asSeeStatus());
+const asProxyList = dir => (dir || []).filter(p => asIsElig(p.uid) && !cl.doctors.some(d => d.memberUid && d.memberUid === p.uid)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+const asMineWho = dir => { const L = asProxyList(dir); return asProxy() && L.length ? (L.some(p => p.uid === cl.asst.mineWho) ? cl.asst.mineWho : (L.find(p => p.uid === cloud.uid) || L[0]).uid) : cloud.uid; };
 const asChipList = dir => (dir || []).filter(p => asIsElig(p.uid) && p.uid !== cloud.uid && !cl.doctors.some(d => d.memberUid && d.memberUid === p.uid)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
 const asChips = (dir, cur, attr) => `<div class="as-chips" role="group" aria-label="Staff">${[{uid:'', name:'Everyone'}].concat(asChipList(dir)).map(p => `<button ${attr}="${esc(p.uid)}" aria-pressed="${p.uid === (cur || '')}">${esc(p.name)}</button>`).join('')}</div>`;
-function asTabs(){ return [['mine', 'My assists', !!(orgCtx() && !orgCtx().support) && !asSeeStatus() && asIsElig(cloud.uid)], ['approve', asOwner() || asApprover() ? 'All assists' : 'Approvals', asApprover() || asOwner() || asTreating()], ['incentives', 'Incentives', asMoneySee()]].filter(t => t[2]); }
+function asTabs(){ return [['mine', 'My assists', !!(orgCtx() && !orgCtx().support) && !asSeeStatus() && (asIsElig(cloud.uid) || asProxy())], ['approve', asOwner() || asApprover() ? 'All assists' : 'Approvals', asApprover() || asOwner() || asTreating()], ['incentives', 'Incentives', asMoneySee()]].filter(t => t[2]); }
 // people who can be picked as assistants: the organization directory (names only)
 async function asStaff(){
   if (cl.dir) return cl.dir;
@@ -55,7 +59,7 @@ function asLoad(){
   const key = orgCtx().orgId + '|' + A.tab + '|' + A.month + '|' + A.f.from;
   if (cl.asKey === key) return; cl.asKey = key; A.d = null; A.qtyDone = false;
   const W = F.where, q = (c, ...w) => F.getDocs(F.query(cCol(c), ...w)).then(docsOf), jobs = {};
-  if (A.tab === 'mine'){ jobs.mine = q('assists', W('uid', '==', cloud.uid)); if (can('appointments') || can('treatments')) jobs.appts = q('appointments', W('date', '>=', shiftDay(todayKey, -7)), W('date', '<=', todayKey)).catch(() => []); }
+  if (A.tab === 'mine'){ jobs.mine = asProxy() ? q('assists', W('date', '>=', shiftDay(todayKey, -120))) : q('assists', W('uid', '==', cloud.uid)); jobs.dir = asStaff(); if (can('appointments') || can('treatments')) jobs.appts = q('appointments', W('date', '>=', shiftDay(todayKey, -7)), W('date', '<=', todayKey)).catch(() => []); }
   const mb = monthBounds(A.month);
   if (A.tab === 'approve'){ jobs.all = asApprover() || asOwner() ? q('assists', W('date', '>=', mb.s), W('date', '<=', mb.e)) : q('assists', W('approverUid', '==', cloud.uid)).then(L => L.filter(x => x.date >= mb.s && x.date <= mb.e)); jobs.dir = asStaff();
     jobs.tr = inRange('treatments', mb.s, mb.e).catch(() => []); if (asMoneySee()) jobs.pay = q('assistPay').catch(() => []); }
@@ -77,11 +81,11 @@ function clAssists(){
 const asRow = (x, extra) => `<td>${esc(fmtShort(x.date))}</td><td><b>${esc(x.patientName)}</b></td><td>${esc(x.typeName || '—')}</td><td>${esc(dName(x.doctorId) || '—')}</td><td class="stat">${esc(x.note || '')}</td>${extra}`;
 const asBadge = x => `<span class="upill ${AS_ST[x.status || 'pending'][1]}">${AS_ST[x.status || 'pending'][0]}</span>${x.status === 'rejected' && x.rejectReason ? `<span class="sub2">${esc(x.rejectReason)}</span>` : ''}`;
 function asMine(d){
-  const A = cl.asst, M = d.mine.filter(x => x.status !== 'void').sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.at || 0) - (a.at || 0)), mk = todayKey.slice(0, 7);
+  const A = cl.asst, who = asMineWho(d.dir), wn = (asProxyList(d.dir).find(p => p.uid === who) || {}).name || '', M = d.mine.filter(x => x.status !== 'void' && x.uid === who).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.at || 0) - (a.at || 0)), mk = todayKey.slice(0, 7);
   const pats = [...new Set((d.appts || []).filter(a => a.status !== 'cancelled').map(a => a.patientName))].sort();
   const types = cl.types.filter(t => t.active !== false);
-  return `<div class="as-card"><div class="as-bar"><div><b class="as-big">${M.filter(x => (x.date || '').slice(0, 7) === mk).length}</b> <span class="stat">patients assisted this month</span></div><span class="sp"></span><button class="primary" data-asmineadd>+ Add assist</button></div>
-    ${A.mineAdd ? `<div class="ov on as-ov" data-asclose><div class="modal as-dlg" role="dialog" aria-label="Add assist"><form id="clAsForm" class="areq" novalidate><h2>Add assist</h2>
+  return `${asProxy() ? `<div class="as-chips" role="group" aria-label="Staff">${asProxyList(d.dir).map(p => `<button data-asmwho="${esc(p.uid)}" aria-pressed="${p.uid === who}">${esc(p.name)}</button>`).join('')}</div>` : ''}<div class="as-card"><div class="as-bar"><div><b class="as-big">${M.filter(x => (x.date || '').slice(0, 7) === mk).length}</b> <span class="stat">patients assisted this month</span></div><span class="sp"></span><button class="primary" data-asmineadd>+ Add assist${asProxy() && who !== cloud.uid ? ' for ' + esc(wn) : ''}</button></div>
+    ${A.mineAdd ? `<div class="ov on as-ov" data-asclose><div class="modal as-dlg" role="dialog" aria-label="Add assist"><form id="clAsForm" class="areq" novalidate><h2>Add assist${asProxy() && who !== cloud.uid ? ' for ' + esc(wn) : ''}</h2>
       <div class="two"><label>Date<input type="date" id="asDate" value="${todayKey}" max="${todayKey}" min="${shiftDay(todayKey, -7)}"></label>
       <label>Patient<input id="asPat" list="asPats" placeholder="Patient name"><datalist id="asPats">${pats.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label></div>
       <label>Treatment<select id="asType"><option value="">— Select —</option>${types.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="other">Other</option></select></label>
@@ -187,9 +191,10 @@ function asIncentives(d){
 async function asSubmit(){
   const {F} = cloud, oc = orgCtx(), ty = $('#asType').value, pat = $('#asPat').value.trim();
   if (!pat) return info('Enter the patient\'s name.'); if (!ty) return info('Choose the treatment you assisted with.');
+  const D = cl.asst.d || {}, who = asMineWho(D.dir), wn = who === cloud.uid ? fullName(oc.me) || cloud.user.email || '' : (asProxyList(D.dir).find(p => p.uid === who) || {}).name || '';
   const t = cl.types.find(x => x.id === ty), ap = ((cl.asst.d && cl.asst.d.appts) || []).find(a => a.patientName === pat), doc = $('#asDoc').value || (ap ? ap.doctorId : '');
   try {
-    await F.addDoc(cCol('assists'), {uid:cloud.uid, name:fullName(oc.me) || cloud.user.email || '', date:$('#asDate').value || todayKey, patientName:pat, patientId:ap ? ap.patientId : '', appointmentId:ap ? ap.id : '', treatmentId:'', typeId:t ? t.id : 'other', typeName:t ? t.name : 'Other', doctorId:doc, approverUid:approverOf(doc), note:$('#asNote').value.trim(), status:'pending', addedBy:cloud.user.email || '', addedByName:fullName(oc.me) || '', at:Date.now(), history:[]});
+    await F.addDoc(cCol('assists'), {uid:who, name:wn, date:$('#asDate').value || todayKey, patientName:pat, patientId:ap ? ap.patientId : '', appointmentId:ap ? ap.id : '', treatmentId:'', typeId:t ? t.id : 'other', typeName:t ? t.name : 'Other', doctorId:doc, approverUid:approverOf(doc), note:$('#asNote').value.trim(), status:'pending', addedBy:cloud.user.email || '', addedByName:fullName(oc.me) || '', at:Date.now(), history:[]});
     info('Added.'); cl.asst.mineAdd = false; cl.asKey = ''; cl.clear = true; document.activeElement.blur(); renderClinic();
   } catch(e){ info('Could not save: ' + errText(e)); }
 }
@@ -257,6 +262,7 @@ async function asDecide(ids, status){
   catch(e){ info('Could not save: ' + errText(e)); }
 }
 $('#clBody').addEventListener('click', e => {
+  const mw = e.target.closest('[data-asmwho]'); if (mw){ cl.asst.mineWho = mw.dataset.asmwho; return renderClinic(); }
   const w = e.target.closest('[data-aswho]'); if (w){ cl.asst.f.who = w.dataset.aswho; cl.asst.addOpen = false; return renderClinic(); }
   const x = e.target.closest('[data-asclose]'); if (x){ if (x.classList.contains('as-ov') && e.target !== x) return; cl.asst.addOpen = false; cl.asst.mineAdd = false; return renderClinic(); }
   if (e.target.closest('[data-asmineadd]')){ cl.asst.mineAdd = !cl.asst.mineAdd; renderClinic(); const p = $('#asPat'); if (p) p.focus(); }

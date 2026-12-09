@@ -187,10 +187,10 @@ match /assists/{x} {
   function asFields() { return ['uid', 'name', 'date', 'patientName', 'patientId', 'appointmentId', 'treatmentId', 'typeId', 'typeName', 'doctorId',
     'approverUid', 'note', 'status', 'addedBy', 'addedByName', 'at', 'history', 'approvedBy', 'approverName', 'approvedAt', 'rejectReason', 'qty']; }
   allow read: if (clinicMember(o) && (resource.data.uid == request.auth.uid || resource.data.get('approverUid', '') == request.auth.uid))
-    || isOrgAdmin(o) || perm(o, 'assistApprove') || perm(o, 'treatments') || supportOpen(o);
+    || isOrgAdmin(o) || perm(o, 'assistApprove') || perm(o, 'treatments') || (clinicMember(o) && isProxy(o)) || supportOpen(o);
   allow create: if clinicMember(o) && request.resource.data.status == 'pending' && request.resource.data.keys().hasOnly(asFields())
     && request.resource.data.get('addedBy', request.auth.token.email) == request.auth.token.email
-    && (request.resource.data.uid == request.auth.uid || perm(o, 'treatments') || isOrgAdmin(o));
+    && (request.resource.data.uid == request.auth.uid || perm(o, 'treatments') || isOrgAdmin(o) || (clinicMember(o) && isProxy(o)));
   allow update: if request.resource.data.keys().hasOnly(asFields()) && (
     // the doctor decides, once
     ((perm(o, 'assistApprove') || isOrgAdmin(o) || (clinicMember(o) && resource.data.get('approverUid', '') == request.auth.uid))
