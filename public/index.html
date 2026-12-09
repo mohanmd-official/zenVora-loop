@@ -7605,10 +7605,10 @@ function clAssists(){
 const asRow = (x, extra) => `<td>${esc(fmtShort(x.date))}</td><td><b>${esc(x.patientName)}</b></td><td>${esc(x.typeName || '—')}</td><td>${esc(dName(x.doctorId) || '—')}</td><td class="stat">${esc(x.note || '')}</td>${extra}`;
 const asBadge = x => `<span class="upill ${AS_ST[x.status || 'pending'][1]}">${AS_ST[x.status || 'pending'][0]}</span>${x.status === 'rejected' && x.rejectReason ? `<span class="sub2">${esc(x.rejectReason)}</span>` : ''}`;
 function asMine(d){
-  const A = cl.asst, who = asMineWho(d.dir), wn = (asProxyList(d.dir).find(p => p.uid === who) || {}).name || '', M = d.mine.filter(x => x.status !== 'void' && x.uid === who && (x.date || '').slice(0, 7) === asMineMk()).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.at || 0) - (a.at || 0)), mk = todayKey.slice(0, 7);
+  const A = cl.asst, who = asMineWho(d.dir), wn = (asProxyList(d.dir).find(p => p.uid === who) || {}).name || '', M = d.mine.filter(x => x.status !== 'void' && x.uid === who && (x.date || '').slice(0, 7) === asMineMk()).sort((a, b) => (A.mineOld ? -1 : 1) * (String(b.date).localeCompare(String(a.date)) || (b.at || 0) - (a.at || 0))), mk = todayKey.slice(0, 7);
   const pats = [...new Set((d.appts || []).filter(a => a.status !== 'cancelled').map(a => a.patientName))].sort();
   const types = cl.types.filter(t => t.active !== false);
-  return `${asProxy() ? `<div class="as-chips" role="group" aria-label="Staff">${asProxyList(d.dir).map(p => `<button data-asmwho="${esc(p.uid)}" aria-pressed="${p.uid === who}">${esc(p.name)}</button>`).join('')}</div>` : ''}<div class="as-card">${asMonthRow()}<div class="as-bar"><div><b class="as-big">${M.length}</b> <span class="stat">patients assisted in ${esc(monthLabel(asMineMk()))}</span></div><span class="sp"></span><button class="primary" data-asmineadd>+ Add assist${asProxy() && who !== cloud.uid ? ' for ' + esc(wn) : ''}</button></div>
+  return `${asProxy() ? `<div class="as-chips" role="group" aria-label="Staff">${asProxyList(d.dir).map(p => `<button data-asmwho="${esc(p.uid)}" aria-pressed="${p.uid === who}">${esc(p.name)}</button>`).join('')}</div>` : ''}<div class="as-card">${asMonthRow()}<div class="as-bar"><div><b class="as-big">${M.length}</b> <span class="stat">patients assisted in ${esc(monthLabel(asMineMk()))}</span></div><span class="sp"></span><button class="ghost" data-asminesort>${A.mineOld ? 'Oldest first' : 'Newest first'}</button><button class="primary" data-asmineadd>+ Add assist${asProxy() && who !== cloud.uid ? ' for ' + esc(wn) : ''}</button></div>
     ${A.mineAdd ? `<div class="ov on as-ov" data-asclose><div class="modal as-dlg" role="dialog" aria-label="Add assist"><form id="clAsForm" class="areq" novalidate><h2>Add assist${asProxy() && who !== cloud.uid ? ' for ' + esc(wn) : ''}</h2>
       <div class="two"><label>Date<input type="date" id="asDate" value="${todayKey}" max="${todayKey}" min="${shiftDay(todayKey, -7)}"></label>
       <label>Patient<input id="asPat" list="asPats" placeholder="Patient name"><datalist id="asPats">${pats.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label></div>
@@ -7786,6 +7786,7 @@ async function asDecide(ids, status){
   catch(e){ info('Could not save: ' + errText(e)); }
 }
 $('#clBody').addEventListener('click', e => {
+  if (e.target.closest('[data-asminesort]')){ cl.asst.mineOld = !cl.asst.mineOld; return renderClinic(); }
   const mo = e.target.closest('[data-asmon]'); if (mo){ cl.asst.mineMonth = mo.dataset.asmon; return renderClinic(); }
   const mw = e.target.closest('[data-asmwho]'); if (mw){ cl.asst.mineWho = mw.dataset.asmwho; return renderClinic(); }
   const w = e.target.closest('[data-aswho]'); if (w){ cl.asst.f.who = w.dataset.aswho; cl.asst.addOpen = false; return renderClinic(); }
