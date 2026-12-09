@@ -72,8 +72,8 @@ function clDoctorHistory(){
 function clPAssists(){
   if (cl.pAs === null) return '<div class="empty">Loading…</div>';
   const X = (cl.pAs || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  return `<div class="sect"><div class="awrap" style="margin-top:0"><table class="atbl"><thead><tr><th>Appointment date</th><th>Treatment</th><th>Doctor</th><th>Assistant</th><th>Approval</th><th>Incentive</th><th>Added by</th></tr></thead><tbody>
-    ${X.map(x => `<tr><td>${esc(fmtShort(x.date))}</td><td>${esc(x.typeName || '—')}</td><td>${esc(dName(x.doctorId) || '—')}</td><td><b>${esc(x.name || '')}</b></td><td>${asBadge(x)}</td><td>${AS_ELIG[x.status || 'pending']}</td><td class="stat">${esc(x.addedByName || String(x.addedBy || '').split('@')[0] || (x.uid === undefined ? '' : x.name))}</td></tr>`).join('') || '<tr><td colspan="7" class="stat">No assists recorded for this patient.</td></tr>'}
+  return `<div class="sect"><div class="awrap" style="margin-top:0"><table class="atbl"><thead><tr><th>Appointment date</th><th>Treatment</th><th>Doctor</th><th>Assistant</th>${asSeeStatus() ? '<th>Approval</th><th>Incentive</th>' : ''}<th>Added by</th></tr></thead><tbody>
+    ${X.map(x => `<tr><td>${esc(fmtShort(x.date))}</td><td>${esc(x.typeName || '—')}</td><td>${esc(dName(x.doctorId) || '—')}</td><td><b>${esc(x.name || '')}</b></td>${asSeeStatus() ? `<td>${asBadge(x)}</td><td>${AS_ELIG[x.status || 'pending']}</td>` : ''}<td class="stat">${esc(x.addedByName || String(x.addedBy || '').split('@')[0] || (x.uid === undefined ? '' : x.name))}</td></tr>`).join('') || '<tr><td colspan="7" class="stat">No assists recorded for this patient.</td></tr>'}
     </tbody></table></div>${asOwner() ? '' : ''}</div>`;
 }
 function clProfileForm(p){
@@ -145,7 +145,7 @@ async function clSavePatient(){
 
 /* treatments (each one records the doctor who did it) */
 // "Assisted by" under a treatment (names + approval), from this patient's assist records
-const asNamesFor = tid => { const xs = (cl.pAs || []).filter(x => x.treatmentId === tid && x.status !== 'void'); return xs.length ? `<span class="sub2">👥 ${xs.map(x => `${esc(x.name)} <i class="upill ${AS_ST[x.status || 'pending'][1]}" style="font-style:normal;font-size:10.5px">${AS_ELIG[x.status || 'pending']}</i>`).join(', ')}</span>` : ''; };
+const asNamesFor = tid => { const xs = (cl.pAs || []).filter(x => x.treatmentId === tid && x.status !== 'void'); return xs.length ? `<span class="sub2">👥 ${xs.map(x => esc(x.name) + (asSeeStatus() ? ` <i class="upill ${AS_ST[x.status || 'pending'][1]}" style="font-style:normal;font-size:10.5px">${AS_ELIG[x.status || 'pending']}</i>` : '')).join(', ')}</span>` : ''; };
 function clTreatments(){
   const T = (cl.pT || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || isMed(a) - isMed(b) || (b.createdAt || 0) - (a.createdAt || 0));
   const w = canW('treatments'), money = can('billing') || can('treatments'), wb = canW('billing') && cl.pB !== null, cov = wb || can('billing') ? treatCover(cl.pT, cl.pP, cl.pB) : {};

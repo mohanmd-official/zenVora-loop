@@ -169,3 +169,17 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
   .askpi{flex-direction:row;align-items:baseline;gap:8px;padding:10px 14px}.askpi b{font-size:18px}
   .ascard{padding:12px 14px}.aswho,.asamtw{flex:0 0 auto}.asamtw{margin-left:auto}
 }
+/* Patient assists: staff chips, one card, status segment */
+.as-chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin-bottom:4px}
+.as-chips button{flex:none;min-height:44px;padding:0 18px;border:0;background:var(--paper);color:var(--ink)}
+.as-chips button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.as-card{background:var(--paper);border-radius:24px;padding:20px 26px;box-shadow:var(--shadow);margin-bottom:14px}
+.as-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:12px}.as-bar .sp{flex:1}.as-bar .ghost{border:0;background:none;color:var(--muted)}
+.as-seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:var(--panel)}
+.as-seg button{border:0;background:none;min-height:38px;padding:0 14px;color:var(--muted)}.as-seg button span{opacity:.75}
+.as-seg button[aria-pressed=true]{background:var(--paper);color:var(--accent-ink);font-weight:600;box-shadow:var(--shadow)}
+.as-big{font-size:26px;font-weight:600;margin-right:4px}.as-form{padding:12px 0 16px}
+.as-row{display:grid;grid-template-columns:90px minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:center;min-height:52px;border-top:1px solid var(--line)}.as-row b{font-weight:500}
+.as-tot{display:flex;flex-wrap:wrap;gap:16px 48px;align-items:flex-end}.as-tot > div{display:flex;flex-direction:column}.as-tot > div:first-child b{font-size:34px;font-weight:600}.as-mid{font-size:22px;font-weight:600}
+@media (max-width:760px){.as-card{padding:16px}.as-row{grid-template-columns:70px minmax(0,1fr);gap:2px 10px;padding:8px 0}.as-row > :nth-child(n+3){grid-column:2}}
+
