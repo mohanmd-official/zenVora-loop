@@ -80,14 +80,13 @@ function asMine(d){
   const A = cl.asst, M = d.mine.filter(x => x.status !== 'void').sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.at || 0) - (a.at || 0)), mk = todayKey.slice(0, 7);
   const pats = [...new Set((d.appts || []).filter(a => a.status !== 'cancelled').map(a => a.patientName))].sort();
   const types = cl.types.filter(t => t.active !== false);
-  return `<div class="as-card"><div class="as-bar"><div><b class="as-big">${M.filter(x => (x.date || '').slice(0, 7) === mk).length}</b> <span class="stat">patients assisted this month</span></div><span class="sp"></span><button class="primary" data-asmineadd>${A.mineAdd ? 'Close' : '+ Add assist'}</button></div>
-    ${A.mineAdd ? `<form class="aform as-form" id="clAsForm" novalidate>
-      <label>Date<input type="date" id="asDate" value="${todayKey}" max="${todayKey}" min="${shiftDay(todayKey, -7)}"></label>
-      <label class="grow">Patient<input id="asPat" list="asPats" placeholder="Patient name"><datalist id="asPats">${pats.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
+  return `<div class="as-card"><div class="as-bar"><div><b class="as-big">${M.filter(x => (x.date || '').slice(0, 7) === mk).length}</b> <span class="stat">patients assisted this month</span></div><span class="sp"></span><button class="primary" data-asmineadd>+ Add assist</button></div>
+    ${A.mineAdd ? `<div class="ov on as-ov" data-asclose><div class="modal as-dlg" role="dialog" aria-label="Add assist"><form id="clAsForm" class="areq" novalidate><h2>Add assist</h2>
+      <div class="two"><label>Date<input type="date" id="asDate" value="${todayKey}" max="${todayKey}" min="${shiftDay(todayKey, -7)}"></label>
+      <label>Patient<input id="asPat" list="asPats" placeholder="Patient name"><datalist id="asPats">${pats.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label></div>
       <label>Treatment<select id="asType"><option value="">— Select —</option>${types.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="other">Other</option></select></label>
-      <label>Doctor<select id="asDoc">${docOpts('', '— Select —')}</select></label>
-      <label class="grow">What you did<input id="asNote" placeholder="e.g. chairside assistance, suction"></label>
-      <button class="primary" type="submit">Add</button></form>` : ''}
+      <div class="two"><label>Doctor<select id="asDoc">${docOpts('', '— Select —')}</select></label><label>What you did<input id="asNote" placeholder="optional"></label></div>
+      <div class="foot"><button type="button" class="ghost" data-asclose>Cancel</button><button class="primary" type="submit">Add</button></div></form></div></div>` : ''}
     <div class="as-rows">${M.map(x => `<div class="as-row"><span class="stat">${esc(fmtShort(x.date))}</span><b>${esc(x.patientName || '')}</b><span>${esc(x.typeName || '—')}</span><span class="stat">${esc(dName(x.doctorId) || '—')}</span><span class="stat">${esc(x.note || '')}</span></div>`).join('') || '<p class="stat">Nothing logged yet.</p>'}</div></div>`;
 }
 /* Tooth numbers and incentive: an assist on a treatment done on 2 teeth counts twice. The number of teeth comes from the
@@ -146,14 +145,13 @@ function asApprove(d){
   return `${asChips(dir, f.who, 'data-aswho')}<div class="as-card">
     <div class="as-bar"><div class="as-seg">${sts.map(([k, l]) => `<button data-asst="${k}" aria-pressed="${f.st === k}">${l} <span>${cnt(k)}</span></button>`).join('')}</div><span class="sp"></span>
       ${money && pend.length ? `<span class="stat">${inr(waiting)} waiting</span>` : ''}<button class="ghost" data-assort>${A.desc ? 'Newest first' : 'Oldest first'}</button>
-      ${add ? pick ? `<button class="primary" data-asaddopen>${A.addOpen ? 'Close' : '+ Add assist for ' + esc(pick.name)}</button>` : '<span class="stat">Pick a name to add an assist</span>' : ''}</div>
-    ${add && pick && A.addOpen ? `<form class="aform as-form" id="clAsAdmin" novalidate><input type="hidden" id="aaWho" value="${esc(pick.uid)}">
-        <label>Date<input type="date" id="aaDate" value="${todayKey}" max="${todayKey}"></label>
-        <label class="grow">Patient<input id="aaPat" list="aaPats" placeholder="Name or number" autocomplete="off"><datalist id="aaPats">${asPatOpts()}</datalist></label>
-        <label class="grow">Treatment<select id="aaType">${asTypeOpts(null)}</select></label>
-        <label>Doctor<select id="aaDoc">${docOpts('', '— Select —')}</select></label>
-        <label class="grow">Note<input id="aaWhy" placeholder="optional"></label>
-        <button class="primary" type="submit">Add</button></form>` : ''}
+      ${add ? pick ? `<button class="primary" data-asaddopen>+ Add assist for ${esc(pick.name)}</button>` : '<span class="stat">Pick a name to add an assist</span>' : ''}</div>
+    ${add && pick && A.addOpen ? `<div class="ov on as-ov" data-asclose><div class="modal as-dlg" role="dialog" aria-label="Add assist for ${esc(pick.name)}"><form id="clAsAdmin" class="areq" novalidate><input type="hidden" id="aaWho" value="${esc(pick.uid)}"><h2>Add assist for ${esc(pick.name)}</h2>
+        <div class="two"><label>Date<input type="date" id="aaDate" value="${todayKey}" max="${todayKey}"></label>
+        <label>Patient<input id="aaPat" list="aaPats" placeholder="Name or number" autocomplete="off"><datalist id="aaPats">${asPatOpts()}</datalist></label></div>
+        <label>Treatment<select id="aaType">${asTypeOpts(null)}</select></label>
+        <div class="two"><label>Doctor<select id="aaDoc">${docOpts('', '— Select —')}</select></label><label>Note<input id="aaWhy" placeholder="optional"></label></div>
+        <div class="foot"><button type="button" class="ghost" data-asclose>Cancel</button><button class="primary" type="submit">Add</button></div></form></div></div>` : ''}
     ${days.map(g => `<div class="asday"><div class="asdayh"><b>${esc(fmtLong(g.date))}</b><span class="stat">${plural(g.xs.length, 'assist')}${money ? ' · ' + inr(g.xs.filter(x => x.status !== 'rejected' && x.status !== 'void').reduce((s, x) => s + asMoney(x, d.pay).total, 0)) : ''}</span></div>${g.xs.map(card).join('')}</div>`).join('') || '<p class="stat">Nothing here this month.</p>'}
   </div>`;
 }
@@ -260,5 +258,7 @@ async function asDecide(ids, status){
 }
 $('#clBody').addEventListener('click', e => {
   const w = e.target.closest('[data-aswho]'); if (w){ cl.asst.f.who = w.dataset.aswho; cl.asst.addOpen = false; return renderClinic(); }
+  const x = e.target.closest('[data-asclose]'); if (x){ if (x.classList.contains('as-ov') && e.target !== x) return; cl.asst.addOpen = false; cl.asst.mineAdd = false; return renderClinic(); }
   if (e.target.closest('[data-asmineadd]')){ cl.asst.mineAdd = !cl.asst.mineAdd; renderClinic(); const p = $('#asPat'); if (p) p.focus(); }
 });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clBody .as-ov')){ e.stopPropagation(); cl.asst.addOpen = false; cl.asst.mineAdd = false; renderClinic(); } }, true);

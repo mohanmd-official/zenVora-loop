@@ -182,4 +182,9 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
 .as-row{display:grid;grid-template-columns:90px minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:center;min-height:52px;border-top:1px solid var(--line)}.as-row b{font-weight:500}
 .as-tot{display:flex;flex-wrap:wrap;gap:16px 48px;align-items:flex-end}.as-tot > div{display:flex;flex-direction:column}.as-tot > div:first-child b{font-size:34px;font-weight:600}.as-mid{font-size:22px;font-weight:600}
 @media (max-width:760px){.as-card{padding:16px}.as-row{grid-template-columns:70px minmax(0,1fr);gap:2px 10px;padding:8px 0}.as-row > :nth-child(n+3){grid-column:2}}
+.as-dlg{width:min(460px,100%);padding:26px}
+.as-dlg .areq{display:flex;flex-direction:column;gap:16px}.as-dlg h2{margin:0;font-size:20px;font-weight:600}
+.as-dlg label{margin:0;text-transform:none;letter-spacing:0;font-size:13px;display:flex;flex-direction:column;gap:6px;min-width:0}.as-dlg :is(input,select){height:46px;min-width:0;font-size:15px}
+.as-dlg .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.as-dlg .foot{display:flex;justify-content:flex-end;gap:8px}.as-dlg .foot button{min-height:44px}.as-dlg .ghost{border:0;background:none}
+@media (max-width:760px){.as-dlg .two{grid-template-columns:1fr}}
 
