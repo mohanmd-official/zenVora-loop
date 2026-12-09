@@ -187,4 +187,11 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
 .as-dlg label{margin:0;text-transform:none;letter-spacing:0;font-size:13px;display:flex;flex-direction:column;gap:6px;min-width:0}.as-dlg :is(input,select){height:46px;min-width:0;font-size:15px}
 .as-dlg .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.as-dlg .foot{display:flex;justify-content:flex-end;gap:8px}.as-dlg .foot button{min-height:44px}.as-dlg .ghost{border:0;background:none}
 @media (max-width:760px){.as-dlg .two{grid-template-columns:1fr}}
+.as-months{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.as-months select{width:auto;min-height:40px;padding:0 10px;border-radius:999px;font-weight:500}
+.as-mrow{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.as-mrow button{flex:none;min-height:44px;min-width:48px;padding:0 10px;border:0;background:none;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;color:var(--ink)}
+.as-mrow button small{font-size:10px;color:var(--muted);font-weight:400}
+.as-mrow button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:600}.as-mrow button[aria-pressed=true] small{color:inherit;opacity:.75}
+.as-mrow button:disabled{opacity:.35;cursor:default}
 
