@@ -38,7 +38,7 @@ function sumRow(i, a, t){
 // a row's discount in ₹ (a % is of the cost)
 const rowDisc = r => { const g = k => r.querySelector(`[data-sf="${k}"]`), cost = +g('cost').value || 0, v = Math.max(0, +g('disc').value || 0); return Math.min(cost, Math.round(g('dtype').value === 'pct' ? cost * Math.min(100, v) / 100 : v)); };
 /* "Assisted by" for one treatment: a select like the doctor's (None or a name); "+" adds another assistant */
-const asSel = uid => `<select data-asel><option value="">— Assistant —</option>${(cl.dir || []).map(p => `<option value="${esc(p.uid)}"${p.uid === uid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+const asSel = uid => `<select data-asel><option value="">— Assistant —</option>${(cl.dir || []).filter(p => p.uid === uid || asIsElig(p.uid)).map(p => `<option value="${esc(p.uid)}"${p.uid === uid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
 function asPicker(t){
   if (!modOn('assists')) return '';
   const on = t ? [...new Set(((cl.sum && cl.sum.AS) || []).filter(x => x.treatmentId === t.id).map(x => x.uid))] : [];

@@ -15,9 +15,11 @@ const approverOf = doctorId => (cl.doctors.find(d => d.id === doctorId) || {}).m
 const asSeeStatus = () => !!(orgCtx() && (orgCtx().support || asOwner() || isOwnerLike() || asApprover()));
 const asCanAdd = () => !!(orgCtx() && !orgCtx().support && (asOwner() || (asApprover() && canW('treatments'))));
 // staff names for the chips (the directory, without yourself and the doctors who do the procedures)
-const asChipList = dir => (dir || []).filter(p => p.uid !== cloud.uid && !cl.doctors.some(d => d.memberUid && d.memberUid === p.uid)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+// who earns incentives: clinicMeta/settings.asElig (list of uids, set in Clinic setup); not set yet = everyone
+const asIsElig = uid => { const L = (cl.settings || {}).asElig; return !Array.isArray(L) || L.includes(uid); };
+const asChipList = dir => (dir || []).filter(p => asIsElig(p.uid) && p.uid !== cloud.uid && !cl.doctors.some(d => d.memberUid && d.memberUid === p.uid)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
 const asChips = (dir, cur, attr) => `<div class="as-chips" role="group" aria-label="Staff">${[{uid:'', name:'Everyone'}].concat(asChipList(dir)).map(p => `<button ${attr}="${esc(p.uid)}" aria-pressed="${p.uid === (cur || '')}">${esc(p.name)}</button>`).join('')}</div>`;
-function asTabs(){ return [['mine', 'My assists', !!(orgCtx() && !orgCtx().support) && !asSeeStatus()], ['approve', asOwner() || asApprover() ? 'All assists' : 'Approvals', asApprover() || asOwner() || asTreating()], ['incentives', 'Incentives', asMoneySee()]].filter(t => t[2]); }
+function asTabs(){ return [['mine', 'My assists', !!(orgCtx() && !orgCtx().support) && !asSeeStatus() && asIsElig(cloud.uid)], ['approve', asOwner() || asApprover() ? 'All assists' : 'Approvals', asApprover() || asOwner() || asTreating()], ['incentives', 'Incentives', asMoneySee()]].filter(t => t[2]); }
 // people who can be picked as assistants: the organization directory (names only)
 async function asStaff(){
   if (cl.dir) return cl.dir;
@@ -65,6 +67,7 @@ function asLoad(){
 function clAssists(){
   const A = asState(), tabs = asTabs();
   if (!tabs.some(t => t[0] === A.tab)) A.tab = tabs.length ? tabs[0][0] : '';
+  if (!A.tab) return '<div class="clhead"><h2>Patient assists</h2></div><div class="empty">Patient assists aren\'t switched on for you.</div>';
   asLoad();
   const head = `<div class="clhead"><h2>Patient assists</h2>${A.tab !== 'mine' ? `<div class="mnav"><button data-asm="-1">‹</button><b>${esc(monthLabel(A.month))}</b><button data-asm="1"${A.month >= todayKey.slice(0, 7) ? ' disabled' : ''}>›</button></div>` : ''}</div>
     ${tabs.length > 1 ? `<div class="htabs">${tabs.map(([k, l]) => `<button data-astab="${k}" class="${A.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}`;

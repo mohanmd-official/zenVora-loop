@@ -10,7 +10,10 @@ function clSetup(){
   const asr = asOwner() && modOn('assists') && cl.asRates ? `<div class="box"><h3>Patient assist incentives</h3><p class="stat" style="margin-top:0">₹ an assistant earns per tooth for each approved assist. A treatment on 2 teeth pays twice; the amount can still be changed on each assist under Patient assists.</p>
       <div class="awrap"><table class="atbl"><thead><tr><th>Treatment</th><th class="num">₹ per tooth</th></tr></thead><tbody>
       ${cl.types.filter(t => t.active !== false).concat([{id:'other', name:'Other'}]).map(t => `<tr data-asr="${esc(t.id)}"><td>${esc(t.name)}</td><td class="num"><input type="number" data-asrate min="0" step="10" value="${+cl.asRates[t.id] || 0}" style="width:90px"></td></tr>`).join('')}
-      </tbody></table></div></div>` : '';
+      </tbody></table></div>
+      <h3 style="margin-top:16px">Who earns incentives</h3><p class="stat" style="margin-top:0">Only the people ticked here appear in Patient assists and in "Assisted by" at the visit.</p>
+      ${cl.dir ? `<div class="feats">${cl.dir.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(p => `<label><input type="checkbox" data-aselig="${esc(p.uid)}"${asIsElig(p.uid) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>` : '<p class="stat">Loading…</p>'}</div>` : '';
+  if (asOwner() && modOn('assists') && !cl.dir) asStaff().then(() => { if (cl.sec === 'setup') renderClinic(); });
   return `<div class="clhead"><h2>Clinic setup</h2></div><div class="acards">${opt}${asr}
     <div class="box"><h3>Doctors</h3>
       <form class="aform" id="clDocForm" novalidate>
