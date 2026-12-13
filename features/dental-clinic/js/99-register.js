@@ -55,17 +55,22 @@ ZL.add({
     },
   },
   // Organization → People: what each person may do in the clinic
-  person:{order:10,                                  // Clinic access sits next to Role, before Work timing
-    addHtml:() => feat('clinic') ? `<label data-login>Clinic access<select id="paCPre">${CPRESETS.map(([k, l]) => `<option value="${k}"${k === 'receptionist' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : '',
+  // Clinic setup shows the Organization and People pages (for the Account Manager), instead of the top-bar Organization tab
+  orgHost:{on:() => feat('clinic') && isOwner(), planner:true, render:() => renderClinic(),
+    active:() => state.settings.view === 'clinic' && cl.sec === 'setup' && csOrgTab(cs.tab),
+    open(sec){ Object.assign(cs, {tab:sec === 'people' ? 'people' : 'org', d:{}, q:'', dlg:null}); clGoSec('setup'); }},
+  person:{order:10, sec:'Clinic access', loginOnly:true,   // its own section in the Add / Edit person pop-up, before Attendance
+    addHtml:() => feat('clinic') ? clinicAccessHtml({role:'employee', perms:permsFromPreset('receptionist')}) : '',
     editHtml:m => noLogin(m) ? '' : clinicAccessHtml(m),
     read(where){
-      if (where === 'add') return $('#paCPre') ? {perms:permsFromPreset($('#paCPre').value)} : {};
-      return document.querySelector('#pEdit [data-cp]') ? {perms:Object.fromEntries([...document.querySelectorAll('#pEdit [data-cp]')].map(c => [c.dataset.cp, c.checked]))} : {};
+      const C = [...document.querySelectorAll((where === 'add' ? '#pAdd' : '#pEdit') + ' [data-cp]')];
+      return C.length ? {perms:Object.fromEntries(C.map(c => [c.dataset.cp, c.checked]))} : {};
     },
+    summary:m => feat('clinic') && !noLogin(m) ? (isAdminRole(m.role) ? 'Full access' : presetOf(m.perms).replace(' clinic', '')) : '',
     roleTags:m => feat('clinic') && !noLogin(m) ? `<span class="sub2">Clinic: ${esc(isAdminRole(m.role) ? 'full access' : presetOf(m.perms))}</span>` : '',
   },
 });
-// Organization → People → Edit: "Apply a preset…" ticks the clinic permissions
-document.addEventListener('change', e => {
-  if (e.target.id === 'peCPre' && e.target.value){ const p = permsFromPreset(e.target.value); document.querySelectorAll('#pEdit [data-cp]').forEach(c => { if (!c.disabled) c.checked = !!p[c.dataset.cp]; }); e.target.value = ''; }
-});
+// People → Add / Edit person → Clinic access: a preset ticks its areas; ticking an area by hand shows which preset (or Custom) it now is
+document.addEventListener('click', e => { const b = e.target.closest('[data-cpre]'); if (!b) return; const f = b.closest('form'), p = permsFromPreset(b.dataset.cpre);
+  f.querySelectorAll('[data-cp]').forEach(c => { if (!c.disabled) c.checked = !!p[c.dataset.cp]; }); cpSync(f); });
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-cp]')) cpSync(e.target.closest('form')); });

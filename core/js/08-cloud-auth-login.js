@@ -189,7 +189,7 @@ function refreshTabs(){
   AGENDA_VIEWS.forEach(v => { const t = document.querySelector(`#tabs [data-view="${v}"]`); if (t) t.hidden = !agenda; });
   $('#homeTab').hidden = !!(oc && oc.support);
   ZL.views().forEach(([, d]) => { const t = $(d.tab); if (t) t.hidden = !(oc && d.on()); });   // the features' tabs
-  $('#orgTab').hidden = !(oc && (oc.support || isAdminRole(role) || role === 'manager'));
+  $('#orgTab').hidden = !(oc && (oc.support || isAdminRole(role) || role === 'manager')) || orgHosted();   // a feature may show it in its own page (Clinic setup)
   $('#orgsTab').hidden = !isSup;
   document.body.classList.toggle('sidenav', sideNavOn());
   $('#tabs').classList.toggle('many', [...document.querySelectorAll('#tabs [data-view]')].filter(b => !b.hidden).length > 6);
@@ -380,7 +380,7 @@ function bindAuthUI(){
   document.addEventListener('click', e => { if (!e.target.closest('#userWrap')) $('#userMenu').hidden = true; });
   $('#signOutBtn').onclick = doSignOut;
   $('#changePwBtn').onclick = () => { $('#userMenu').hidden = true; passwordDialog(false); };
-  $('#reqBell').onclick = () => { document.querySelectorAll('.toast.supreq').forEach(t => t.remove()); orgView.sec = 'support'; setView('org'); };
+  $('#reqBell').onclick = () => { document.querySelectorAll('.toast.supreq').forEach(t => t.remove()); orgOpen('org'); };
   document.addEventListener('click', e => {
     if (e.target.closest('#supExit')) exitSupport();
     const c = e.target.closest('[data-copy]');

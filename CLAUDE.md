@@ -47,7 +47,7 @@ Each feature folder: `feature.json` (name, order, enabled) · `tab.html` · `vie
 | 07-toolbar-navigation | toolbar buttons, keyboard shortcuts (features add `key`), export/import |
 | 08-cloud-auth-login | Firebase start-up (`boot`, `startUser`), `refreshTabs`, `plannerCfg`/`remOn`/`agendaOn`, sync (`pushChanges`), sign-in & passwords, `FEATURES` (Super Admin switches; features add `flags`) |
 | 09-team-tasks | Jira-style assignment: `setAssignee`, shared tasks (`orgs/{id}/tasks`), people directory, avatars, assignee bar, Team dialog, `isMine` |
-| 10-organization | Organization page: People (features add fields via `person`), org chart, Planning Board switches, support access, billing |
+| 10-organization | People (List / Org chart; Add / Edit person pop-up `orgDialog` with a Details section plus one section per feature `person.sec`, e.g. Clinic access, Attendance) and Organization (`orgOrg`: sign-in link, Planning Board switches, who can give tasks, support access, plan & invoices). A feature may show both inside its own page via `orgHost` (the Clinic: first two tabs of Clinic setup; `orgHostHtml(sec)` into an element with class `orgbody`, `orgRefresh()`, `orgOpen(sec)`) |
 | 11-super-admin | Super Admin: onboarding / offboarding organizations, features, plans, support view |
 | 12-home | Home frame: layout, Customize, core widgets (tasks, team, quick actions, notes, Super Admin widgets); features add `home.widgets` |
 | boot.js | starts the app, test hook `window.__zl` (features add via `expose`) |
@@ -75,7 +75,7 @@ Each feature folder: `feature.json` (name, order, enabled) · `tab.html` · `vie
 | 09-accounts-daily-tally | Daily tally |
 | 10-accounts-forms-save | `accSubmit`: saving every Accounts form |
 | 11-reports | Reports (collection, treatments, doctors, outstanding, appointments, new patients) |
-| 12-setup | Clinic setup tabs (`cs`): Clinic details + options + who earns incentives, Doctors (dialog), Treatment pricing, Medicine pricing, Treatment incentives, Import; drafts in `cs.d`, one **Save changes** per tab (`csSave`); `CMODS` / `modOn(k)` clinic options |
+| 12-setup | Clinic setup tabs (`cs`): Organization + People (core's, for the Account Manager), Clinic details + options + Planning Board switches (`csPlanner`, saved as the org's `planner`) + who earns incentives, Doctors (dialog), Treatment pricing, Medicine pricing, Treatment incentives, Import; drafts in `cs.d`, one **Save changes** per tab (`csSave`); `CMODS` / `modOn(k)` clinic options |
 | 13-events | event handlers for all clinic pages, `clGoSec`, drag-to-reschedule, tooth chart, type-to-search, `clinicAccessHtml` |
 | 14-visit-summary-docs | "What happened in this appointment?", patient documents |
 | 15-planning-board-sync | `clinicSync` → Planning Board reminders (Organization reminders board: `OT_LANES` / `otLane` columns by kind), `payReminders`, `otMerge`, `renderOrgRem`, `clOpenLink` |

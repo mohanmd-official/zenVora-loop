@@ -43,3 +43,48 @@
 .peditrow td{background:var(--panel)}
 .legacy{margin-top:6px}
 #pAdd.nologin [data-login],#pEdit label[hidden]{display:none}
+
+/* ---------- People & Organization (minimal): one row per person, pop-up to add / edit ---------- */
+.orgbody .og-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:8px}
+.og-head h3{margin:0;font-size:18px;font-weight:600}.og-head .stat{display:block}.og-head .sp{flex:1}
+.og-head .primary{min-height:44px;border-radius:22px;padding:0 20px}
+.og-seg{display:inline-flex;gap:4px;padding:4px;border-radius:22px;background:var(--panel)}
+.og-seg button{border:0;background:none;border-radius:18px;min-height:36px;padding:0 14px;color:var(--muted);font-size:14px}
+.og-seg button:is([aria-pressed=true],[aria-selected=true]){background:var(--paper);color:var(--accent-ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.og-row{display:grid;grid-template-columns:34px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 56px;gap:14px;align-items:center;min-height:62px;border-top:1px solid var(--line)}
+.og-row .uav{width:34px;height:34px;font-size:14px;background:var(--panel);color:var(--ink)}
+.og-row b{font-weight:500}.og-row .stat{display:block}.og-row .og-you{display:inline}
+.og-st{font-size:14px;white-space:nowrap}
+.og-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--muted);opacity:.6}
+.og-dot.on{background:var(--done);opacity:1}.og-dot.pend{background:var(--prog);opacity:1}
+.og-edit{border:0;background:none;color:var(--accent-ink);font-weight:500;min-height:40px;padding:0 6px;justify-self:end}
+.og-sub{margin:14px 0 4px;font-size:14px;font-weight:600}
+.og-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:62px;padding:6px 0;border-top:1px solid var(--line)}
+.og-line b{font-weight:500}.og-line .stat{display:block;word-break:break-word}
+.og-line.mini{min-height:50px;padding-left:18px}.og-line.mini b{font-size:14px}
+.og-line select{min-width:220px;max-width:100%;height:40px}
+.og-line > input[type=checkbox]{width:22px;height:22px;accent-color:var(--done)}
+.og-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}.og-acts select{min-width:0}
+.og-inv{margin:4px 0 10px}
+.og-chart{padding-top:6px}
+/* the pop-up */
+.og-dlg{width:min(640px,100%);padding:26px;max-height:calc(100vh - 32px)}
+.og-dlg form{display:flex;flex-direction:column;gap:14px}
+.og-dh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}.og-dh h2{margin:0;font-size:20px;font-weight:600;flex:1}
+.og-tabs{display:flex}.og-tabs button{flex:1 1 0}
+.og-sec{display:flex;flex-direction:column;gap:12px}.og-sec[hidden],#pAdd.nologin .og-tabs [data-login]{display:none}
+.og-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.og-dlg label{margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;min-width:0}
+.og-dlg :is(input:not([type=checkbox]),select){height:44px;font-size:15px;min-width:0;width:100%;box-sizing:border-box}
+.og-dlg label.og-sw{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;color:var(--ink);font-size:15px;min-height:48px;cursor:pointer}
+.og-sw b{font-weight:500}.og-sw .stat{display:block;font-size:13px}.og-sw input{flex:none;width:22px;height:22px;accent-color:var(--done)}
+.og-login{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.og-login > span{flex:1;min-width:200px}.og-login .stat{display:block}
+.og-login button{min-height:40px;border-radius:20px}
+.og-dlg .pwgen{display:flex;gap:6px}.og-dlg .pwgen button{flex:none;width:44px;min-height:44px}
+.og-foot{display:flex;align-items:center;gap:8px;padding-top:4px}.og-foot .sp{flex:1}.og-foot button{min-height:44px}
+.og-foot .ghost{border:0;background:none;color:var(--muted)}.og-foot .og-rm{border:0;background:none;color:var(--high);padding:0 4px}
+.og-dlg .auth-err{margin-top:0}
+@media (max-width:760px){
+  .og-row{grid-template-columns:34px minmax(0,1fr) auto auto}.og-row .og-acc{display:none}
+  .og-two{grid-template-columns:1fr}.og-line{grid-template-columns:1fr}.og-line select{min-width:0;width:100%}.og-acts{justify-content:flex-start}
+}

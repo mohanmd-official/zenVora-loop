@@ -29,7 +29,7 @@
     <a data-view="home" href="#/home" id="homeTab" title="Home: your widgets for the day"><svg viewBox="0 0 16 16"><path d="M2 7.5 8 2.5l6 5V14H10v-4H6v4H2z" fill="none" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="lbl">Home</span></a>
     <a data-view="board" href="#/board" title="Planning board: day, week and month (1)"><svg viewBox="0 0 16 16"><rect x="1.5" y="2" width="3.5" height="12" rx="1"/><rect x="6.25" y="2" width="3.5" height="8" rx="1"/><rect x="11" y="2" width="3.5" height="10" rx="1"/></svg><span class="lbl">Planning Board</span></a>
 <!--@build:tabs-->
-    <a data-view="org" href="#/org" id="orgTab" title="Organization: people, org chart, support access, billing" hidden><svg viewBox="0 0 16 16"><circle cx="8" cy="3.6" r="2.1"/><circle cx="3" cy="12.4" r="2.1"/><circle cx="13" cy="12.4" r="2.1"/><path d="M8 5.7v2.6M3 10.3V8.3h10v2" fill="none" stroke-width="1.5"/></svg><span class="lbl">Organization</span></a>
+    <a data-view="org" href="#/org" id="orgTab" title="Organization: people, sign-in link, support access, plan" hidden><svg viewBox="0 0 16 16"><circle cx="8" cy="3.6" r="2.1"/><circle cx="3" cy="12.4" r="2.1"/><circle cx="13" cy="12.4" r="2.1"/><path d="M8 5.7v2.6M3 10.3V8.3h10v2" fill="none" stroke-width="1.5"/></svg><span class="lbl">Organization</span></a>
     <a data-view="orgs" href="#/orgs" id="orgsTab" title="Organizations (Super Admin)" hidden><svg viewBox="0 0 16 16"><rect x="1.5" y="5" width="5.5" height="9.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="13" rx="1"/></svg><span class="lbl">Organizations</span></a>
   </nav>
   <span class="sp"></span>
@@ -142,12 +142,12 @@
 <!-- ORGANIZATION (Account Manager / managers) -->
 <section class="view" id="v-org" hidden>
   <div class="vbar">
-    <div class="seg" id="orgSeg"><button data-s="people">People</button><button data-s="chart">Org chart</button><button data-s="planner">Planning Board</button><button data-s="support">Support access</button><button data-s="billing">Billing</button></div>
+    <div class="seg" id="orgSeg"><button data-s="people">People</button><button data-s="org">Organization</button></div>
     <strong id="orgTitle"></strong>
     <span class="sp"></span>
     <span class="stat" id="orgStat"></span>
   </div>
-  <div class="ins" id="orgBody"></div>
+  <div class="ins orgbody" id="orgBody"></div>
 </section>
 
 <!-- HOME -->

@@ -1,10 +1,12 @@
 /* ---------- Clinic setup: one tab at a time, each with its own Save changes ----------
-   Clinic details (with the clinic options and who earns incentives) · Doctors · Treatment pricing · Medicine pricing ·
+   Organization · People (drawn by core's Organization module, for the Account Manager) · Clinic details (with the clinic
+   options, the Planning Board switches and who earns incentives) · Doctors · Treatment pricing · Medicine pricing ·
    Treatment incentives · Import. Changes in a tab are kept as a draft (cs.d) until Save changes; doctors, new treatments and
    new medicines are added or edited in a small dialog with its own Save. */
-const CS_TABS = [['details', 'Clinic details'], ['doctors', 'Doctors'], ['treatments', 'Treatment pricing'], ['medicines', 'Medicine pricing'], ['incentives', 'Treatment incentives'], ['import', 'Import']];
-const cs = {tab:'details', d:{}, q:'', dlg:null, saved:false, busy:false};
-const csTabs = () => CS_TABS.filter(([k]) => k === 'incentives' ? asOwner() && modOn('assists') : k === 'import' ? isOwner() : true);
+const CS_TABS = [['org', 'Organization'], ['people', 'People'], ['details', 'Clinic details'], ['doctors', 'Doctors'], ['treatments', 'Treatment pricing'], ['medicines', 'Medicine pricing'], ['incentives', 'Treatment incentives'], ['import', 'Import']];
+const cs = {tab:'', d:{}, q:'', dlg:null, saved:false, busy:false};
+const csOrgTab = k => k === 'org' || k === 'people';
+const csTabs = () => CS_TABS.filter(([k]) => csOrgTab(k) ? isOwner() : k === 'incentives' ? asOwner() && modOn('assists') : k === 'import' ? isOwner() : true);
 const csElig = () => { const s = cl.settings || {}; return cs.d.asElig || (Array.isArray(s.asElig) ? s.asElig : (cl.dir || []).map(p => p.uid)); };
 const csDirty = () => Object.keys(cs.d).length > 0;
 const csSub = {details:'Shown on bills, receipts and prescriptions, and the parts of the clinic you use.', doctors:'Each doctor\'s colour shows on the appointment grid.', treatments:'Default price for each treatment. It can still be changed on the bill.',
@@ -14,7 +16,10 @@ const csSearch = () => `<input type="search" class="cs-q" id="csQ" placeholder="
 const csMatch = n => !cs.q || String(n || '').toLowerCase().includes(cs.q.toLowerCase());
 
 function clSetup(){
-  const tabs = csTabs(); if (!tabs.some(t => t[0] === cs.tab)) cs.tab = 'details';
+  const tabs = csTabs(); if (!tabs.some(t => t[0] === cs.tab)) cs.tab = tabs[0][0];
+  const tabBar = `<div class="clhead"><h2>Clinic setup</h2></div>
+    <div class="cs-tabs">${tabs.map(([k, l]) => `<button data-cstab="${k}" aria-pressed="${cs.tab === k}">${l}${k === 'org' && (orgView.reqs || []).some(r => r.status === 'pending') ? ' •' : ''}</button>`).join('')}</div>`;
+  if (csOrgTab(cs.tab)) return `${tabBar}<div class="as-card cs-card orgbody">${orgHostHtml(cs.tab)}</div>`;
   if (isOwner() && !cl.members && !cl.mLoading){ cl.mLoading = true; cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members')).then(qs => { cl.members = docsOf(qs).filter(m => !m.removed && m.active && !noLogin(m)); cl.mLoading = false; if (cl.sec === 'setup') renderClinic(); }).catch(() => { cl.mLoading = false; }); }
   if (asOwner() && modOn('assists')){
     if (!cl.asRates && !cl.asRLoad){ cl.asRLoad = true; cloud.F.getDoc(cDoc('assistPay', 'rates')).then(s => { cl.asRates = (s.exists() && s.data().rates) || {}; cl.asRLoad = false; if (cl.sec === 'setup') renderClinic(); }).catch(() => { cl.asRates = {}; cl.asRLoad = false; }); }
@@ -22,8 +27,7 @@ function clSetup(){
   }
   const w = canW('setup') || (cs.tab === 'incentives' && asOwner()), add = {doctors:'+ Add doctor', treatments:'+ Add treatment', medicines:'+ Add medicine'}[cs.tab];
   const body = ({details:csDetails, doctors:csDoctors, treatments:csTreatments, medicines:csMedicines, incentives:csIncentives, import:dtBox})[cs.tab]();
-  return `<div class="clhead"><h2>Clinic setup</h2></div>
-    <div class="cs-tabs">${tabs.map(([k, l]) => `<button data-cstab="${k}" aria-pressed="${cs.tab === k}">${l}</button>`).join('')}</div>
+  return `${tabBar}
     <div class="as-card cs-card"><div class="as-bar"><div><h3 class="cs-h">${esc((tabs.find(t => t[0] === cs.tab) || [])[1] || '')}</h3><span class="stat">${csSub[cs.tab]}</span></div><span class="sp"></span>
       ${w && add ? `<button data-csadd>${add}</button>` : ''}${w && cs.tab !== 'doctors' && cs.tab !== 'import' ? `<button class="primary${cs.saved && !csDirty() ? ' ok' : ''}" id="csSave"${csDirty() && !cs.busy ? '' : ' disabled'}>${cs.saved && !csDirty() ? 'Saved ✓' : 'Save changes'}</button>` : ''}</div>
       ${body}</div>${cs.dlg ? csDialog() : ''}`;
@@ -39,10 +43,20 @@ function csDetails(){
       <div class="cs-two">${f('open', 'Opens', '09:00', ' type="time"')}${f('close', 'Closes', '21:00', ' type="time"')}</div></div>
     <h4 class="cs-sub">Clinic options</h4>
     ${CMODS.map(([k, t, sub]) => `<label class="cs-row cs-opt"><span><b>${esc(t)}</b><span class="stat">${esc(sub)}</span></span><input type="checkbox" data-csmod="${k}"${mods[k] === false ? '' : ' checked'}${w ? '' : ' disabled'}></label>`).join('')}
+    ${isOwner() ? csPlanner() : ''}
     ${asOwner() && modOn('assists') ? `<h4 class="cs-sub">Who earns incentives <span class="stat">(Patient assists)</span></h4>
       ${cl.dir ? (() => { const D = cl.dir.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))), on = D.filter(p => elig.includes(p.uid)), off = D.filter(p => !elig.includes(p.uid));
         return `<div class="cs-elig">${on.map(p => `<span class="cs-tag">${esc(p.name)}<button type="button" data-csrm="${esc(p.uid)}" aria-label="Remove ${esc(p.name)}">×</button></span>`).join('') || '<span class="stat">Nobody yet.</span>'}</div>
           <input id="csEligQ" class="cs-q" list="csEligL" placeholder="Add a person…" autocomplete="off"><datalist id="csEligL">${off.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`; })() : '<p class="stat">Loading…</p>'}` : ''}`;
+}
+/* Planning Board switches for the whole organization (saved on the org as `planner`, with the other Clinic details) */
+function csPlanner(){
+  const c = Object.assign({}, plannerCfg(), cs.d.planner || {}), off = Object.assign({}, plannerCfg().remOff || {}, (cs.d.planner || {}).remOff || {}), agenda = feat('agenda'), rem = remFeats();
+  const row = (attr, k, t, sub, on, dis, cls) => `<label class="cs-row cs-opt${cls || ''}"><span><b>${esc(t)}</b><span class="stat">${esc(sub)}</span></span><input type="checkbox" ${attr}="${esc(k)}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}></label>`;
+  return `<h4 class="cs-sub">Planning Board</h4>
+    ${row('data-cspl', 'board', 'Planning Board for everyone', agenda ? 'Off: only Account Managers keep it' : 'Not part of your plan', c.board !== false, !agenda)}
+    ${row('data-cspl', 'rem', 'Organization reminders', rem.length ? rem.map(f => f.remHint).join(' · ') + ' on the Planning Board' : 'Shared reminders on the Planning Board', c.rem !== false, !(agenda || rem.length))}
+    ${c.rem !== false ? remKindList().map(([k, t, sub]) => row('data-csplk', k, t, sub, !off[k], false, ' cs-mini')).join('') : ''}`;
 }
 function csDoctors(){
   const w = canW('setup'), L = cl.doctors.slice().sort((a, b) => (a.active === false) - (b.active === false));
@@ -129,7 +143,9 @@ async function csSave(){
       if (d.prefix !== undefined) x.prefix = (String(d.prefix).trim() || 'PT').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (d.mods) x.mods = Object.assign({}, (cl.settings || {}).mods || {}, d.mods);
       if (d.asElig) x.asElig = d.asElig;
-      await F.setDoc(cDoc('clinicMeta', 'settings'), x, {merge:true}); cl.settings = Object.assign({}, cl.settings, x);
+      if (Object.keys(x).length) await F.setDoc(cDoc('clinicMeta', 'settings'), x, {merge:true}); cl.settings = Object.assign({}, cl.settings, x);
+      if (d.planner){ const oc = orgCtx(), cur = plannerCfg(), next = Object.assign({}, cur, d.planner, {remOff:Object.assign({}, cur.remOff || {}, d.planner.remOff || {})});
+        await F.updateDoc(F.doc(fs, 'orgs', oc.orgId), {planner:next}); oc.org.planner = next; setTimeout(render, 0); }
       if (x.mods && cl.acc) cl.acc.key = ''; cl.asKey = '';
     } else if (cs.tab === 'incentives'){
       const rates = Object.assign({}, cl.asRates || {}); Object.keys(d).forEach(k => { rates[k.slice(2)] = Math.max(0, Math.round(+d[k].rate || 0)); });
@@ -157,11 +173,13 @@ $('#clBody').addEventListener('input', e => {
 $('#clBody').addEventListener('change', e => {
   const t = e.target; if (cl.sec !== 'setup') return;
   if (t.dataset.csmod){ cs.d.mods = Object.assign({}, cs.d.mods, {[t.dataset.csmod]:t.checked}); return csMark(); }
+  if (t.dataset.cspl){ cs.d.planner = Object.assign({}, cs.d.planner, {[t.dataset.cspl]:t.checked}); cs.saved = false; if (t.dataset.cspl === 'rem'){ cl.clear = true; return renderClinic(); } return csMark(); }
+  if (t.dataset.csplk){ const p = cs.d.planner || {}; cs.d.planner = Object.assign({}, p, {remOff:Object.assign({}, p.remOff, {[t.dataset.csplk]:!t.checked})}); return csMark(); }
   const r = t.closest('[data-csid]'); if (r && t.tagName === 'SELECT'){ cs.d[r.dataset.csid] = Object.assign({}, cs.d[r.dataset.csid], {[t.dataset.csk]:t.value}); csMark(); }
 });
 $('#clBody').addEventListener('click', async e => {
   if (cl.sec !== 'setup') return; const t = e.target;
-  const tb = t.closest('[data-cstab]'); if (tb){ if (tb.dataset.cstab === cs.tab) return; if (csDirty() && !confirm('Leave without saving your changes?')) return; Object.assign(cs, {tab:tb.dataset.cstab, d:{}, q:'', saved:false, dlg:null}); cl.clear = true; return renderClinic(); }
+  const tb = t.closest('[data-cstab]'); if (tb){ if (tb.dataset.cstab === cs.tab) return; if (csDirty() && !confirm('Leave without saving your changes?')) return; Object.assign(cs, {tab:tb.dataset.cstab, d:{}, q:'', saved:false, dlg:null}); orgView.dlg = null; cl.clear = true; return renderClinic(); }
   if (t.closest('#csSave')) return csSave();
   const rm = t.closest('[data-csrm]'); if (rm){ cs.d.asElig = csElig().filter(x => x !== rm.dataset.csrm); cs.saved = false; return renderClinic(); }
   if (t.closest('[data-csadd]')){ cs.dlg = {doctors:'doc', treatments:'type', medicines:'med'}[cs.tab] + ':'; renderClinic(); const n = $('#csdName'); if (n) n.focus(); return; }

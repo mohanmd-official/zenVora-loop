@@ -397,13 +397,27 @@ $('#clOv').addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clOv').classList.contains('on')){ $('#clOv').classList.remove('on'); cl.book = null; } });
 
-/* Organization → People: clinic access editor (Account Manager) */
+/* People → Add / Edit person → Clinic access (Account Manager): a preset in one tap, then each area as a switch, in groups */
+const CGROUPS = [['Patients & visits', ['patients', 'appointments', 'treatments']], ['Money', ['billing', 'cancelBills', 'accounts', 'petty', 'tally']], ['Reports', ['reports', 'doctorReports']], ['Admin', ['setup', 'assistApprove']]];
+const cpLabel = k => (CPRESETS.find(x => x[0] === k) || [0, ''])[1].replace(' clinic', '');
+function cpNote(adm, on){
+  if (adm) return 'Account Managers have full access to the clinic.';
+  const f = CPRESETS.find(x => x[2].slice().sort().join() === on.slice().sort().join());
+  return `${f ? cpLabel(f[0]) : 'Custom'}: ${on.length ? `${on.length} of ${CPERMS.length} areas` : 'nothing in the clinic'}`;
+}
 function clinicAccessHtml(m){
   if (!feat('clinic')) return '';
-  const perms = m.perms || {};
-  return `<div class="full cperm"><div class="fhead" style="margin:4px 0">Clinic access${isAdminRole(m.role) ? ' <span class="stat">(Account Managers have full access)</span>' : ''}</div>
-    <div class="btnrow"><select id="peCPre"><option value="">Apply a preset…</option>${CPRESETS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
-    <div class="feats" style="margin-top:6px">${CPERMS.map(([k, l, d]) => `<label title="${esc(d)}"><input type="checkbox" data-cp="${k}"${perms[k] ? ' checked' : ''}${isAdminRole(m.role) ? ' disabled' : ''}> ${l}</label>`).join('')}</div></div>`;
+  const perms = m.perms || {}, adm = isAdminRole(m.role), on = CPERMS.filter(([k]) => perms[k]).map(p => p[0]), dis = adm ? ' disabled' : '';
+  const cur = (CPRESETS.find(x => x[2].slice().sort().join() === on.slice().sort().join()) || [''])[0], lab = Object.fromEntries(CPERMS.map(p => [p[0], p]));
+  return `<div class="cp-pre" role="group" aria-label="Presets">${CPRESETS.map(([k]) => `<button type="button" data-cpre="${k}" aria-pressed="${!adm && k === cur}"${dis}>${esc(cpLabel(k))}</button>`).join('')}</div>
+    <div class="cp-note" data-cpnote>${esc(cpNote(adm, on))}</div>
+    <div class="cp-groups">${CGROUPS.map(([g, K]) => `<div><h5>${esc(g)}</h5>${K.filter(k => lab[k]).map(k => `<label class="cp-t" title="${esc(lab[k][2])}"><span>${esc(g === 'Reports' ? lab[k][1].replace(/ reports$/, '') : lab[k][1])}</span><input type="checkbox" id="cp_${k}" data-cp="${k}"${adm || perms[k] ? ' checked' : ''}${dis}></label>`).join('')}</div>`).join('')}</div>`;
+}
+function cpSync(f){
+  if (!f) return; const on = [...f.querySelectorAll('[data-cp]')].filter(c => c.checked).map(c => c.dataset.cp);
+  const cur = (CPRESETS.find(x => x[2].slice().sort().join() === on.slice().sort().join()) || [''])[0];
+  f.querySelectorAll('[data-cpre]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cpre === cur));
+  const n = f.querySelector('[data-cpnote]'); if (n) n.textContent = cpNote(false, on);
 }
 
 

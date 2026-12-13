@@ -222,3 +222,14 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
 .cs-tag{display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:0 4px 0 14px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:500}
 .cs-tag button{width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:inherit;font-size:18px;line-height:1}.cs-tag button:hover{background:color-mix(in srgb,var(--paper) 20%,transparent)}
 .cs-card .cs-q{display:block;width:100%;max-width:320px;box-sizing:border-box;height:44px}
+/* People → Add / Edit person → Clinic access */
+.cp-pre{display:flex;flex-wrap:wrap;gap:8px}
+.cp-pre button{min-height:40px;border-radius:20px;padding:0 16px;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.cp-pre button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.cp-note{font-size:14px;color:var(--muted)}
+.cp-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px}
+.cp-groups h5{margin:10px 0 2px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.og-dlg label.cp-t{flex-direction:row;justify-content:space-between;align-items:center;min-height:40px;color:var(--ink);font-size:15px;cursor:pointer}
+.cp-t input{flex:none;width:20px;height:20px;accent-color:var(--done)}
+.cs-mini{min-height:46px;padding-left:18px}.cs-mini b{font-size:14px}
+@media (max-width:760px){.cp-groups{grid-template-columns:1fr}}
