@@ -5,7 +5,7 @@ const OFFS_PER_MONTH = 4;
    that is loss of pay. Unused allowance (offs worked, e.g. Sundays) is paid as extra days. Overtime is every minute beyond the shift. */
 const SHORT_GRACE_MIN = 15;
 const dfx = x => Math.round((+x || 0) * 100) / 100;                // days, 2 decimals (0.44 day)
-const att = {mode:null, month:todayKey.slice(0, 7), ev:{}, accts:[], detail:null, unsub:null, key:'', tick:null};
+const att = {mode:null, month:todayKey.slice(0, 7), ev:{}, accts:[], detail:null, pop:null, unsub:null, key:'', tick:null};
 const attCfg = a => Object.assign({shiftStart:'09:00', shiftEnd:'18:00', brk:0, salary:0, otMult:1}, (a && a.att) || {});
 const shiftTxt = c => c.brkS && c.brkE ? `${hm12(c.shiftStart)} – ${hm12(c.brkS)}, ${hm12(c.brkE)} – ${hm12(c.shiftEnd)}` : `${hm12(c.shiftStart)} – ${hm12(c.shiftEnd)}`;
 /* work timing fields (People → Add / Edit, Attendance → shift settings): start, end, unpaid break (e.g. 9:30–7:00 with a 60 min lunch) */
@@ -194,36 +194,53 @@ function attTable(S, edit, reg){
   return `<div class="awrap"><table class="atbl"><thead><tr><th>Date</th><th>Status</th><th>First in</th><th>Last out</th><th class="num">Worked</th><th class="num">Overtime / short</th>${edit ? '<th>Entries</th>' : ''}</tr></thead><tbody>${html}</tbody></table></div>`;
 }
 
+/* Team: today's counts in one strip, one line per person (Today · Present · Leave · Hours · Payable); tap a person
+   for the pop-up with the rest of their month (attPop) and Edit times / Shift & salary */
 function attTeam(){
-  if (!att.accts.length) return att.key ? '<div class="empty">No people yet. The Account Manager adds them in Organization → People, then they can check in here.</div>' : '<div class="empty">Loading team…</div>';
+  if (!att.accts.length) return att.key ? '<div class="empty">No people yet. The Account Manager adds them in People, then they can check in here.</div>' : '<div class="empty">Loading team…</div>';
   const cur = att.month === todayKey.slice(0, 7), pay = payOn();
   let inNow = 0, outNow = 0, notIn = 0, totPay = 0;
   const rows = att.accts.map(a => {
     const S = attSummary(att.ev[a.uid] || [], att.month, a), t = S.rows.find(r => r.k === todayKey);
-    let today = '—';
+    let today = ['—', ''];
     if (cur && t){
-      if (t.st === 'in'){ inNow++; today = `<span class="astat in">In since ${esc(timeOnly(t.ss.find(s => !s.out).in))}</span>`; }
-      else if (t.st === 'present'){ outNow++; today = `<span class="astat out">Out · ${hm(t.worked)}</span>`; }
-      else if (t.st === 'notyet'){ notIn++; today = '<span class="astat notyet">Not in yet</span>'; }
+      if (t.st === 'in'){ inNow++; today = ['In since ' + timeOnly(t.ss.find(s => !s.out).in), 'in']; }
+      else if (t.st === 'present'){ outNow++; today = ['Out · ' + hm(t.worked), 'out']; }
+      else if (t.st === 'notyet'){ notIn++; today = ['Not in yet', 'notyet']; }
+      else if (t.st === 'leave'){ today = ['On leave', 'out']; }
     }
-    if (!a.active) today = '<span class="astat out">Disabled</span>';
+    if (!a.active) today = ['Disabled', 'out'];
     totPay += S.pay;
-    return `<tr class="clk" data-staff="${esc(a.uid)}">
-      <td><b>${esc(fullName(a))}</b>${a.role !== 'employee' && ROLE_LABEL[a.role] ? `<em class="rtag">${ROLE_LABEL[a.role]}</em>` : ''}<div class="stat">${esc(titleOf(a) ? titleOf(a) + ' · ' : '')}${esc(shiftTxt(attCfg(a)))}</div></td>
-      <td>${today}</td><td class="num">${S.P}</td><td class="num">${dfx(S.used)}/${OFFS_PER_MONTH}</td>
-      <td class="num ${S.lop ? 'neg' : ''}">${S.lop ? dfx(S.lop) : '—'}</td><td class="num">${hm(S.H)}${S.SH ? `<div class="neg" style="font-size:11.5px">−${hm(S.SH)} short</div>` : ''}</td>
-      <td class="num ${S.OT ? 'ot' : ''}">${S.OT ? hm(S.OT) : '—'}</td><td class="num ${S.otDays ? 'ot' : ''}">${S.otDays ? dfx(S.otDays) : '—'}</td><td class="num">${S.sun || '—'}</td>
-      ${pay ? `<td class="num">${+S.c.salary ? inr(S.c.salary) : '<span class="stat">not set</span>'}</td><td class="num">${S.extra ? '+ ' + inr(S.extra) : '—'}</td>${feat('clinic') ? `<td class="num">${S.inc ? '+ ' + inr(S.inc) : '—'}</td>` : ''}<td class="num"><b>${inr(S.pay)}</b></td>` : ''}
-      ${attRO() ? '' : `<td><button type="button" class="edbtn" data-staffed="${esc(a.uid)}" title="Mark or fix check-in / check-out times for any day of this month">✎ Edit times</button></td>`}</tr>`;
+    return `<button type="button" class="at-row${pay ? '' : ' nopay'}" data-atpop="${esc(a.uid)}">
+      <span class="uav">${initial(fullName(a))}</span>
+      <span class="at-n"><b>${esc(fullName(a))}</b><span class="stat">${esc([titleOf(a), shiftTxt(attCfg(a))].filter(Boolean).join(' · '))}</span></span>
+      <span class="at-t"><i class="at-dot ${today[1]}"></i>${esc(today[0])}</span>
+      <span class="num at-w">${S.P}</span><span class="num at-w">${dfx(S.used)}</span>
+      <span class="num at-w">${hm(S.H)}${S.SH ? `<span class="neg">−${hm(S.SH)}</span>` : S.OT ? `<span class="ot">+${hm(S.OT)}</span>` : ''}</span>
+      ${pay ? `<b class="num">${inr(S.pay)}</b>` : ''}<span class="at-go" aria-hidden="true">›</span></button>`;
   }).join('');
-  return `${cur ? `<div class="kpis">
-      <div class="kpi"><div class="kl"><i class="dot s-done"></i>Checked in now</div><div class="kv">${inNow}</div><div class="ks">at the clinic</div></div>
-      <div class="kpi"><div class="kl"><i class="dot s-off"></i>Checked out</div><div class="kv">${outNow}</div><div class="ks">done for now</div></div>
-      <div class="kpi"><div class="kl"><i class="dot s-prog"></i>Not in yet</div><div class="kv">${notIn}</div><div class="ks">today</div></div>
-      ${pay ? `<div class="kpi"><div class="kl">Team payable</div><div class="kv">${inr(totPay)}</div><div class="ks">${cur ? 'so far this month' : 'this month'}</div></div>` : ''}</div>` : ''}
-    <div class="stat">Click a person to see their daily and weekly hours${attRO() ? '' : pay ? ', fix entries, or set their shift and salary' : ', fix entries, or set their shift'}.</div>
-    <div class="awrap"><table class="atbl"><thead><tr><th>Staff</th><th>Today</th><th class="num">Present</th><th class="num">Leave</th><th class="num">Deducted</th><th class="num">Hours</th><th class="num">OT hours</th><th class="num">OT days</th><th class="num">Sundays</th>${pay ? `<th class="num">Salary</th><th class="num">Extra hrs / days</th>${feat('clinic') ? '<th class="num">Incentive</th>' : ''}<th class="num">Payable</th>` : ''}${attRO() ? '' : '<th></th>'}</tr></thead>
-    <tbody>${rows}${pay ? `<tr class="tot"><td colspan="${feat('clinic') ? 12 : 11}">Total payable</td><td class="num">${inr(totPay)}</td>${attRO() ? '' : '<td></td>'}</tr>` : ''}</tbody></table></div>`;
+  return `${cur || pay ? `<div class="at-strip">${cur ? `<span class="stat">Today</span>
+      <span class="at-k"><i class="at-dot in"></i><b>${inNow}</b> checked in</span><span class="at-k"><i class="at-dot out"></i><b>${outNow}</b> checked out</span><span class="at-k"><i class="at-dot notyet"></i><b>${notIn}</b> not in yet</span>` : ''}
+      <span class="sp"></span>${pay ? `<span class="at-pay"><span class="stat">Team payable ${cur ? 'so far' : 'this month'}</span><b>${inr(totPay)}</b></span>` : ''}</div>` : ''}
+    <div class="at-card"><div class="at-row at-hd${pay ? '' : ' nopay'}"><span></span><span>Staff</span><span>Today</span><span class="num at-w">Present</span><span class="num at-w">Leave</span><span class="num at-w">Hours</span>${pay ? '<span class="num">Payable</span>' : ''}<span></span></div>${rows}</div>
+    <p class="stat">Tap a person for their days, hours${pay ? ' and pay' : ''}${attRO() ? '' : ', or to fix their times'}.</p>
+    ${att.pop ? attPop() : ''}`;
+}
+/* the pop-up for one person: the month in a few lines */
+function attPop(){
+  const a = att.accts.find(x => x.uid === att.pop); if (!a){ att.pop = null; return ''; }
+  const S = attSummary(att.ev[a.uid] || [], att.month, a), pay = payOn(), ro = attRO(), feats = feat('clinic');
+  const big = (l, v) => `<div class="at-big"><span class="stat">${l}</span><b>${v}</b></div>`;
+  const ln = (l, v, cls) => `<div class="at-ln"><span class="stat">${l}</span><span class="${v === '—' ? '' : cls || ''}">${v}</span></div>`;
+  return `<div class="ov on at-ov" data-atclose><div class="modal at-dlg" role="dialog" aria-label="${esc(fullName(a))}">
+    <div><h2>${esc(fullName(a))}</h2><span class="stat">${esc([titleOf(a), parseDay(att.month + '-01').toLocaleDateString([], {month:'long', year:'numeric'})].filter(Boolean).join(' · '))}</span></div>
+    <div class="at-bigs">${big('Present', plural(S.P, 'day'))}${big('Hours', hm(S.H))}${big('Leave', `${dfx(S.used)} of ${OFFS_PER_MONTH}`)}</div>
+    <div>${ln('Short of shift hours', S.SH ? '−' + hm(S.SH) : '—', 'neg')}${ln('OT hours', S.OT ? hm(S.OT) : '—', 'ot')}${ln('Days deducted', S.lop ? dfx(S.lop) : '—', 'neg')}${ln('OT days (unused leave)', S.otDays ? dfx(S.otDays) : '—', 'ot')}${ln('Sundays worked', S.sun || '—')}
+      ${pay ? `${ln('Monthly salary', +S.c.salary ? inr(S.c.salary) : 'not set')}${ln('Extra hours / days', S.extra ? '+ ' + inr(S.extra) : '—', 'ot')}${feats ? ln('Patient assist incentive', S.inc ? '+ ' + inr(S.inc) : '—', 'ot') : ''}
+      <div class="at-ln at-tot"><b>${S.done ? 'Payable' : 'Payable so far'}</b><b>${inr(S.pay)}</b></div>` : ''}</div>
+    <div class="at-foot">${ro ? `<button type="button" data-staff="${esc(a.uid)}">Days &amp; hours</button>` : `<button type="button" data-staffed="${esc(a.uid)}">Edit times</button><button type="button" data-staff="${esc(a.uid)}">Shift${pay ? ' &amp; salary' : ''}</button>`}
+      <span class="sp"></span><button type="button" class="primary" data-atclose>Done</button></div>
+  </div></div>`;
 }
 
 function attDetail(){
@@ -321,7 +338,8 @@ function attStepMonth(n){ const d = parseDay(att.month + '-01'); d.setMonth(d.ge
 $('#attPrev').onclick = () => attStepMonth(-1);
 $('#attNext').onclick = () => attStepMonth(1);
 $('#attNow').onclick = () => { att.month = todayKey.slice(0, 7); renderAttendance(); };
-$('#attMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ att.mode = b.dataset.m; att.detail = null; renderAttendance(); } });
+$('#attMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ att.mode = b.dataset.m; att.detail = null; att.pop = null; renderAttendance(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && att.pop && document.querySelector('.at-ov')){ att.pop = null; renderAttendance(); } });
 $('#attExport').onclick = attCsv;
 $('#attBody').addEventListener('input', e => { const r = e.target.closest('[data-ed]'); if (r && e.target.matches('[data-ein],[data-eout]')) edDirty(r); });
 $('#attBody').addEventListener('click', async e => {
@@ -343,6 +361,9 @@ $('#attBody').addEventListener('click', async e => {
     catch(err){ info('Could not delete: ' + (err.code || err.message)); }
     return;
   }
+  const ap = e.target.closest('[data-atpop]'); if (ap){ att.pop = ap.dataset.atpop; return renderAttendance(); }
+  const ac = e.target.closest('[data-atclose]'); if (ac && (e.target === ac || ac.tagName === 'BUTTON')){ att.pop = null; return renderAttendance(); }
+  if (e.target.closest('[data-staffed],[data-staff]')) att.pop = null;
   const sed = e.target.closest('[data-staffed]');
   if (sed){ att.detail = sed.dataset.staffed; renderAttendance(); setTimeout(() => { const b = $('#attEditor'); if (b) b.scrollIntoView({behavior:'smooth', block:'start'}); }, 60); return; }
   const row = e.target.closest('[data-staff]');

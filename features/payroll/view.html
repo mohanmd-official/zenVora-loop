@@ -1,11 +1,10 @@
 <!-- ATTENDANCE -->
 <section class="view" id="v-attendance" hidden>
+  <div class="athead"><h1>Attendance</h1><span class="sp"></span><button id="attExport" hidden title="Download this month for payroll">Export CSV</button></div>
   <div class="vbar" id="attBar">
-    <div class="seg" id="attMode" hidden><button data-m="team">Team</button><button data-m="me">Attendance summary</button><button data-m="appr">Approvals</button></div>
-    <div class="daynav"><button id="attPrev" title="Previous month">‹</button><button id="attNow">This month</button><button id="attNext" title="Next month">›</button></div>
-    <strong id="attTitle"></strong>
+    <div class="daynav"><button id="attPrev" title="Previous month" aria-label="Previous month">‹</button><strong id="attTitle"></strong><button id="attNext" title="Next month" aria-label="Next month">›</button><button id="attNow">This month</button></div>
     <span class="sp"></span>
-    <button id="attExport" hidden title="Download this month for payroll">⬇ Export CSV</button>
+    <div class="seg" id="attMode" hidden><button data-m="team">Team</button><button data-m="me">Attendance summary</button><button data-m="appr">Approvals</button></div>
   </div>
   <div class="ins" id="attBody"></div>
 </section>
