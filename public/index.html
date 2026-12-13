@@ -6708,7 +6708,7 @@ function csPlanner(){
     ${c.rem !== false ? remKindList().map(([k, t, sub]) => row('data-csplk', k, t, sub, !off[k], false, ' cs-mini')).join('') : ''}`;
 }
 function csDoctors(){
-  const w = canW('setup'), L = cl.doctors.slice().sort((a, b) => (a.active === false) - (b.active === false));
+  const w = canW('setup'), L = cl.doctors.slice().sort((a, b) => (a.active === false) - (b.active === false) || (b.type === 'chief') - (a.type === 'chief'));   // chief doctor first, inactive last
   return `<div class="cs-list">${L.map(d => { const m = (cl.members || []).find(x => x.id === d.memberUid);
     return `<div class="cs-row cs-doc${d.active === false ? ' off' : ''}"><i style="background:${esc(docColor(d.id))}"></i><b>${esc(d.name)}</b><span class="stat">${esc([DTYPE[d.type || 'primary'], d.specialty, d.phone].filter(Boolean).join(' · '))}</span>
       <span class="stat">${m ? 'Login: ' + esc(fullName(m)) : d.active === false ? 'Inactive' : ''}</span>${w ? `<button class="linkb" data-csedit="doc:${esc(d.id)}">Edit</button>` : '<span></span>'}</div>`; }).join('') || '<p class="stat">No doctors yet.</p>'}</div>`;
