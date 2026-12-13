@@ -69,6 +69,9 @@
 .pbr.hi .pbck{border-color:var(--high)}
 .pbr.done b{text-decoration:line-through;color:var(--muted)}
 .pbra{display:flex;gap:4px}.pbra .ghost{border:0;background:none;color:var(--accent-ink);font-weight:500;min-height:36px;padding:0 6px}
+.pbkinds .wchip.zero:not(.on){color:var(--muted)}
+.pbshow{display:flex;align-items:center;gap:10px}.pbshow .og-seg{padding:3px}.pbshow .og-seg button{min-height:32px;font-size:13px}
+.pbnone{margin:0;min-height:56px;display:flex;align-items:center;border-top:1px solid var(--line)}
 .pbclosed{align-self:flex-start;border:0;background:none;color:var(--muted);font-size:13px;padding:0}
 @media (max-width:760px){
   .pbhead{padding:14px 14px 2px}.pbhead h1{font-size:20px}
