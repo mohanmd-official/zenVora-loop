@@ -218,3 +218,6 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
 .cs-sheet{margin-bottom:14px}.cs-sheeth{display:flex;align-items:center;gap:10px;padding:8px 0}.cs-sheeth .sp{flex:1}.cs-map{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}.cs-map select{min-width:0}
 .cs-sum{margin-bottom:10px}.as-dlg .full{grid-column:1 / -1}.as-dlg .err{color:var(--high);font-size:13.5px}.as-dlg .err:empty{display:none}.as-dlg .sp{flex:1}.as-dlg .cs-hide{color:var(--high)}.as-dlg input[type=color]{padding:4px;height:46px}
 @media (max-width:760px){.cs-grid{grid-template-columns:1fr}.cs-doc{grid-template-columns:16px minmax(0,1fr) 56px}.cs-doc > .stat{grid-column:2}.cs-pr{grid-template-columns:minmax(0,1fr) 96px 52px}.cs-pr select{grid-column:1 / -1;grid-row:2}}
+.cs-elig{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.cs-tag{display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:0 4px 0 14px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:500}
+.cs-tag button{width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:inherit;font-size:18px;line-height:1}.cs-tag button:hover{background:color-mix(in srgb,var(--paper) 20%,transparent)}

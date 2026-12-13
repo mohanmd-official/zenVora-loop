@@ -930,6 +930,9 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
 .cs-sheet{margin-bottom:14px}.cs-sheeth{display:flex;align-items:center;gap:10px;padding:8px 0}.cs-sheeth .sp{flex:1}.cs-map{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}.cs-map select{min-width:0}
 .cs-sum{margin-bottom:10px}.as-dlg .full{grid-column:1 / -1}.as-dlg .err{color:var(--high);font-size:13.5px}.as-dlg .err:empty{display:none}.as-dlg .sp{flex:1}.as-dlg .cs-hide{color:var(--high)}.as-dlg input[type=color]{padding:4px;height:46px}
 @media (max-width:760px){.cs-grid{grid-template-columns:1fr}.cs-doc{grid-template-columns:16px minmax(0,1fr) 56px}.cs-doc > .stat{grid-column:2}.cs-pr{grid-template-columns:minmax(0,1fr) 96px 52px}.cs-pr select{grid-column:1 / -1;grid-row:2}}
+.cs-elig{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.cs-tag{display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:0 4px 0 14px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:500}
+.cs-tag button{width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:inherit;font-size:18px;line-height:1}.cs-tag button:hover{background:color-mix(in srgb,var(--paper) 20%,transparent)}
 /* Petty cash: the purse, its notes, the entries, and the form */
 .pt-card{background:var(--paper);border-radius:24px;padding:24px 28px;box-shadow:var(--shadow);margin:0 0 16px}
 .pt-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}.pt-balr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.pt-bal{font-size:38px;font-weight:600;line-height:1.2}
@@ -6551,6 +6554,7 @@ function clReportHtml(){
 const CS_TABS = [['details', 'Clinic details'], ['doctors', 'Doctors'], ['treatments', 'Treatment pricing'], ['medicines', 'Medicine pricing'], ['incentives', 'Treatment incentives'], ['import', 'Import']];
 const cs = {tab:'details', d:{}, q:'', dlg:null, saved:false, busy:false};
 const csTabs = () => CS_TABS.filter(([k]) => k === 'incentives' ? asOwner() && modOn('assists') : k === 'import' ? isOwner() : true);
+const csElig = () => { const s = cl.settings || {}; return cs.d.asElig || (Array.isArray(s.asElig) ? s.asElig : (cl.dir || []).map(p => p.uid)); };
 const csDirty = () => Object.keys(cs.d).length > 0;
 const csSub = {details:'Shown on bills, receipts and prescriptions, and the parts of the clinic you use.', doctors:'Each doctor\'s colour shows on the appointment grid.', treatments:'Default price for each treatment. It can still be changed on the bill.',
   medicines:'Price per tablet, capsule or bottle.', incentives:'₹ per tooth an assistant earns for each approved assist on that treatment.', import:'Bring patients, appointments, treatments and payments from Dentee or any other dental software.'};
@@ -6585,7 +6589,9 @@ function csDetails(){
     <h4 class="cs-sub">Clinic options</h4>
     ${CMODS.map(([k, t, sub]) => `<label class="cs-row cs-opt"><span><b>${esc(t)}</b><span class="stat">${esc(sub)}</span></span><input type="checkbox" data-csmod="${k}"${mods[k] === false ? '' : ' checked'}${w ? '' : ' disabled'}></label>`).join('')}
     ${asOwner() && modOn('assists') ? `<h4 class="cs-sub">Who earns incentives <span class="stat">(Patient assists)</span></h4>
-      ${cl.dir ? `<div class="cs-chips">${cl.dir.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(p => `<button data-cselig="${esc(p.uid)}" aria-pressed="${elig.includes(p.uid)}">${esc(p.name)}</button>`).join('')}</div>` : '<p class="stat">Loading…</p>'}` : ''}`;
+      ${cl.dir ? (() => { const D = cl.dir.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))), on = D.filter(p => elig.includes(p.uid)), off = D.filter(p => !elig.includes(p.uid));
+        return `<div class="cs-elig">${on.map(p => `<span class="cs-tag">${esc(p.name)}<button type="button" data-csrm="${esc(p.uid)}" aria-label="Remove ${esc(p.name)}">×</button></span>`).join('') || '<span class="stat">Nobody yet.</span>'}</div>
+          <input id="csEligQ" class="cs-q" list="csEligL" placeholder="Search a name to add" autocomplete="off"><datalist id="csEligL">${off.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`; })() : '<p class="stat">Loading…</p>'}` : ''}`;
 }
 function csDoctors(){
   const w = canW('setup'), L = cl.doctors.slice().sort((a, b) => (a.active === false) - (b.active === false));
@@ -6692,6 +6698,8 @@ $('#clBody').addEventListener('input', e => {
   const t = e.target; if (cl.sec !== 'setup') return;
   if (t.id === 'csQ'){ cs.q = t.value; const p = t.selectionStart; cl.clear = true; t.blur(); renderClinic(); const q = $('#csQ'); if (q){ q.focus(); q.setSelectionRange(p, p); } return; }
   if (t.dataset.csf){ cs.d[t.dataset.csf] = t.value; return csMark(); }
+  if (t.id === 'csEligQ'){ const p = (cl.dir || []).find(x => String(x.name).toLowerCase() === t.value.trim().toLowerCase()); if (!p) return;
+    const cur = csElig(); if (!cur.includes(p.uid)) cs.d.asElig = cur.concat(p.uid); t.value = ''; t.blur(); cs.saved = false; renderClinic(); const q = $('#csEligQ'); if (q) q.focus(); return; }
   const r = t.closest('[data-csid]'); if (r && t.dataset.csk){ const k = r.dataset.csid, v = t.dataset.csk === 'cost' || t.dataset.csk === 'rate' ? t.value.replace(/\D/g, '') : t.value;
     if (t.dataset.csk === 'cost' || t.dataset.csk === 'rate') t.value = v; cs.d[k] = Object.assign({}, cs.d[k], {[t.dataset.csk]:v}); csMark(); }
 });
@@ -6704,8 +6712,7 @@ $('#clBody').addEventListener('click', async e => {
   if (cl.sec !== 'setup') return; const t = e.target;
   const tb = t.closest('[data-cstab]'); if (tb){ if (tb.dataset.cstab === cs.tab) return; if (csDirty() && !confirm('Leave without saving your changes?')) return; Object.assign(cs, {tab:tb.dataset.cstab, d:{}, q:'', saved:false, dlg:null}); cl.clear = true; return renderClinic(); }
   if (t.closest('#csSave')) return csSave();
-  const el = t.closest('[data-cselig]'); if (el){ const s = cl.settings || {}, cur = cs.d.asElig || (Array.isArray(s.asElig) ? s.asElig : (cl.dir || []).map(p => p.uid)), u = el.dataset.cselig;
-    cs.d.asElig = cur.includes(u) ? cur.filter(x => x !== u) : cur.concat(u); el.setAttribute('aria-pressed', cs.d.asElig.includes(u)); return csMark(); }
+  const rm = t.closest('[data-csrm]'); if (rm){ cs.d.asElig = csElig().filter(x => x !== rm.dataset.csrm); cs.saved = false; return renderClinic(); }
   if (t.closest('[data-csadd]')){ cs.dlg = {doctors:'doc', treatments:'type', medicines:'med'}[cs.tab] + ':'; renderClinic(); const n = $('#csdName'); if (n) n.focus(); return; }
   const ed = t.closest('[data-csedit]'); if (ed){ cs.dlg = ed.dataset.csedit; return renderClinic(); }
   const cx = t.closest('[data-csclose]'); if (cx){ if (cx.classList.contains('as-ov') && t !== cx) return; cs.dlg = null; return renderClinic(); }

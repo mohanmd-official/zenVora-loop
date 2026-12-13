@@ -5,6 +5,7 @@
 const CS_TABS = [['details', 'Clinic details'], ['doctors', 'Doctors'], ['treatments', 'Treatment pricing'], ['medicines', 'Medicine pricing'], ['incentives', 'Treatment incentives'], ['import', 'Import']];
 const cs = {tab:'details', d:{}, q:'', dlg:null, saved:false, busy:false};
 const csTabs = () => CS_TABS.filter(([k]) => k === 'incentives' ? asOwner() && modOn('assists') : k === 'import' ? isOwner() : true);
+const csElig = () => { const s = cl.settings || {}; return cs.d.asElig || (Array.isArray(s.asElig) ? s.asElig : (cl.dir || []).map(p => p.uid)); };
 const csDirty = () => Object.keys(cs.d).length > 0;
 const csSub = {details:'Shown on bills, receipts and prescriptions, and the parts of the clinic you use.', doctors:'Each doctor\'s colour shows on the appointment grid.', treatments:'Default price for each treatment. It can still be changed on the bill.',
   medicines:'Price per tablet, capsule or bottle.', incentives:'₹ per tooth an assistant earns for each approved assist on that treatment.', import:'Bring patients, appointments, treatments and payments from Dentee or any other dental software.'};
@@ -39,7 +40,9 @@ function csDetails(){
     <h4 class="cs-sub">Clinic options</h4>
     ${CMODS.map(([k, t, sub]) => `<label class="cs-row cs-opt"><span><b>${esc(t)}</b><span class="stat">${esc(sub)}</span></span><input type="checkbox" data-csmod="${k}"${mods[k] === false ? '' : ' checked'}${w ? '' : ' disabled'}></label>`).join('')}
     ${asOwner() && modOn('assists') ? `<h4 class="cs-sub">Who earns incentives <span class="stat">(Patient assists)</span></h4>
-      ${cl.dir ? `<div class="cs-chips">${cl.dir.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(p => `<button data-cselig="${esc(p.uid)}" aria-pressed="${elig.includes(p.uid)}">${esc(p.name)}</button>`).join('')}</div>` : '<p class="stat">Loading…</p>'}` : ''}`;
+      ${cl.dir ? (() => { const D = cl.dir.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))), on = D.filter(p => elig.includes(p.uid)), off = D.filter(p => !elig.includes(p.uid));
+        return `<div class="cs-elig">${on.map(p => `<span class="cs-tag">${esc(p.name)}<button type="button" data-csrm="${esc(p.uid)}" aria-label="Remove ${esc(p.name)}">×</button></span>`).join('') || '<span class="stat">Nobody yet.</span>'}</div>
+          <input id="csEligQ" class="cs-q" list="csEligL" placeholder="Search a name to add" autocomplete="off"><datalist id="csEligL">${off.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`; })() : '<p class="stat">Loading…</p>'}` : ''}`;
 }
 function csDoctors(){
   const w = canW('setup'), L = cl.doctors.slice().sort((a, b) => (a.active === false) - (b.active === false));
@@ -146,6 +149,8 @@ $('#clBody').addEventListener('input', e => {
   const t = e.target; if (cl.sec !== 'setup') return;
   if (t.id === 'csQ'){ cs.q = t.value; const p = t.selectionStart; cl.clear = true; t.blur(); renderClinic(); const q = $('#csQ'); if (q){ q.focus(); q.setSelectionRange(p, p); } return; }
   if (t.dataset.csf){ cs.d[t.dataset.csf] = t.value; return csMark(); }
+  if (t.id === 'csEligQ'){ const p = (cl.dir || []).find(x => String(x.name).toLowerCase() === t.value.trim().toLowerCase()); if (!p) return;
+    const cur = csElig(); if (!cur.includes(p.uid)) cs.d.asElig = cur.concat(p.uid); t.value = ''; t.blur(); cs.saved = false; renderClinic(); const q = $('#csEligQ'); if (q) q.focus(); return; }
   const r = t.closest('[data-csid]'); if (r && t.dataset.csk){ const k = r.dataset.csid, v = t.dataset.csk === 'cost' || t.dataset.csk === 'rate' ? t.value.replace(/\D/g, '') : t.value;
     if (t.dataset.csk === 'cost' || t.dataset.csk === 'rate') t.value = v; cs.d[k] = Object.assign({}, cs.d[k], {[t.dataset.csk]:v}); csMark(); }
 });
@@ -158,8 +163,7 @@ $('#clBody').addEventListener('click', async e => {
   if (cl.sec !== 'setup') return; const t = e.target;
   const tb = t.closest('[data-cstab]'); if (tb){ if (tb.dataset.cstab === cs.tab) return; if (csDirty() && !confirm('Leave without saving your changes?')) return; Object.assign(cs, {tab:tb.dataset.cstab, d:{}, q:'', saved:false, dlg:null}); cl.clear = true; return renderClinic(); }
   if (t.closest('#csSave')) return csSave();
-  const el = t.closest('[data-cselig]'); if (el){ const s = cl.settings || {}, cur = cs.d.asElig || (Array.isArray(s.asElig) ? s.asElig : (cl.dir || []).map(p => p.uid)), u = el.dataset.cselig;
-    cs.d.asElig = cur.includes(u) ? cur.filter(x => x !== u) : cur.concat(u); el.setAttribute('aria-pressed', cs.d.asElig.includes(u)); return csMark(); }
+  const rm = t.closest('[data-csrm]'); if (rm){ cs.d.asElig = csElig().filter(x => x !== rm.dataset.csrm); cs.saved = false; return renderClinic(); }
   if (t.closest('[data-csadd]')){ cs.dlg = {doctors:'doc', treatments:'type', medicines:'med'}[cs.tab] + ':'; renderClinic(); const n = $('#csdName'); if (n) n.focus(); return; }
   const ed = t.closest('[data-csedit]'); if (ed){ cs.dlg = ed.dataset.csedit; return renderClinic(); }
   const cx = t.closest('[data-csclose]'); if (cx){ if (cx.classList.contains('as-ov') && t !== cx) return; cs.dlg = null; return renderClinic(); }
