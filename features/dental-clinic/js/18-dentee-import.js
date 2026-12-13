@@ -1,7 +1,8 @@
 /* ---------- Import from Dentee (Account Manager): patients, appointments, treatments, medicines, payments, doctors, price lists ----------
    Read in the browser from Dentee's Excel export and written with the Account Manager's own sign-in, so the security rules apply.
    Every record gets a fixed id ("dt-…"), so running the import again updates instead of duplicating. */
-const DT = {file:null, plan:null, busy:false, done:null, cut:true};
+const DT = {file:null, plan:null, busy:false, done:null, cut:true, src:'dentee', dmy:true};
+const dtWho = () => DT.src === 'other' ? 'Data import' : 'Dentee import';
 const dtNorm = s => String(s || '').toLowerCase().replace(/\bdr\b\.?/g, '').replace(/[^a-z]/g, '');
 const dtSlug = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'x';
 const dtNum = v => { const n = parseFloat(String(v ?? '').replace(/[^\d.-]/g, '')); return isFinite(n) ? n : 0; };
@@ -11,7 +12,7 @@ function dtDate(s, utc){
   const m = String(s || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?)?/i); if (!m) return null;
   let h = +(m[4] || 0); if (m[7]){ const pm = /p/i.test(m[7]); if (h === 12) h = pm ? 12 : 0; else if (pm) h += 12; }
   const mi = +(m[5] || 0), se = +(m[6] || 0);
-  if (utc && (h || mi || se)) return new Date(Date.UTC(+m[3], +m[1] - 1, +m[2], h, mi, se));
+  if (utc && DT.src !== 'other' && (h || mi || se)) return new Date(Date.UTC(+m[3], +m[1] - 1, +m[2], h, mi, se));
   return new Date(+m[3], +m[1] - 1, +m[2], h, mi, se);
 }
 const DT_MED = /\bmg\b|\d\s*mg|syrup|syr\.|mouth ?wash|tooth ?paste|tooth ?brush|\bgel\b|tablet|\btab\.|\bcap\.|\bwax\b|astringent|^pan\.|zerodol|ketorol|flagyl|augmentin|chymerol|enafix|novamox|ibugesic|^medicine$/i;
@@ -71,7 +72,7 @@ async function dtPlan(S){
       phone:ph, phone2:String(r.PhoneNumber || '').replace(/\D/g, '') !== ph ? String(r.PhoneNumber || '').replace(/\D/g, '') : '', email:String(r.EmailAddress1 || '').trim().toLowerCase(),
       address:[r.AddressLine1, r.AddressLine2, r.Street, r.Area].map(x => String(x || '').trim()).filter(Boolean).join(', '), city:String(r.City || '').trim(), pincode:String(r.ZipCode || '').trim(),
       occupation:String(r.Occupation || '').trim(), allergies:String(r.MedicalAlerts || '').trim(), notes:String(r.PatientNotes || '').trim(), primaryDoctorId:docOf(r.DrIncharge), referredBy:'',
-      code, createdAt:reg.getTime(), createdDay:dayKey(reg), updatedAt:reg.getTime(), createdBy:'Dentee import', imported:true, denteeCode:code0};
+      code, createdAt:reg.getTime(), createdDay:dayKey(reg), updatedAt:reg.getTime(), createdBy:dtWho(), imported:true, denteeCode:code0};
     if (!d.dob && dtNum(r.Age)){ d.ageYears = dtNum(r.Age); d.ageAt = Date.now(); }
     d.keys = searchKeys(d);
     const id = ex ? ex.id : 'dt-' + dtSlug(code);
@@ -91,10 +92,10 @@ async function dtPlan(S){
     const day = dayKey(s), past = s.getTime() < Date.now(), st0 = String(r.Status || '').toLowerCase();
     if (past ? !keep(day) : ownFuture.has(P.id + '|' + day)){ skipped++; return; }     // upcoming visits are kept unless already booked in Zenvora
     const status = st0 === 'cancelled' ? 'cancelled' : st0 === 'rescheduled' ? 'cancelled' : !past ? 'scheduled' : act.has(P.id + '|' + day) ? 'completed' : 'missed';
-    const reason = [st0 === 'rescheduled' ? 'Rescheduled in Dentee' : '', String(r.Comments || '').trim()].filter(Boolean).join(' · ');
+    const reason = [st0 === 'rescheduled' ? 'Rescheduled' : '', String(r.Comments || '').trim()].filter(Boolean).join(' · ');
     const keepA = progressed['dt-a-' + (i + 1)];
     if (keepA){ appts.push({id:keepA.id, d:Object.assign({}, keepA, {date:day, time:pad2(s.getHours()) + ':' + pad2(s.getMinutes())}), keep:true}); delete appts[appts.length - 1].d.id; if (keepA.status === 'completed' && !apptOf[P.id + '|' + day]) apptOf[P.id + '|' + day] = keepA.id; return; }
-    const a = {id:'dt-a-' + (i + 1), d:{patientId:P.id, patientName:pName(P.d), doctorId:docOf(r.DoctorName), date:day, time:pad2(s.getHours()) + ':' + pad2(s.getMinutes()), duration:e ? Math.max(5, Math.round((e - s) / 60000)) : 15, reason, status, createdAt:s.getTime(), createdBy:'Dentee import', imported:true, importedAt:Date.now()}};
+    const a = {id:'dt-a-' + (i + 1), d:{patientId:P.id, patientName:pName(P.d), doctorId:docOf(r.DoctorName), date:day, time:pad2(s.getHours()) + ':' + pad2(s.getMinutes()), duration:e ? Math.max(5, Math.round((e - s) / 60000)) : 15, reason, status, createdAt:s.getTime(), createdBy:dtWho(), imported:true, importedAt:Date.now()}};
     appts.push(a); if (status === 'completed' && !apptOf[P.id + '|' + day]) apptOf[P.id + '|' + day] = a.id;
   });
   // treatments (Dentee's total = cost × teeth − discount)
@@ -104,7 +105,7 @@ async function dtPlan(S){
     const day = dayKey(d0); if (!keep(day)){ skipped++; return; }
     const total = dtNum(r.TreatmentTotalCost), disc = dtNum(r.TreatmentDiscount), name = String(r.TreatmentType || '').trim() || 'Treatment', docId = docOf(r.DoctorName);
     const base = {patientId:P.id, patientName:pName(P.d), appointmentId:apptOf[P.id + '|' + day] || '', date:day, doctorId:docId, doctorName:(docs.find(x => x.id === docId) || {}).name || '', status:'completed', consultantFee:0,
-      createdAt:d0.getTime(), by:'Dentee import', imported:true, docAttached:true, notes:String(r.TeethTreatmentNote || '').trim()};
+      createdAt:d0.getTime(), by:dtWho(), imported:true, docAttached:true, notes:String(r.TeethTreatmentNote || '').trim()};
     if (DT_MED.test(name)){ const m = medFor(name), up = +m.price || 0, qty = total > 0 && up > 0 && Math.abs(total / up - Math.round(total / up)) < 0.01 ? Math.round(total / up) : 1;
       tr.push({id:'dt-t-' + (i + 1), d:Object.assign(base, {kind:'medicine', medId:m.id, typeId:'', typeName:m.name, unit:m.unit || 'Tablet', dose:{}, days:0, qty, unitPrice:qty === 1 ? total : up, cost:total, discount:0, tooth:''})}); }
     else { const t = typeFor(name); tr.push({id:'dt-t-' + (i + 1), d:Object.assign(base, {typeId:t.id, typeName:t.name, tooth:normTeeth(String(r.Tooths || '').trim()), cost:total + disc, discount:disc})}); }
@@ -118,40 +119,120 @@ async function dtPlan(S){
     const day = dayKey(d0); if (!keep(day)){ skipped++; return; }
     const no = String(r.ReceiptNumber || '').trim(), inv = String(r.InvoiceNumber || '').trim();
     pays.push({id:'dt-r-' + dtSlug(no || String(d0.getTime())), d:{patientId:P.id, patientName:pName(P.d), appointmentId:apptOf[P.id + '|' + day] || '', date:day, amount:Math.round(amt), mode:MODE(r.ModeofPayment), doctorId:(pats.find(x => x === P) && P.d.primaryDoctorId) || '',
-      note:`Dentee receipt ${no}${inv ? ' · bill ' + inv : ''}`, receiptNo:'DT-' + no, createdAt:d0.getTime(), by:'Dentee import', imported:true}});
+      note:`${DT.src === 'other' ? 'Receipt' : 'Dentee receipt'} ${no}${inv ? ' · bill ' + inv : ''}`, receiptNo:'DT-' + no, createdAt:d0.getTime(), by:dtWho(), imported:true}});
   });
   const billed = tr.reduce((s, x) => s + Math.max(0, (+x.d.cost || 0) - (+x.d.discount || 0)), 0), paid = pays.reduce((s, x) => s + x.d.amount, 0);
   return {S, pats, linked, newDocs, newTypes, newMeds, appts, tr, pays, billed, paid, cutoff, firstOwn, skipped, maxNo, ownWho, ownN:ownPast.length, docMatched:Object.values(docMap).filter((d, i, a) => !d.imported && a.indexOf(d) === i)};
 }
+/* ---------- the Import tab: Dentee as it always was, or any other software's Excel / CSV export ----------
+   Other software: each sheet is marked as Patients / Appointments / Treatments / Payments and its columns are matched to
+   Zenvora's fields (most are recognised by name). The rows are then turned into the same shape as Dentee's sheets, so one
+   importer (dtPlan / dtImport) does the rest: same duplicate checks, same summary, re-running updates instead of duplicating. */
+const IMP_KINDS = [['patients', 'Patients'], ['appts', 'Appointments'], ['treatments', 'Treatments'], ['payments', 'Payments'], ['', 'Skip this sheet']];
+const IMP_P = [['PatientCode', 'Patient ID / code', /^(patient)?(id|code|no|number|regno|uhid|mrn|filen?o)$|patientcode|patientid|patientno/], ['FullName', 'Patient name (full)', /^(patient)?(full)?name$|patientname/],
+  ['MobileNumber', 'Mobile', /mobile|cell|whatsapp|^phone$|contactno|phoneno/]];
+const IMP_F = {
+  patients:IMP_P.concat([['Title', 'Title', /^(title|salutation|prefix)$/], ['FirstName', 'First name', /^first(name)?$|firstname/], ['LastName', 'Last name', /^(last|sur)(name)?$|lastname|surname/], ['Gender', 'Gender', /gender|^sex$/],
+    ['DOB', 'Date of birth', /dob|birth/], ['Age', 'Age', /^age/], ['PhoneNumber', 'Other phone', /altphone|landline|otherphone|phone2|alternate/], ['EmailAddress1', 'Email', /mail/], ['AddressLine1', 'Address', /address|street|area|locality/],
+    ['City', 'City', /^(city|town)$/], ['ZipCode', 'Pincode', /pin|zip|postal/], ['MedicalAlerts', 'Allergies / medical alerts', /allerg|medical|alert|history/], ['PatientNotes', 'Notes', /^(notes?|remarks?|comments?)$/],
+    ['DrIncharge', 'Doctor', /doctor|^dr|consultant/], ['RegistrationDate', 'Registration date', /reg|created|joined|firstvisit|^date$/]]),
+  appts:IMP_P.concat([['StartDateTime', 'Date & time', /datetime|start|appointment(date|time)?$|scheduled/], ['Date', 'Date', /date|day/], ['Time', 'Time', /time|slot/], ['DoctorName', 'Doctor', /doctor|^dr|consultant/],
+    ['Status', 'Status', /status|state/], ['Comments', 'Reason / notes', /reason|purpose|note|comment|remark|complaint/]]),
+  treatments:IMP_P.concat([['TreatmentDate', 'Date', /date|day|doneon|on$|when/], ['TreatmentType', 'Treatment', /treatment|procedure|service|item|description/], ['TreatmentTotalCost', 'Amount', /amount|cost|total|fee|charge|price|net/],
+    ['TreatmentDiscount', 'Discount', /disc/], ['Tooths', 'Tooth numbers', /tooth|teeth/], ['DoctorName', 'Doctor', /doctor|^dr|consultant/], ['TeethTreatmentNote', 'Notes', /note|remark|comment/]]),
+  payments:IMP_P.concat([['ReceiptDate', 'Date', /date|day|paidon|on$|when/], ['ReceiptPayment', 'Amount paid', /amount|paid|payment|received|total/], ['ModeofPayment', 'Payment mode', /mode|method|type|via/],
+    ['ReceiptNumber', 'Receipt no.', /receipt|voucher|^(no|number)$/], ['InvoiceNumber', 'Bill no.', /bill|invoice/], ['ReceiptStatus', 'Status (cancelled rows are skipped)', /status|cancel/]])};
+const impNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function impGuessKind(name, cols){
+  const n = impNorm(name), c = cols.map(impNorm).join(' ');
+  if (/patient|customer|client|register/.test(n)) return 'patients'; if (/appoint|schedule|booking|visit/.test(n)) return 'appts';
+  if (/treat|procedure|service|invoiceitem|billitem/.test(n)) return 'treatments'; if (/pay|receipt|collection/.test(n)) return 'payments';
+  return /receipt|paid/.test(c) ? 'payments' : /treatment|procedure/.test(c) ? 'treatments' : /appoint|slot/.test(c) ? 'appts' : /gender|dob|birth|address/.test(c) ? 'patients' : '';
+}
+function impGuessCols(kind, cols){
+  const out = {}, used = new Set();
+  (IMP_F[kind] || []).forEach(([f, , re]) => { const c = cols.find(x => !used.has(x) && re.test(impNorm(x))); if (c){ out[c] = f; used.add(c); } });
+  return out;
+}
+// any date the export may hold → "M/D/YYYY H:MM" (what dtDate reads); DT.dmy: day first (India) or month first
+function impDate(v, t){
+  let s = String(v ?? '').trim(); if (!s) return ''; let y, m, d, h = 0, mi = 0, x;
+  const MON = 'janfebmaraprmayjunjulaugsepoctnovdec';
+  if ((x = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) [y, m, d] = [+x[1], +x[2], +x[3]];
+  else if ((x = s.match(/^(\d{1,2})[\s\-\/.]([A-Za-z]{3})[a-z]*[\s\-\/.,]+(\d{2,4})/))) [d, m, y] = [+x[1], MON.indexOf(x[2].toLowerCase()) / 3 + 1, +x[3]];
+  else if ((x = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/))) { [d, m] = DT.dmy ? [+x[1], +x[2]] : [+x[2], +x[1]]; y = +x[3]; }
+  else return '';
+  if (y < 100) y += y < 50 ? 2000 : 1900;
+  const tm = String(t || s.slice(x[0].length)).match(/(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([AaPp][Mm])?/);
+  if (tm){ h = +tm[1]; mi = +tm[2]; if (tm[3]){ const pm = /p/i.test(tm[3]); if (h === 12) h = pm ? 12 : 0; else if (pm) h += 12; } }
+  return m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${m}/${d}/${y}${tm ? ` ${h}:${pad2(mi)}` : ''}` : '';
+}
+// the mapped sheets, in Dentee's shape
+function impSheets(){
+  const S = {patients:[], treatments:[], payments:[], appts:[], doctors:[], types:[], meds:[], notes:[]}, ids = {};
+  const split = n => { const w = String(n || '').trim().split(/\s+/), t = /^(mr|mrs|ms|miss|master|dr|baby|selvi|thiru)\.?$/i.test(w[0] || '') ? w.shift() : ''; return {Title:t, FirstName:w.shift() || '', LastName:w.join(' ')}; };
+  const keyOf = r => r.PatientCode ? 'c:' + String(r.PatientCode).trim() : String(r.MobileNumber || '').replace(/\D/g, '').slice(-10) ? 'm:' + String(r.MobileNumber).replace(/\D/g, '').slice(-10) : 'n:' + impNorm(r.FullName || (r.FirstName || '') + (r.LastName || ''));
+  const order = DT.sheets.slice().sort((a, b) => (a.kind !== 'patients') - (b.kind !== 'patients'));
+  let n = 0;
+  order.forEach(sh => { if (!sh.kind) return;
+    sh.rows.forEach(row => {
+      const r = {}; Object.entries(sh.map).forEach(([c, f]) => { if (f) r[f] = String(row[c] ?? '').trim(); });
+      if (r.FullName && !r.FirstName) Object.assign(r, split(r.FullName), r.Title ? {Title:r.Title} : {});
+      ['DOB', 'RegistrationDate', 'TreatmentDate', 'ReceiptDate'].forEach(k => { if (r[k] !== undefined) r[k] = impDate(r[k]); });
+      if (sh.kind === 'appts'){ r.StartDateTime = impDate(r.StartDateTime || r.Date, r.StartDateTime ? '' : r.Time); }
+      const k = keyOf(r);
+      if (sh.kind === 'patients'){ if (!r.FirstName) return; if (!r.PatientCode) r.PatientCode = 'IMP' + pad2(++n).padStart(5, '0'); ids[k] = {code:r.PatientCode, first:r.FirstName}; if (!ids['n:' + impNorm(r.FirstName + r.LastName)]) ids['n:' + impNorm(r.FirstName + r.LastName)] = ids[k];
+        const ph = String(r.MobileNumber || '').replace(/\D/g, '').slice(-10); if (ph && !ids['m:' + ph]) ids['m:' + ph] = ids[k]; S.patients.push(r); return; }
+      const p = ids[k] || ids['n:' + impNorm((r.FirstName || '') + (r.LastName || ''))]; if (!p) return;
+      r.PatientCode = p.code; r.FirstName = p.first;
+      ({appts:S.appts, treatments:S.treatments, payments:S.payments})[sh.kind].push(r);
+    });
+  });
+  if (!S.patients.length) throw custom('Mark one sheet as Patients and match at least the patient\'s name.');
+  return S;
+}
 function dtBox(){
   if (!isOwner()) return '';
-  const p = DT.plan, k = (l, v, s) => `<div class="kpi"><div class="kl">${l}</div><div class="kv">${v}</div><div class="ks">${s || ''}</div></div>`;
-  return `<div class="box" id="dtBox" style="margin-top:12px"><h3>Import from Dentee</h3>
-    ${DT.busy ? `<div class="dtprog"><i style="width:${DT.busy.pct || 0}%"></i></div><p class="stat">${esc(DT.busy.msg || 'Working…')}</p>`
-    : DT.done ? `<div class="nag" style="border-color:var(--done)">✓ Import finished: ${esc(DT.done)}</div><button id="dtAgain">Import another file</button>`
-    : !p ? `<form class="aform" id="dtForm" novalidate><label class="grow">Dentee export (.xlsx)<input type="file" id="dtFile" accept=".xlsx,.xls"></label><button class="primary" type="submit">Check the file</button></form>
-      <p class="stat" style="margin:6px 0 0">Nothing is written until you have seen the summary and pressed Import. Running it again later updates the same records instead of duplicating them. <b>Times are converted from Dentee's UTC to India time (IST).</b></p>`
-    : `<div class="kpis">${k('Patients', p.pats.length, p.linked.length ? p.linked.length + ' already in Zenvora (same phone): linked, not duplicated' : 'new')}${k('Appointments', p.appts.length, p.appts.filter(a => a.d.status === 'scheduled').length + ' upcoming')}${k('Treatments', p.tr.filter(x => !x.d.kind).length, inr(p.tr.filter(x => !x.d.kind).reduce((s, x) => s + x.d.cost - x.d.discount, 0)))}${k('Medicines sold', p.tr.filter(x => x.d.kind).length, inr(p.tr.filter(x => x.d.kind).reduce((s, x) => s + x.d.cost, 0)))}${k('Payments', p.pays.length, inr(p.paid))}${k('Balance due', inr(p.billed - p.paid), 'across all imported patients')}</div>
-      <div class="stat" style="line-height:1.7">
-        Doctors: ${p.docMatched.map(d => `<b>${esc(d.name)}</b> (existing)`).join(', ')}${p.newDocs.length ? ` · new: ${p.newDocs.map(d => esc(d.name)).join(', ')} <i>(added as Consultants: change in the table above if needed)</i>` : ''}<br>
-        Treatment list: ${p.newTypes.length} new treatments with Dentee's prices · Medicine list: ${p.newMeds.length} new medicines & products<br>
-        Appointments: past ones become <b>Completed</b> when the patient had a treatment or payment that day, otherwise <b>Missed</b>; Rescheduled and Cancelled ones become <b>Cancelled</b>.<br>
-        Imported treatments count as done and don't add "upload document" reminders. Patient codes stay as in Dentee (e.g. ADC00001)${p.pats.some(x => /-[A-Z]$/.test(x.d.code)) ? `; Dentee gave two people the same code, so the second one gets a letter (${p.pats.filter(x => /-[A-Z]$/.test(x.d.code)).map(x => esc(x.d.code)).join(', ')})` : ''}.
-      </div>
-      ${p.firstOwn ? `<div class="nag" style="margin:10px 0"><label class="ckl" style="color:var(--ink)"><input type="checkbox" id="dtCut"${DT.cut ? ' checked' : ''}> Skip Dentee records from <b>&nbsp;${esc(fmtShort(p.firstOwn))}&nbsp;</b> onwards${DT.cut && p.skipped ? ` (${p.skipped} Dentee records will be skipped)` : ''}</label>
-        <div class="stat" style="margin-top:4px">Zenvora already has ${plural(p.ownN, 'record')} from ${esc(fmtShort(p.firstOwn))} (${p.ownWho.map(esc).join(', ')}${p.ownN > p.ownWho.length ? '…' : ''}). Keep this ticked only if you entered those days' real visits in Zenvora too. If they were test entries, untick it so Dentee's records for those days come in, and delete the test patients.</div></div>` : ''}
-      <div class="btnrow"><button class="primary" id="dtGo">Import ${p.pats.length + p.appts.length + p.tr.length + p.pays.length} records</button><button id="dtCancel">Cancel</button><span class="stat">Uses about ${p.pats.length + p.appts.length + p.tr.length + p.pays.length + p.newTypes.length + p.newMeds.length + p.newDocs.length} of the free plan's 20,000 writes a day.</span></div>`}
-  </div>`;
+  const p = DT.plan, other = DT.src === 'other', step = DT.done ? 3 : p ? 2 : DT.sheets ? 1 : 0;
+  const k = (l, v, s) => `<div><b class="as-mid">${v}</b><span class="stat">${l}${s ? ' · ' + s : ''}</span></div>`;
+  const steps = (other ? ['Choose file', 'Match columns', 'Check & import'] : ['Choose file', 'Check & import']).map((n, i) => { const at = other ? step : step ? step - 1 : 0;
+    return `<span class="cs-step${i === at ? ' on' : i < at ? ' done' : ''}">${i + 1} ${n}</span>`; }).join('');
+  let body;
+  if (DT.busy) body = `<div class="dtprog"><i style="width:${DT.busy.pct || 0}%"></i></div><p class="stat">${esc(DT.busy.msg || 'Working…')}</p>`;
+  else if (DT.done) body = `<p>✓ Import finished: ${esc(DT.done)}</p><div class="cs-foot"><button id="dtAgain">Import another file</button></div>`;
+  else if (step === 0) body = `<div class="cs-grid"><label>Coming from<select id="dtSrc"><option value="dentee"${other ? '' : ' selected'}>Dentee</option><option value="other"${other ? ' selected' : ''}>Other software (Excel / CSV)</option></select></label>
+      ${other ? `<label>Dates in the file<select id="dtDmy"><option value="1"${DT.dmy ? ' selected' : ''}>Day first (31/12/2026)</option><option value="0"${DT.dmy ? '' : ' selected'}>Month first (12/31/2026)</option></select></label>` : '<span></span>'}</div>
+    <form id="dtForm" novalidate><label class="cs-drop"><input type="file" id="dtFile" accept=".xlsx,.xls,.csv"><span id="dtFileName">${DT.fname ? esc(DT.fname) + '  ·  click to change' : `Choose the ${other ? 'Excel or CSV' : 'Dentee .xlsx'} export`}</span></label>
+      <div class="cs-foot"><span class="stat">Nothing is written until you have seen the summary and pressed Import. Running it again later updates the same records.</span><span class="sp"></span><button class="primary" type="submit">Next</button></div></form>`;
+  else if (step === 1) body = DT.sheets.map((sh, i) => `<div class="cs-sheet"><div class="cs-sheeth"><b>${esc(sh.name)}</b><span class="stat">${plural(sh.rows.length, 'row')}</span><span class="sp"></span>
+      <select data-imkind="${i}">${IMP_KINDS.map(([v, l]) => `<option value="${v}"${v === sh.kind ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${sh.kind ? sh.cols.map(c => `<div class="cs-row cs-map"><span><b>${esc(c)}</b><span class="stat">e.g. ${esc(String((sh.rows.find(r => String(r[c] ?? '').trim()) || {})[c] ?? '—').slice(0, 40))}</span></span><span class="stat">→</span>
+        <select data-imcol="${i}" data-c="${esc(c)}"><option value="">Skip this column</option>${IMP_F[sh.kind].map(([f, l]) => `<option value="${f}"${sh.map[c] === f ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`).join('') : ''}</div>`).join('')
+    + `<div class="cs-foot"><button class="ghost" id="dtBack">Back</button><span class="sp"></span><button class="primary" id="dtMapGo">Next</button></div>`;
+  else body = `<div class="as-tot cs-sum">${k('patients', p.pats.length, p.linked.length ? p.linked.length + ' already here, linked' : '')}${k('appointments', p.appts.length, p.appts.filter(a => a.d.status === 'scheduled').length + ' upcoming')}${k('treatments', p.tr.filter(x => !x.d.kind).length)}${k('payments', inr(p.paid))}${k('balance due', inr(p.billed - p.paid))}</div>
+      <p class="stat">Doctors: ${p.docMatched.map(d => esc(d.name)).join(', ') || '—'}${p.newDocs.length ? ` · new: ${p.newDocs.map(d => esc(d.name)).join(', ')} (added as Consultants)` : ''}. New in the price lists: ${plural(p.newTypes.length, 'treatment')}, ${plural(p.newMeds.length, 'medicine')}.
+        Past appointments become Completed when the patient had a treatment or payment that day, otherwise Missed. Patients with the same mobile number are linked, not duplicated.</p>
+      ${p.firstOwn ? `<label class="ckl"><input type="checkbox" id="dtCut"${DT.cut ? ' checked' : ''}> Skip imported records from ${esc(fmtShort(p.firstOwn))} onwards (Zenvora already has ${plural(p.ownN, 'record')} from then)${DT.cut && p.skipped ? ` · ${p.skipped} skipped` : ''}</label>` : ''}
+      <div class="cs-foot"><button class="ghost" id="dtCancel">${other ? 'Back' : 'Cancel'}</button><span class="sp"></span><button class="primary" id="dtGo">Import ${p.pats.length + p.appts.length + p.tr.length + p.pays.length} records</button></div>`;
+  return `<div id="dtBox"><div class="cs-steps">${steps}</div>${body}</div>`;
 }
 async function dtCheck(){
-  const f = ($('#dtFile') || {}).files && $('#dtFile').files[0]; if (!f) return info('Choose the Dentee .xlsx file.');
+  const f = ($('#dtFile') || {}).files && $('#dtFile').files[0]; if (!f && !DT.raw) return info('Choose the file to import.');
   DT.busy = {pct:20, msg:'Reading the file…'}; DT.done = null; renderClinic();
   try {
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
-    DT.file = XLSX.read(await f.arrayBuffer(), {type:'array'});
-    DT.busy = {pct:60, msg:'Comparing with what is already in Zenvora…'}; renderClinic();
-    DT.plan = await dtPlan(dtSheets(DT.file));
-  } catch(e){ info('Could not read the file: ' + errText(e)); DT.plan = null; }
+    if (f){ DT.fname = f.name; DT.raw = XLSX.read(await f.arrayBuffer(), {type:'array'}); }
+    if (DT.src === 'other'){
+      DT.sheets = DT.raw.SheetNames.map(name => { const rows = XLSX.utils.sheet_to_json(DT.raw.Sheets[name], {defval:'', raw:false}), cols = rows.length ? Object.keys(rows[0]) : [], kind = impGuessKind(name, cols);
+        return {name, rows, cols, kind, map:impGuessCols(kind, cols)}; }).filter(s => s.rows.length);
+      if (!DT.sheets.length) throw custom('The file has no rows.');
+    } else { DT.file = DT.raw; DT.busy = {pct:60, msg:'Comparing with what is already in Zenvora…'}; renderClinic(); DT.plan = await dtPlan(dtSheets(DT.file)); }
+  } catch(e){ info('Could not read the file: ' + errText(e)); DT.plan = null; DT.sheets = null; }
+  DT.busy = false; renderClinic();
+}
+async function dtMapped(){
+  DT.busy = {pct:50, msg:'Comparing with what is already in Zenvora…'}; renderClinic();
+  try { DT.gen = impSheets(); DT.plan = await dtPlan(DT.gen); } catch(e){ info(errText(e)); DT.plan = null; }
   DT.busy = false; renderClinic();
 }
 async function dtImport(){
@@ -173,14 +254,26 @@ async function dtImport(){
     try { const ref = cDoc('clinicMeta', 'counter'); await F.runTransaction(fs, async tx => { const s2 = await tx.get(ref), cur = (s2.exists() && s2.data().patient) || 0; if (cur < p.maxNo) tx.set(ref, {patient:p.maxNo}, {merge:true}); }); } catch(e){}
     cl.allP = null;
     DT.done = `${p.pats.length} patients (${p.linked.length} linked to existing), ${p.appts.length} appointments, ${p.tr.length} treatments & medicines, ${p.pays.length} payments.`;
-    DT.plan = null; DT.file = null; info('Dentee data imported.'); clinicSync(true);
+    DT.plan = null; DT.file = null; info('Data imported.'); clinicSync(true);
   } catch(e){ info('Import stopped: ' + errText(e) + '. Press Import again: it continues safely.'); }
   DT.busy = false; renderClinic();
 }
+const dtReset = () => Object.assign(DT, {plan:null, done:null, sheets:null, raw:null, file:null, gen:null, fname:''});
 document.addEventListener('submit', e => { if (e.target.id === 'dtForm'){ e.preventDefault(); e.stopPropagation(); dtCheck(); } }, true);
 document.addEventListener('click', async e => {
+  if (!e.target.closest('#dtBox')) return;
   if (e.target.closest('#dtGo')) return dtImport();
-  if (e.target.closest('#dtCancel') || e.target.closest('#dtAgain')){ DT.plan = null; DT.done = null; return renderClinic(); }
+  if (e.target.closest('#dtMapGo')) return dtMapped();
+  if (e.target.closest('#dtBack')){ dtReset(); return renderClinic(); }
+  if (e.target.closest('#dtCancel')){ if (DT.src === 'other' && DT.sheets) DT.plan = null; else dtReset(); return renderClinic(); }
+  if (e.target.closest('#dtAgain')){ dtReset(); return renderClinic(); }
 });
-document.addEventListener('change', async e => { if (e.target.id === 'dtCut' && DT.file){ DT.cut = e.target.checked; DT.busy = {pct:50, msg:'Updating the summary…'}; renderClinic(); DT.plan = await dtPlan(dtSheets(DT.file)); DT.busy = false; renderClinic(); } });
-
+document.addEventListener('change', async e => {
+  const t = e.target; if (!t.closest || !t.closest('#dtBox')) return;
+  if (t.id === 'dtSrc'){ dtReset(); DT.src = t.value; return renderClinic(); }
+  if (t.id === 'dtDmy'){ DT.dmy = t.value === '1'; return; }
+  if (t.id === 'dtFile'){ const n = $('#dtFileName'); if (n && t.files[0]) n.textContent = t.files[0].name; DT.raw = null; return; }
+  if (t.dataset.imkind !== undefined){ const sh = DT.sheets[+t.dataset.imkind]; sh.kind = t.value; sh.map = impGuessCols(sh.kind, sh.cols); t.blur(); return renderClinic(); }
+  if (t.dataset.imcol !== undefined){ DT.sheets[+t.dataset.imcol].map[t.dataset.c] = t.value; return; }
+  if (t.id === 'dtCut' && (DT.file || DT.gen)){ DT.cut = t.checked; DT.busy = {pct:50, msg:'Updating the summary…'}; renderClinic(); DT.plan = await dtPlan(DT.src === 'other' ? DT.gen : dtSheets(DT.file)); DT.busy = false; renderClinic(); }
+});
