@@ -42,7 +42,7 @@ function csDetails(){
     ${asOwner() && modOn('assists') ? `<h4 class="cs-sub">Who earns incentives <span class="stat">(Patient assists)</span></h4>
       ${cl.dir ? (() => { const D = cl.dir.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))), on = D.filter(p => elig.includes(p.uid)), off = D.filter(p => !elig.includes(p.uid));
         return `<div class="cs-elig">${on.map(p => `<span class="cs-tag">${esc(p.name)}<button type="button" data-csrm="${esc(p.uid)}" aria-label="Remove ${esc(p.name)}">×</button></span>`).join('') || '<span class="stat">Nobody yet.</span>'}</div>
-          <input id="csEligQ" class="cs-q" list="csEligL" placeholder="Search a name to add" autocomplete="off"><datalist id="csEligL">${off.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`; })() : '<p class="stat">Loading…</p>'}` : ''}`;
+          <input id="csEligQ" class="cs-q" list="csEligL" placeholder="Add a person…" autocomplete="off"><datalist id="csEligL">${off.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`; })() : '<p class="stat">Loading…</p>'}` : ''}`;
 }
 function csDoctors(){
   const w = canW('setup'), L = cl.doctors.slice().sort((a, b) => (a.active === false) - (b.active === false));

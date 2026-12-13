@@ -221,3 +221,4 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
 .cs-elig{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .cs-tag{display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:0 4px 0 14px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:500}
 .cs-tag button{width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:inherit;font-size:18px;line-height:1}.cs-tag button:hover{background:color-mix(in srgb,var(--paper) 20%,transparent)}
+.cs-card .cs-q{display:block;width:100%;max-width:320px;box-sizing:border-box;height:44px}

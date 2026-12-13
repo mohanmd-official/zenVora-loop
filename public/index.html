@@ -933,6 +933,7 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
 .cs-elig{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .cs-tag{display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:0 4px 0 14px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:500}
 .cs-tag button{width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:inherit;font-size:18px;line-height:1}.cs-tag button:hover{background:color-mix(in srgb,var(--paper) 20%,transparent)}
+.cs-card .cs-q{display:block;width:100%;max-width:320px;box-sizing:border-box;height:44px}
 /* Petty cash: the purse, its notes, the entries, and the form */
 .pt-card{background:var(--paper);border-radius:24px;padding:24px 28px;box-shadow:var(--shadow);margin:0 0 16px}
 .pt-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}.pt-balr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.pt-bal{font-size:38px;font-weight:600;line-height:1.2}
@@ -6591,7 +6592,7 @@ function csDetails(){
     ${asOwner() && modOn('assists') ? `<h4 class="cs-sub">Who earns incentives <span class="stat">(Patient assists)</span></h4>
       ${cl.dir ? (() => { const D = cl.dir.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))), on = D.filter(p => elig.includes(p.uid)), off = D.filter(p => !elig.includes(p.uid));
         return `<div class="cs-elig">${on.map(p => `<span class="cs-tag">${esc(p.name)}<button type="button" data-csrm="${esc(p.uid)}" aria-label="Remove ${esc(p.name)}">×</button></span>`).join('') || '<span class="stat">Nobody yet.</span>'}</div>
-          <input id="csEligQ" class="cs-q" list="csEligL" placeholder="Search a name to add" autocomplete="off"><datalist id="csEligL">${off.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`; })() : '<p class="stat">Loading…</p>'}` : ''}`;
+          <input id="csEligQ" class="cs-q" list="csEligL" placeholder="Add a person…" autocomplete="off"><datalist id="csEligL">${off.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`; })() : '<p class="stat">Loading…</p>'}` : ''}`;
 }
 function csDoctors(){
   const w = canW('setup'), L = cl.doctors.slice().sort((a, b) => (a.active === false) - (b.active === false));
