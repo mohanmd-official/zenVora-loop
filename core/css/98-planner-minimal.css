@@ -1,0 +1,78 @@
+/* ---------- Planning Board, minimal: title + "+ Add task", one bar for day / view / pages, Clinic reminders card,
+   Everyone · Mine · person chips, light columns and cards; Add task is a pop-up ---------- */
+.pbhead{display:flex;align-items:center;gap:12px;padding:20px 18px 2px}
+.pbhead[hidden]{display:none}
+.pbhead h1{margin:0;font-size:24px;font-weight:600}.pbhead .sp{flex:1}
+.pbhead .primary{min-height:44px;border-radius:22px;padding:0 20px;font-weight:500}
+/* the bar: ‹ Today · Thu 10 Dec ›  [Day Week Month]  ……  Board · All tasks · Insights */
+.view .vbar{flex-wrap:wrap;gap:10px}
+.view .vbar .plannav{margin:0 0 0 auto;border:0;padding:0;display:flex;gap:18px;background:none}
+.view .vbar .plannav a{padding:0;min-height:40px;display:inline-flex;align-items:center;color:var(--muted);font-weight:500;font-size:14px;border:0;border-radius:0;background:none}
+.view .vbar .plannav a.on{color:var(--accent-ink);font-weight:600;box-shadow:inset 0 -2px var(--accent-ink)}
+.view .vbar .daynav{display:flex;align-items:center;gap:4px;position:relative}
+.view .vbar .daynav > button{min-width:40px;height:40px;border-radius:20px;padding:0 12px}
+#todayBtn:disabled{display:none}
+#boardTitle{padding:0 8px;font-weight:500;cursor:pointer;white-space:nowrap}
+.pbpick{position:absolute;left:44px;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.view .vbar .planSeg{border:0;border-radius:22px;padding:4px;background:var(--paper);gap:4px}
+.view .vbar .planSeg button{border:0!important;border-radius:18px;min-height:36px;padding:0 14px;font-size:14px;background:none;color:var(--muted)}
+.view .vbar .planSeg button.on{background:var(--panel);color:var(--accent-ink);font-weight:600}
+#boardStat{font-size:13px}
+/* Everyone · Mine · person */
+#whoBar .who{display:flex;align-items:center;gap:8px;padding:4px 18px 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.who .wchip,.pbkinds .wchip{flex:none;min-height:40px;padding:0 16px;border-radius:20px;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);white-space:nowrap;cursor:pointer}
+.who .wchip b,.pbkinds .wchip b{margin-left:4px;font-weight:600;color:inherit;opacity:.7}
+.who .wchip.on,#whoBar .who .wchip.on,.pbkinds .wchip.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.who .wchip.on b,.pbkinds .wchip.on b{color:inherit;opacity:1}
+#whoBar .who .sp{flex:1}#teamBtn{min-height:40px;color:var(--muted);flex:none}
+/* columns and cards */
+.board .col{border:0;border-radius:20px;background:color-mix(in srgb,var(--paper) 60%,transparent)}
+.board .col h2{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;padding:14px 16px 6px;color:var(--ink)}
+.board .col h2 .n{background:none;font-weight:400;color:var(--muted);font-size:13px}
+.board .empty{border:1px dashed var(--line);border-radius:14px;font-size:13px}
+.board .card{border:0!important;border-radius:14px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.board .card .t{font-weight:500;font-size:15px}
+.board .card .cdesc{font-size:13px;color:var(--muted)}
+.board .card .meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:6px;font-size:13px;color:var(--muted)}
+.board .card .meta .sp{flex:1}
+.board .card .pri{all:unset;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.board .card .pri i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.board .card .pri.p-high i{background:var(--high)}.board .card .pri.p-med i{background:var(--prog)}.board .card .pri.p-low i{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.board .card .meta .mv{display:inline-flex;gap:2px}.board .card .meta .mv button{min-height:28px;padding:0 6px;font-size:11px}
+@media (hover:hover){.board .card .meta .mv{opacity:0;transition:opacity .12s}.board .card:hover .meta .mv{opacity:1}}
+.board .col[data-s=done] .card .t{color:var(--muted);text-decoration:line-through}
+.board .card::before{display:none}
+.board .card.overdue{box-shadow:inset 3px 0 var(--high),0 1px 2px rgba(0,0,0,.05)}
+/* the Add task pop-up */
+.pbdlg{width:min(520px,100%);padding:26px}
+.pbdlg #addForm{display:flex;flex-direction:column;gap:14px;padding:0;margin:0}
+.pbdlg h2{margin:0;font-size:20px;font-weight:600}
+.pbdlg label,.pbdlg .pblab{margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;min-width:0}
+.pbdlg #addForm :is(input,select){height:44px;font-size:15px;width:100%;max-width:none;min-width:0;flex:none;box-sizing:border-box}
+.pb2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pbpri{display:flex;gap:8px;flex-wrap:wrap}
+.pbpri button{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:14px}
+.pbpri button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.pbfoot{display:flex;gap:8px;align-items:center;padding-top:4px}.pbfoot .sp{flex:1}.pbfoot button{min-height:44px}
+.pbfoot .ghost{border:0;background:none;color:var(--muted)}.pbfoot .primary{border-radius:22px;padding:0 24px}
+/* Clinic reminders card */
+.orgrem.pbrem{border:0;border-radius:24px;background:var(--paper);margin:0 18px 12px;padding:18px 22px;display:flex;flex-direction:column;gap:12px;overflow:visible}
+.pbrh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pbrh h2{margin:0;font-size:18px;font-weight:600}.pbrh .sp{flex:1}
+.pbrh .ghost{min-height:36px;color:var(--muted);border:0;background:none}
+.pbkinds{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.pblist{max-height:380px;overflow-y:auto}
+.pbr{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px;border-top:1px solid var(--line)}
+.pbr b{font-weight:500}.pbr .stat{display:block;font-size:13px}
+.pbck{width:22px;height:22px;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 55%,transparent);background:none;padding:0;cursor:pointer;display:grid;place-items:center;font-size:12px}
+.pbck:hover{border-color:var(--done);background:color-mix(in srgb,var(--done) 12%,transparent)}
+.pbck.on{border-color:var(--done);background:var(--done);color:#fff;cursor:default}
+.pbr.hi .pbck{border-color:var(--high)}
+.pbr.done b{text-decoration:line-through;color:var(--muted)}
+.pbra{display:flex;gap:4px}.pbra .ghost{border:0;background:none;color:var(--accent-ink);font-weight:500;min-height:36px;padding:0 6px}
+.pbclosed{align-self:flex-start;border:0;background:none;color:var(--muted);font-size:13px;padding:0}
+@media (max-width:760px){
+  .pbhead{padding:14px 14px 2px}.pbhead h1{font-size:20px}
+  .view .vbar .plannav{margin:0;width:100%}
+  .orgrem.pbrem{margin:0 12px 12px;padding:16px}
+  .pb2{grid-template-columns:1fr}
+}

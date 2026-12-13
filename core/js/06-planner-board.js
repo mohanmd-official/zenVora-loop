@@ -8,7 +8,7 @@ function renderBoard(){
   $('#dayPick').value = boardDay;
   $('#todayBtn').disabled = boardDay === todayKey;
   const rel = relDay(boardDay);
-  $('#boardTitle').textContent = (/^(Today|Tomorrow|Yesterday)$/.test(rel) ? rel + ' · ' : '') + fmtLong(boardDay);
+  $('#boardTitle').textContent = (/^(Today|Tomorrow|Yesterday)$/.test(rel) ? rel + ' · ' : '') + parseDay(boardDay).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
   const done = items.filter(i => i.status === 'done' && !i._snap).length;
   $('#boardStat').textContent = items.length ? `${done}/${items.length} done` : '';
   const b = $('#roBanner');
@@ -20,9 +20,6 @@ function renderBoard(){
     b.hidden = false;
   } else if (boardDay > todayKey){
     b.textContent = `🗓 Planning ahead for ${fmtShort(boardDay)}. Tasks added now go onto that day.`;
-    b.hidden = false;
-  } else if (!items.length){
-    b.textContent = '✨ Plan smarter. Live better. Add your first task for today above.';
     b.hidden = false;
   } else b.hidden = true;
   buildColumns($('#board'), items.filter(whoMatch), {ro:past});
@@ -38,6 +35,7 @@ function openDoneList(xs){
   $('#dlQ').oninput = e => { const q = e.target.value.trim().toLowerCase(); $('#teamModal').querySelectorAll('.dlrow').forEach(r => r.hidden = q && !r.textContent.toLowerCase().includes(q)); };
   $('#teamModal').querySelectorAll('[data-dl]').forEach(r => r.onclick = () => { $('#teamOv').classList.remove('on'); openModal(r.dataset.dl); });
 }
+const COL_SHORT = {todo:'To do', prog:'In progress', done:'Done'};
 function buildColumns(host, items, opt = {}){
   host.innerHTML = '';
   COLS.forEach(col => {
@@ -52,9 +50,9 @@ function buildColumns(host, items, opt = {}){
     if (col.id === 'done' && !opt.ro && list.length > DONE_SHOW){ list = list.slice().sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); more = list; list = list.slice(0, DONE_SHOW); }
     const el = document.createElement('section');
     el.className = 'col'; el.dataset.s = col.id;
-    el.innerHTML = `<h2><i class="dot s-${col.id}"></i>${col.name}<span class="n">${more.length || list.length}</span></h2><div class="list"></div>`;
+    el.innerHTML = `<h2><i class="dot s-${col.id}"></i>${COL_SHORT[col.id] || col.name}<span class="n">${more.length || list.length}</span></h2><div class="list"></div>`;
     const L = el.querySelector('.list');
-    if (!list.length) L.innerHTML = `<div class="empty">${opt.ro ? '—' : 'Drop tasks here'}</div>`;
+    if (!list.length) L.innerHTML = `<div class="empty">${opt.ro ? '—' : 'Nothing here'}</div>`;
     list.forEach(it => L.appendChild(cardEl(it, opt)));
     if (more.length){ const bt = document.createElement('button'); bt.className = 'ghost doneall'; bt.textContent = `View all completed (${more.length}) →`; bt.onclick = () => openDoneList(more); L.appendChild(bt); }
     host.appendChild(el);
@@ -94,12 +92,12 @@ function cardEl(it, opt = {}){
   if (showRem) tags += `<span class="rem ${it.remindAt <= now ? 'due' : ''}" title="Due time">⏰ ${esc(fmtTime(it.remindAt))}</span>`;
   if (nc) tags += `<span class="cc" title="${plural(nc, 'comment')}">💬 ${nc}</span>`;
   const from = it.shared && it.createdBy && it.createdBy !== myUid() ? `<span class="from" title="Given to you by ${esc(it.createdByName || '')}">from ${esc(firstName(it.createdByName || '') || 'a colleague')}</span>` : '';
-  const who = it.assignee ? avatar(it.assignee.name, 'sm') : '<span class="av sm none" title="Unassigned">?</span>';
-  c.innerHTML = `<div class="ctop"><span class="pri p-${it.priority}">${PRI_NAME[it.priority]}</span>${it.epic ? `<span class="epic" title="Added automatically by a feature (e.g. the clinic)">${esc(it.epic)}</span>` : ''}${from}<span class="sp"></span>${who}</div>
-    <div class="t">${esc(it.title)}</div>${it.desc ? `<div class="cdesc">${esc(it.desc)}</div>` : ''}
-    <div class="meta">${tags}${ro ? '' : `<span class="mv">
-      ${idx > 0 ? '<button class="ghost" data-mv="-1" title="Move back">◀</button>' : ''}
-      ${idx < 2 ? '<button class="ghost" data-mv="1" title="Move forward">▶</button>' : ''}</span>`}</div>`;
+  const who = it.assignee ? avatar(it.assignee.name, 'sm') : '';
+  // minimal card: title, notes, then one line of priority · tags · who it's for (◀ ▶ show on hover)
+  c.innerHTML = `<div class="t">${esc(it.title)}</div>${it.desc ? `<div class="cdesc">${esc(it.desc)}</div>` : ''}
+    <div class="meta"><span class="pri p-${it.priority}"><i></i>${PRI_NAME[it.priority]}</span>${it.epic ? `<span class="epic" title="Added automatically by a feature (e.g. the clinic)">${esc(it.epic)}</span>` : ''}${from}${tags}<span class="sp"></span>${ro ? '' : `<span class="mv">
+      ${idx > 0 ? '<button class="ghost" data-mv="-1" title="Move back" aria-label="Move back">◀</button>' : ''}
+      ${idx < 2 ? '<button class="ghost" data-mv="1" title="Move forward" aria-label="Move forward">▶</button>' : ''}</span>`}${who}</div>`;
   c.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', it.id); c.classList.add('dragging'); });
   c.addEventListener('dragend', () => c.classList.remove('dragging'));
   c.addEventListener('click', e => {
@@ -160,7 +158,7 @@ function calHandlers(){
     const chip = e.target.closest('.chip');
     if (chip){ openModal(chip.dataset.id); return; }
     if (e.target.closest('.dn') || e.target.closest('.more') || k < todayKey){ boardDay = k; setView('board'); return; }
-    calSel = k; setAddDay(k); renderCalendar(); $('#newTitle').focus();
+    calSel = k; setAddDay(k); renderCalendar(); openAdd(k);
   });
   grid.addEventListener('dragstart', e => { const c = e.target.closest('.chip'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id); });
   grid.addEventListener('dragover', e => {
@@ -445,7 +443,18 @@ function trendChart(el, rows){
   el.innerHTML = s;
 }
 
-/* ================= add form ================= */
+/* ================= Add task pop-up ================= */
+function openAdd(day){
+  if (day) setAddDay(day); else if (!$('#newDay').value || $('#newDay').value < todayKey) setAddDay(boardDay >= todayKey ? boardDay : todayKey);
+  fillNewWho(); $('#addOv').classList.add('on'); setTimeout(() => $('#newTitle').focus(), 0);
+}
+const closeAdd = () => $('#addOv').classList.remove('on');
+function setNewPri(p){ $('#newPri').value = p; document.querySelectorAll('[data-npri]').forEach(b => b.setAttribute('aria-pressed', b.dataset.npri === p)); }
+$('#addOpen').addEventListener('click', () => openAdd());
+$('#addCancel').addEventListener('click', closeAdd);
+$('#addOv').addEventListener('click', e => { if (e.target.id === 'addOv') closeAdd(); const b = e.target.closest('[data-npri]'); if (b) setNewPri(b.dataset.npri); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#addOv').classList.contains('on')){ e.stopPropagation(); closeAdd(); } }, true);
+$('#boardTitle').addEventListener('click', () => { const d = $('#dayPick'); try { d.showPicker(); } catch(_){ d.focus(); } });
 function setAddDay(k){
   const d = !k || k < todayKey ? todayKey : k;
   const inp = $('#newDay'); inp.min = todayKey; inp.value = d;
@@ -471,7 +480,7 @@ $('#addForm').addEventListener('submit', e => {
   }
   state.items.push(item);
   const w = $('#newWho').value; if (w && w !== '+') setAssignee(item, w, true);
-  t.value = ''; tm.value = ''; $('#newDesc').value = ''; commit(); t.focus();
+  t.value = ''; tm.value = ''; $('#newDesc').value = ''; setNewPri('med'); closeAdd(); commit();
 });
 
 /* ================= detail modal ================= */

@@ -6,7 +6,7 @@
 .clnav :is(button,a):hover{background:var(--paper);color:var(--ink)}
 .clnav :is(button,a).on{background:var(--paper);color:var(--accent-ink);box-shadow:var(--shadow),inset 3px 0 0 var(--accent)}
 body.sidenav #clSeg{position:fixed;left:0;top:var(--hdrH,64px);bottom:0;width:210px;z-index:6;border-top:1px solid var(--line)}
-body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add{margin-left:210px}
+body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add, body.sidenav > .pbhead{margin-left:210px}
 body.sidenav #tabs .ftab{display:none}   /* features live in the left menu */
 .sn-main{display:flex;flex-direction:column;gap:2px;margin-bottom:2px}
 .clnav a.sn-master{color:var(--ink);font-weight:700}.sn-chev{margin-left:auto;font-style:normal;padding:2px 9px;border-radius:6px;color:var(--muted);cursor:pointer}.sn-chev:hover{background:var(--line)}
@@ -14,5 +14,5 @@ body.sidenav #tabs .ftab{display:none}   /* features live in the left menu */
 .sn-sub a{padding:7px 10px!important;font-size:13px!important}
 @media (max-width:820px){body.sidenav #tabs .ftab{display:flex}body.sidenav #clSeg{position:static;width:auto;flex:none;display:none}body.sidenav.insubnav #clSeg{display:flex}
   body.sidenav .sn-main,body.sidenav .sn-master,body.sidenav #clSeg > .clnavt{display:none!important}body.sidenav .sn-sub{margin:0;border:0;padding:0;flex-direction:row;flex-wrap:wrap}body.sidenav .sn-sub[hidden]{display:flex!important}
-  body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add{margin-left:0}}
+  body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add, body.sidenav > .pbhead{margin-left:0}}
 @media (max-width:820px){.clnav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px}.clnavt{display:none}.clnav :is(button,a){flex:none}}

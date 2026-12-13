@@ -192,20 +192,34 @@ const OT_LANES = [
   ['other', 'Other', () => true]];
 const otLane = t => (OT_LANES.find(l => l[2](t)) || OT_LANES[OT_LANES.length - 1])[0];
 let orgRemDone = false;
+const OT_SHORT = {review:'Review calls', calls:'Call-backs', notes:'Notes to update', docs:'Documents', tally:'Tally', money:'Payments due', other:'Other'};
+let orgRemKind = '';
+/* one minimal row: a round tick to close it, the title, where it came from, and Open */
+function otLine(t){
+  const open = t.status === 'open';
+  return `<div class="pbr${open ? '' : ' done'}${t.priority === 'high' && open ? ' hi' : ''}" data-ot="${esc(t.id)}" data-otsrc="${t.src}">
+    ${open ? '<button class="pbck" data-otdone title="Close it for everyone" aria-label="Close it for everyone"></button>' : '<span class="pbck on" aria-hidden="true">✓</span>'}
+    <span class="pbrt"><b>${esc(t.title)}</b><span class="stat">${[esc(t.epic || ''), t.owner ? 'Account Manager &amp; Chief only' : '', open ? 'open since ' + esc(agoTxt(t.createdAt || Date.now())) : (t.doneHow === 'auto' ? 'done in the clinic' : 'closed by ' + esc(t.doneName || '')) + ' · ' + esc(fmtTime(t.doneAt))].filter(Boolean).join(' · ')}</span></span>
+    <span class="pbra">${t.link ? '<button class="ghost" data-otopen>Open</button>' : ''}${!open && t.doneHow !== 'auto' ? '<button class="ghost" data-otreopen title="Reopen for everyone">Reopen</button>' : ''}</span></div>`;
+}
+/* Clinic reminders on the Planning Board: one button per kind of work with its count, then that kind's list */
 function renderOrgRem(){
   const host = $('#orgRem'); if (!host) return;
   const oc = orgCtx(); if (!oc || oc.support || !feat('clinic') || !remOn()){ host.innerHTML = ''; return; }
   clLoad(); otWatch();
   const L = otList(), open = otOpen(), done = L.filter(t => t.status === 'done').sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 30);
   const lanes = OT_LANES.map(([k, name]) => ({k, name, xs:open.filter(t => otLane(t) === k)})).filter(l => l.xs.length);
-  host.innerHTML = `<div class="orgrem${orgRemOpen ? ' open' : ''}">
-    <button class="orh" data-ortoggle><span class="chev">${orgRemOpen ? '▾' : '▸'}</span><b>Organization reminders</b><span class="orn${open.length ? ' on' : ''}">${open.length} open</span>
-     <span class="sp"></span>${lanes.map(l => `<span class="orchip">${esc(l.name.split(' ·')[0])} <b>${l.xs.length}</b></span>`).join('')}</button>
-    ${orgRemOpen ? `<div class="orboard">${lanes.map(l => `<div class="orlane"><div class="orct"><i class="dot s-todo"></i>${esc(l.name)}<span class="n">${l.xs.length}</span></div>${l.xs.map(otRow).join('')}</div>`).join('') || '<div class="empty" style="margin:0 14px 14px">Nothing open. 🎉</div>'}</div>
-      <div class="ordone">${done.length ? `<button class="linkbtn" data-ordone>${orgRemDone ? '▾' : '▸'} Closed in the last 14 days (${done.length})</button>${orgRemDone ? `<div class="orboard"><div class="orlane wide">${done.map(otRow).join('')}</div></div>` : ''}` : ''}</div>` : ''}</div>`;
+  if (!lanes.some(l => l.k === orgRemKind)) orgRemKind = lanes.length ? lanes[0].k : '';
+  const cur = lanes.find(l => l.k === orgRemKind);
+  host.innerHTML = `<div class="orgrem pbrem${orgRemOpen ? ' open' : ''}">
+    <div class="pbrh"><h2>Clinic reminders</h2><span class="stat">${open.length ? open.length + ' open' : 'All done'}</span><span class="sp"></span><button class="ghost" data-ortoggle>${orgRemOpen ? 'Hide' : 'Show'}</button></div>
+    ${orgRemOpen ? `${lanes.length ? `<div class="pbkinds">${lanes.map(l => `<button class="wchip${l.k === orgRemKind ? ' on' : ''}" data-orkind="${l.k}" title="${esc(l.name)}">${esc(OT_SHORT[l.k] || l.name)} <b>${l.xs.length}</b></button>`).join('')}</div>
+      <div class="pblist">${cur.xs.map(otLine).join('')}</div>` : '<p class="stat" style="margin:0">Nothing open.</p>'}
+      ${done.length ? `<button class="ghost pbclosed" data-ordone>${orgRemDone ? 'Hide' : 'Show'} closed in the last 14 days (${done.length})</button>${orgRemDone ? `<div class="pblist">${done.map(otLine).join('')}</div>` : ''}` : ''}` : ''}</div>`;
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-ordone]')){ orgRemDone = !orgRemDone; return renderOrgRem(); }
+  const ok = e.target.closest('[data-orkind]'); if (ok){ orgRemKind = ok.dataset.orkind; return renderOrgRem(); }
   if (e.target.closest('[data-ortoggle]')){ orgRemOpen = !orgRemOpen; try { localStorage.setItem('zl-orgrem', orgRemOpen ? '1' : '0'); } catch(_){} return renderOrgRem(); }
   const r = e.target.closest('[data-ot]'); if (!r) return;
   const t = otList().find(x => x.id === r.dataset.ot && x.src === r.dataset.otsrc); if (!t) return;

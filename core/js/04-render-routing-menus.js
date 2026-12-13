@@ -13,11 +13,11 @@ function render(){
   const v = state.settings.view, agenda = AGENDA_VIEWS.includes(v);
   applyTabOrder();
   document.querySelectorAll('#tabs [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === (AGENDA_VIEWS.includes(v) ? 'board' : v)));
-  document.querySelectorAll('.plannav button').forEach(b => b.classList.toggle('on', b.dataset.pn === (['board', 'calendar'].includes(v) ? 'board' : v)));
+  document.querySelectorAll('.plannav :is(button,a)').forEach(b => b.classList.toggle('on', b.dataset.pn === (['board', 'calendar'].includes(v) ? 'board' : v)));
   const pm = v === 'calendar' ? state.settings.calMode : 'day';
   document.querySelectorAll('.planSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === pm));
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
-  $('#addForm').hidden = !agenda;
+  $('#pbHead').hidden = !agenda;
   if (agenda) fillNewWho();
   const noTabs = ![...document.querySelectorAll('#tabs [data-view]')].some(b => !b.hidden);
   if (noTabs) document.querySelectorAll('.view').forEach(s => s.hidden = true);

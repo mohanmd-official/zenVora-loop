@@ -60,7 +60,7 @@ document.addEventListener('keydown', e => {
   if (!appReady || typing || ov.classList.contains('on') || e.metaKey || e.ctrlKey || e.altKey) return;
   const v = Object.assign({'1':'board', '2':'calendar', '3':'all', '4':'insights', '6':'org'}, Object.fromEntries(ZL.views().filter(([, d]) => d.key).map(([k, d]) => [d.key, k])))[e.key];
   if (v){ setView(v); e.preventDefault(); }
-  if (e.key === 'n'){ $('#newTitle').focus(); e.preventDefault(); }
+  if (e.key === 'n' && agendaOn()){ openAdd(); e.preventDefault(); }
 });
 
 let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (state.settings.view === 'insights') renderInsights(); if (sideNavOn()) renderSideNav(); }, 150); });

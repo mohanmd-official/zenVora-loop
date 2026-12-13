@@ -163,11 +163,13 @@ function renderWhoBar(items){
   const none = items.filter(it => !it.assignee).length;
   if (team.who !== 'all' && !m.has(team.who) && !(team.who === '' && none)) team.who = 'all';
   const n = k => items.filter(it => whoKey(it) === k).length;
-  host.innerHTML = `<div class="who"><span class="wl">Assignee</span>
-    <button class="wchip${team.who === 'all' ? ' on' : ''}" data-who="all">All <b>${items.length}</b></button>
-    ${[...m].sort((a, b) => (b[0] === 'u:' + myUid()) - (a[0] === 'u:' + myUid()) || a[1].localeCompare(b[1])).map(([k, name]) => `<button class="wav${team.who === k ? ' on' : ''}" data-who="${esc(k)}" title="${esc(name)}: ${plural(n(k), 'task')}">${avatar(name)}<span class="wn">${n(k)}</span></button>`).join('')}
+  // Everyone · Mine · each person (like the staff buttons on Attendance)
+  const me = 'u:' + myUid(), nm = (k, name) => k === me ? 'Mine' : firstName(name) || name;
+  host.innerHTML = `<div class="who">
+    <button class="wchip${team.who === 'all' ? ' on' : ''}" data-who="all">Everyone <b>${items.length}</b></button>
+    ${[...m].sort((a, b) => (b[0] === me) - (a[0] === me) || a[1].localeCompare(b[1])).map(([k, name]) => `<button class="wchip${team.who === k ? ' on' : ''}" data-who="${esc(k)}" title="${esc(name)}">${esc(nm(k, name))} <b>${n(k)}</b></button>`).join('')}
     ${none && m.size ? `<button class="wchip${team.who === '' ? ' on' : ''}" data-who="">Unassigned <b>${none}</b></button>` : ''}
-    <span class="sp"></span><button class="ghost" id="teamBtn" title="People you can give tasks to">👥 Team</button></div>`;
+    <span class="sp"></span><button class="ghost" id="teamBtn" title="People you can give tasks to">Team</button></div>`;
 }
 function whoFilterOpts(sel){
   const m = new Map(); state.items.forEach(it => { if (it.assignee) m.set(whoKey(it), it.assignee.name); });

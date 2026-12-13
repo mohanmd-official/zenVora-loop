@@ -57,32 +57,32 @@
 <nav class="clnav" id="clSeg" hidden></nav>
 <div class="supbar" id="supBar" hidden></div>
 
+<div class="pbhead" id="pbHead"><h1>Planning Board</h1><span class="sp"></span><button class="primary" type="button" id="addOpen">+ Add task</button></div>
+<div class="ov" id="addOv"><div class="modal pbdlg" role="dialog" aria-label="Add task">
 <form class="add" id="addForm">
-  <input id="newTitle" placeholder="Add a task for today…" autocomplete="off">
-  <input id="newDesc" placeholder="Description (optional)" autocomplete="off" title="What needs to be done: details, links, acceptance criteria">
-  <input type="date" id="newDay" title="Scheduled day">
-  <input type="time" id="newTime" title="Due time (optional): you get a reminder, and it turns red if still in To Do after this">
-  <select id="newPri" title="Priority">
-    <option value="low">Low</option><option value="med" selected>Medium</option><option value="high">High</option>
-  </select>
-  <select id="newWho" title="Assignee"></select>
-  <button class="primary" type="submit">Add</button>
-</form>
+  <h2>Add task</h2>
+  <label>Task<input id="newTitle" placeholder="What needs doing?" autocomplete="off"></label>
+  <label>Notes (optional)<input id="newDesc" placeholder="Anything to remember" autocomplete="off"></label>
+  <div class="pb2"><label>Day<input type="date" id="newDay"></label><label>Time (optional)<input type="time" id="newTime" title="You get a reminder, and it turns red if still in To do after this"></label></div>
+  <div class="pblab">Priority<div class="pbpri"><button type="button" data-npri="high">High</button><button type="button" data-npri="med" aria-pressed="true">Medium</button><button type="button" data-npri="low">Low</button></div>
+    <select id="newPri" hidden><option value="low">Low</option><option value="med" selected>Medium</option><option value="high">High</option></select></div>
+  <label>Give to<select id="newWho"></select></label>
+  <div class="pbfoot"><span class="sp"></span><button type="button" class="ghost" id="addCancel">Cancel</button><button class="primary" type="submit">Add task</button></div>
+</form></div></div>
 
 <!-- BOARD -->
 <section class="view" id="v-board">
-  <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   <div class="vbar">
     <div class="daynav">
-      <button id="prevDay" title="Previous day">‹</button>
-      <input type="date" id="dayPick" title="Jump to a day">
-      <button id="nextDay" title="Next day">›</button>
+      <button id="prevDay" title="Previous day" aria-label="Previous day">‹</button>
+      <strong id="boardTitle" title="Pick a day"></strong><input type="date" id="dayPick" class="pbpick" aria-label="Jump to a day">
+      <button id="nextDay" title="Next day" aria-label="Next day">›</button>
       <button id="todayBtn">Today</button>
     </div>
-    <strong id="boardTitle"></strong>
-    <div class="seg planSeg" title="Planning board view"><button data-m="day">Daily</button><button data-m="week">Weekly</button><button data-m="month">Monthly</button></div>
+    <div class="seg planSeg" title="Planning board view"><button data-m="day">Day</button><button data-m="week">Week</button><button data-m="month">Month</button></div>
     <span class="sp"></span>
     <span class="stat" id="boardStat"></span>
+    <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   </div>
   <div id="orgRem"></div>
   <div id="whoBar"></div>
@@ -92,14 +92,14 @@
 
 <!-- CALENDAR -->
 <section class="view" id="v-calendar" hidden>
-  <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   <div class="vbar">
     <div class="daynav">
       <button id="calPrev">‹</button><button id="calToday">Today</button><button id="calNext">›</button>
     </div>
     <strong id="calTitle"></strong>
-    <div class="seg planSeg" title="Planning board view"><button data-m="day">Daily</button><button data-m="week">Weekly</button><button data-m="month">Monthly</button></div>
+    <div class="seg planSeg" title="Planning board view"><button data-m="day">Day</button><button data-m="week">Week</button><button data-m="month">Month</button></div>
     <span class="sp"></span>
+    <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   </div>
   <div class="hint">Click + (or an empty spot) on a day to add a task to it · drag a task onto another day to reschedule · click a date number to open that day in Daily view</div>
   <div class="calwrap"><div class="cal-head" id="calHead"></div><div class="cal-grid" id="cal"></div></div>
@@ -107,7 +107,6 @@
 
 <!-- ALL TASKS -->
 <section class="view" id="v-all" hidden>
-  <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   <div class="vbar">
     <input type="search" id="q" placeholder="Search tasks, notes, comments…">
     <div class="seg" id="fStatus">
@@ -122,6 +121,7 @@
     <select id="fWho" title="Assignee"></select>
     <span class="sp"></span>
     <div class="seg" id="allLayout"><button data-l="list">☰ List</button><button data-l="board">▦ Board</button></div>
+    <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   </div>
   <div class="stat summary" id="allSummary"></div>
   <div class="allbody" id="allBody"></div>
@@ -129,11 +129,11 @@
 
 <!-- INSIGHTS -->
 <section class="view" id="v-insights" hidden>
-  <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   <div class="vbar">
     <div class="seg" id="insMode"><button data-m="week">Week</button><button data-m="month">Month</button></div>
     <div class="daynav"><button id="insPrev">‹</button><button id="insNow">This week</button><button id="insNext">›</button></div>
     <strong id="insTitle"></strong>
+    <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   </div>
   <div class="ins" id="insBody"></div>
 </section>

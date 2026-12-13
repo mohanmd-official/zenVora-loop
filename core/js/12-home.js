@@ -149,7 +149,7 @@ $('#homeBody').addEventListener('click', e => {
   const tk = e.target.closest('[data-task]'); if (tk){ const it = byId(tk.dataset.task); if (it && ZL.linkOwner(it.link)) return openLink(it.link); return openModal(tk.dataset.task); }
   const qa = e.target.closest('[data-qa]');
   if (qa){ const k = qa.dataset.qa;
-    if (k === 'newtask'){ setView('board'); setTimeout(() => $('#newTitle').focus(), 50); }
+    if (k === 'newtask'){ setView('board'); openAdd(); }
     if (home.qa && home.qa[k]) return home.qa[k]();
     if (k === 'onboard'){ setView('orgs'); $('#onboardBtn').click(); }
   }

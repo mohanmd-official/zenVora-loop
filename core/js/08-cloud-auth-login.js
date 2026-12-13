@@ -50,7 +50,6 @@ function startApp(){
     setInterval(checkReminders, 15000);
     setInterval(() => { if (appReady && AGENDA_VIEWS.includes(state.settings.view) && !ov.classList.contains('on') && document.activeElement.tagName !== 'SELECT') render(); }, 60000);
   }
-  $('#newTitle').focus();
 }
 
 async function boot(){

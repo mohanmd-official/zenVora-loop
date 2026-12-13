@@ -456,7 +456,7 @@ label.ckl input{width:auto;margin:0}
 .clnav :is(button,a):hover{background:var(--paper);color:var(--ink)}
 .clnav :is(button,a).on{background:var(--paper);color:var(--accent-ink);box-shadow:var(--shadow),inset 3px 0 0 var(--accent)}
 body.sidenav #clSeg{position:fixed;left:0;top:var(--hdrH,64px);bottom:0;width:210px;z-index:6;border-top:1px solid var(--line)}
-body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add{margin-left:210px}
+body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add, body.sidenav > .pbhead{margin-left:210px}
 body.sidenav #tabs .ftab{display:none}   /* features live in the left menu */
 .sn-main{display:flex;flex-direction:column;gap:2px;margin-bottom:2px}
 .clnav a.sn-master{color:var(--ink);font-weight:700}.sn-chev{margin-left:auto;font-style:normal;padding:2px 9px;border-radius:6px;color:var(--muted);cursor:pointer}.sn-chev:hover{background:var(--line)}
@@ -464,7 +464,7 @@ body.sidenav #tabs .ftab{display:none}   /* features live in the left menu */
 .sn-sub a{padding:7px 10px!important;font-size:13px!important}
 @media (max-width:820px){body.sidenav #tabs .ftab{display:flex}body.sidenav #clSeg{position:static;width:auto;flex:none;display:none}body.sidenav.insubnav #clSeg{display:flex}
   body.sidenav .sn-main,body.sidenav .sn-master,body.sidenav #clSeg > .clnavt{display:none!important}body.sidenav .sn-sub{margin:0;border:0;padding:0;flex-direction:row;flex-wrap:wrap}body.sidenav .sn-sub[hidden]{display:flex!important}
-  body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add{margin-left:0}}
+  body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add, body.sidenav > .pbhead{margin-left:0}}
 @media (max-width:820px){.clnav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px}.clnavt{display:none}.clnav :is(button,a){flex:none}}
 /* home */
 .hbanner{height:150px;display:flex;align-items:flex-end;gap:14px;padding:0 24px 42px;color:#fff;position:relative}
@@ -1361,7 +1361,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
 .clnav{background:color-mix(in srgb,var(--paper) 82%,transparent);border-right:0}
 @media (min-width:821px){
   body.sidenav #clSeg{left:12px;top:calc(var(--hdrH,64px) + 12px);bottom:12px;width:200px;border-radius:24px;border:0;box-shadow:var(--shadow)}
-  body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add{margin-left:224px}
+  body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add, body.sidenav > .pbhead{margin-left:224px}
 }
 .clnav :is(button,a){border-radius:999px;padding:9px 12px;color:var(--ink);font-weight:500}
 .clnav :is(button,a):hover{background:var(--paper2)}
@@ -1395,6 +1395,84 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
   .clnav :is(button,a){min-height:40px}
   .kpi .kv{font-size:22px}
   .box,.hw,.kpi{border-radius:22px}
+}
+/* ---------- Planning Board, minimal: title + "+ Add task", one bar for day / view / pages, Clinic reminders card,
+   Everyone · Mine · person chips, light columns and cards; Add task is a pop-up ---------- */
+.pbhead{display:flex;align-items:center;gap:12px;padding:20px 18px 2px}
+.pbhead[hidden]{display:none}
+.pbhead h1{margin:0;font-size:24px;font-weight:600}.pbhead .sp{flex:1}
+.pbhead .primary{min-height:44px;border-radius:22px;padding:0 20px;font-weight:500}
+/* the bar: ‹ Today · Thu 10 Dec ›  [Day Week Month]  ……  Board · All tasks · Insights */
+.view .vbar{flex-wrap:wrap;gap:10px}
+.view .vbar .plannav{margin:0 0 0 auto;border:0;padding:0;display:flex;gap:18px;background:none}
+.view .vbar .plannav a{padding:0;min-height:40px;display:inline-flex;align-items:center;color:var(--muted);font-weight:500;font-size:14px;border:0;border-radius:0;background:none}
+.view .vbar .plannav a.on{color:var(--accent-ink);font-weight:600;box-shadow:inset 0 -2px var(--accent-ink)}
+.view .vbar .daynav{display:flex;align-items:center;gap:4px;position:relative}
+.view .vbar .daynav > button{min-width:40px;height:40px;border-radius:20px;padding:0 12px}
+#todayBtn:disabled{display:none}
+#boardTitle{padding:0 8px;font-weight:500;cursor:pointer;white-space:nowrap}
+.pbpick{position:absolute;left:44px;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.view .vbar .planSeg{border:0;border-radius:22px;padding:4px;background:var(--paper);gap:4px}
+.view .vbar .planSeg button{border:0!important;border-radius:18px;min-height:36px;padding:0 14px;font-size:14px;background:none;color:var(--muted)}
+.view .vbar .planSeg button.on{background:var(--panel);color:var(--accent-ink);font-weight:600}
+#boardStat{font-size:13px}
+/* Everyone · Mine · person */
+#whoBar .who{display:flex;align-items:center;gap:8px;padding:4px 18px 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.who .wchip,.pbkinds .wchip{flex:none;min-height:40px;padding:0 16px;border-radius:20px;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);white-space:nowrap;cursor:pointer}
+.who .wchip b,.pbkinds .wchip b{margin-left:4px;font-weight:600;color:inherit;opacity:.7}
+.who .wchip.on,#whoBar .who .wchip.on,.pbkinds .wchip.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.who .wchip.on b,.pbkinds .wchip.on b{color:inherit;opacity:1}
+#whoBar .who .sp{flex:1}#teamBtn{min-height:40px;color:var(--muted);flex:none}
+/* columns and cards */
+.board .col{border:0;border-radius:20px;background:color-mix(in srgb,var(--paper) 60%,transparent)}
+.board .col h2{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;padding:14px 16px 6px;color:var(--ink)}
+.board .col h2 .n{background:none;font-weight:400;color:var(--muted);font-size:13px}
+.board .empty{border:1px dashed var(--line);border-radius:14px;font-size:13px}
+.board .card{border:0!important;border-radius:14px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.board .card .t{font-weight:500;font-size:15px}
+.board .card .cdesc{font-size:13px;color:var(--muted)}
+.board .card .meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:6px;font-size:13px;color:var(--muted)}
+.board .card .meta .sp{flex:1}
+.board .card .pri{all:unset;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.board .card .pri i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.board .card .pri.p-high i{background:var(--high)}.board .card .pri.p-med i{background:var(--prog)}.board .card .pri.p-low i{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.board .card .meta .mv{display:inline-flex;gap:2px}.board .card .meta .mv button{min-height:28px;padding:0 6px;font-size:11px}
+@media (hover:hover){.board .card .meta .mv{opacity:0;transition:opacity .12s}.board .card:hover .meta .mv{opacity:1}}
+.board .col[data-s=done] .card .t{color:var(--muted);text-decoration:line-through}
+.board .card::before{display:none}
+.board .card.overdue{box-shadow:inset 3px 0 var(--high),0 1px 2px rgba(0,0,0,.05)}
+/* the Add task pop-up */
+.pbdlg{width:min(520px,100%);padding:26px}
+.pbdlg #addForm{display:flex;flex-direction:column;gap:14px;padding:0;margin:0}
+.pbdlg h2{margin:0;font-size:20px;font-weight:600}
+.pbdlg label,.pbdlg .pblab{margin:0;text-transform:none;letter-spacing:0;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;min-width:0}
+.pbdlg #addForm :is(input,select){height:44px;font-size:15px;width:100%;max-width:none;min-width:0;flex:none;box-sizing:border-box}
+.pb2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pbpri{display:flex;gap:8px;flex-wrap:wrap}
+.pbpri button{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:14px}
+.pbpri button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.pbfoot{display:flex;gap:8px;align-items:center;padding-top:4px}.pbfoot .sp{flex:1}.pbfoot button{min-height:44px}
+.pbfoot .ghost{border:0;background:none;color:var(--muted)}.pbfoot .primary{border-radius:22px;padding:0 24px}
+/* Clinic reminders card */
+.orgrem.pbrem{border:0;border-radius:24px;background:var(--paper);margin:0 18px 12px;padding:18px 22px;display:flex;flex-direction:column;gap:12px;overflow:visible}
+.pbrh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pbrh h2{margin:0;font-size:18px;font-weight:600}.pbrh .sp{flex:1}
+.pbrh .ghost{min-height:36px;color:var(--muted);border:0;background:none}
+.pbkinds{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.pblist{max-height:380px;overflow-y:auto}
+.pbr{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px;border-top:1px solid var(--line)}
+.pbr b{font-weight:500}.pbr .stat{display:block;font-size:13px}
+.pbck{width:22px;height:22px;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 55%,transparent);background:none;padding:0;cursor:pointer;display:grid;place-items:center;font-size:12px}
+.pbck:hover{border-color:var(--done);background:color-mix(in srgb,var(--done) 12%,transparent)}
+.pbck.on{border-color:var(--done);background:var(--done);color:#fff;cursor:default}
+.pbr.hi .pbck{border-color:var(--high)}
+.pbr.done b{text-decoration:line-through;color:var(--muted)}
+.pbra{display:flex;gap:4px}.pbra .ghost{border:0;background:none;color:var(--accent-ink);font-weight:500;min-height:36px;padding:0 6px}
+.pbclosed{align-self:flex-start;border:0;background:none;color:var(--muted);font-size:13px;padding:0}
+@media (max-width:760px){
+  .pbhead{padding:14px 14px 2px}.pbhead h1{font-size:20px}
+  .view .vbar .plannav{margin:0;width:100%}
+  .orgrem.pbrem{margin:0 12px 12px;padding:16px}
+  .pb2{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -1438,32 +1516,32 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
 <nav class="clnav" id="clSeg" hidden></nav>
 <div class="supbar" id="supBar" hidden></div>
 
+<div class="pbhead" id="pbHead"><h1>Planning Board</h1><span class="sp"></span><button class="primary" type="button" id="addOpen">+ Add task</button></div>
+<div class="ov" id="addOv"><div class="modal pbdlg" role="dialog" aria-label="Add task">
 <form class="add" id="addForm">
-  <input id="newTitle" placeholder="Add a task for today…" autocomplete="off">
-  <input id="newDesc" placeholder="Description (optional)" autocomplete="off" title="What needs to be done: details, links, acceptance criteria">
-  <input type="date" id="newDay" title="Scheduled day">
-  <input type="time" id="newTime" title="Due time (optional): you get a reminder, and it turns red if still in To Do after this">
-  <select id="newPri" title="Priority">
-    <option value="low">Low</option><option value="med" selected>Medium</option><option value="high">High</option>
-  </select>
-  <select id="newWho" title="Assignee"></select>
-  <button class="primary" type="submit">Add</button>
-</form>
+  <h2>Add task</h2>
+  <label>Task<input id="newTitle" placeholder="What needs doing?" autocomplete="off"></label>
+  <label>Notes (optional)<input id="newDesc" placeholder="Anything to remember" autocomplete="off"></label>
+  <div class="pb2"><label>Day<input type="date" id="newDay"></label><label>Time (optional)<input type="time" id="newTime" title="You get a reminder, and it turns red if still in To do after this"></label></div>
+  <div class="pblab">Priority<div class="pbpri"><button type="button" data-npri="high">High</button><button type="button" data-npri="med" aria-pressed="true">Medium</button><button type="button" data-npri="low">Low</button></div>
+    <select id="newPri" hidden><option value="low">Low</option><option value="med" selected>Medium</option><option value="high">High</option></select></div>
+  <label>Give to<select id="newWho"></select></label>
+  <div class="pbfoot"><span class="sp"></span><button type="button" class="ghost" id="addCancel">Cancel</button><button class="primary" type="submit">Add task</button></div>
+</form></div></div>
 
 <!-- BOARD -->
 <section class="view" id="v-board">
-  <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   <div class="vbar">
     <div class="daynav">
-      <button id="prevDay" title="Previous day">‹</button>
-      <input type="date" id="dayPick" title="Jump to a day">
-      <button id="nextDay" title="Next day">›</button>
+      <button id="prevDay" title="Previous day" aria-label="Previous day">‹</button>
+      <strong id="boardTitle" title="Pick a day"></strong><input type="date" id="dayPick" class="pbpick" aria-label="Jump to a day">
+      <button id="nextDay" title="Next day" aria-label="Next day">›</button>
       <button id="todayBtn">Today</button>
     </div>
-    <strong id="boardTitle"></strong>
-    <div class="seg planSeg" title="Planning board view"><button data-m="day">Daily</button><button data-m="week">Weekly</button><button data-m="month">Monthly</button></div>
+    <div class="seg planSeg" title="Planning board view"><button data-m="day">Day</button><button data-m="week">Week</button><button data-m="month">Month</button></div>
     <span class="sp"></span>
     <span class="stat" id="boardStat"></span>
+    <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   </div>
   <div id="orgRem"></div>
   <div id="whoBar"></div>
@@ -1473,14 +1551,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
 
 <!-- CALENDAR -->
 <section class="view" id="v-calendar" hidden>
-  <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   <div class="vbar">
     <div class="daynav">
       <button id="calPrev">‹</button><button id="calToday">Today</button><button id="calNext">›</button>
     </div>
     <strong id="calTitle"></strong>
-    <div class="seg planSeg" title="Planning board view"><button data-m="day">Daily</button><button data-m="week">Weekly</button><button data-m="month">Monthly</button></div>
+    <div class="seg planSeg" title="Planning board view"><button data-m="day">Day</button><button data-m="week">Week</button><button data-m="month">Month</button></div>
     <span class="sp"></span>
+    <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   </div>
   <div class="hint">Click + (or an empty spot) on a day to add a task to it · drag a task onto another day to reschedule · click a date number to open that day in Daily view</div>
   <div class="calwrap"><div class="cal-head" id="calHead"></div><div class="cal-grid" id="cal"></div></div>
@@ -1488,7 +1566,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
 
 <!-- ALL TASKS -->
 <section class="view" id="v-all" hidden>
-  <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   <div class="vbar">
     <input type="search" id="q" placeholder="Search tasks, notes, comments…">
     <div class="seg" id="fStatus">
@@ -1503,6 +1580,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
     <select id="fWho" title="Assignee"></select>
     <span class="sp"></span>
     <div class="seg" id="allLayout"><button data-l="list">☰ List</button><button data-l="board">▦ Board</button></div>
+    <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   </div>
   <div class="stat summary" id="allSummary"></div>
   <div class="allbody" id="allBody"></div>
@@ -1510,11 +1588,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
 
 <!-- INSIGHTS -->
 <section class="view" id="v-insights" hidden>
-  <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   <div class="vbar">
     <div class="seg" id="insMode"><button data-m="week">Week</button><button data-m="month">Month</button></div>
     <div class="daynav"><button id="insPrev">‹</button><button id="insNow">This week</button><button id="insNext">›</button></div>
     <strong id="insTitle"></strong>
+    <div class="htabs plannav"><a data-pn="board" href="#/board">Board</a><a data-pn="all" href="#/all">All tasks</a><a data-pn="insights" href="#/insights">Insights</a></div>
   </div>
   <div class="ins" id="insBody"></div>
 </section>
@@ -1909,11 +1987,11 @@ function render(){
   const v = state.settings.view, agenda = AGENDA_VIEWS.includes(v);
   applyTabOrder();
   document.querySelectorAll('#tabs [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === (AGENDA_VIEWS.includes(v) ? 'board' : v)));
-  document.querySelectorAll('.plannav button').forEach(b => b.classList.toggle('on', b.dataset.pn === (['board', 'calendar'].includes(v) ? 'board' : v)));
+  document.querySelectorAll('.plannav :is(button,a)').forEach(b => b.classList.toggle('on', b.dataset.pn === (['board', 'calendar'].includes(v) ? 'board' : v)));
   const pm = v === 'calendar' ? state.settings.calMode : 'day';
   document.querySelectorAll('.planSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === pm));
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
-  $('#addForm').hidden = !agenda;
+  $('#pbHead').hidden = !agenda;
   if (agenda) fillNewWho();
   const noTabs = ![...document.querySelectorAll('#tabs [data-view]')].some(b => !b.hidden);
   if (noTabs) document.querySelectorAll('.view').forEach(s => s.hidden = true);
@@ -2079,7 +2157,7 @@ function renderBoard(){
   $('#dayPick').value = boardDay;
   $('#todayBtn').disabled = boardDay === todayKey;
   const rel = relDay(boardDay);
-  $('#boardTitle').textContent = (/^(Today|Tomorrow|Yesterday)$/.test(rel) ? rel + ' · ' : '') + fmtLong(boardDay);
+  $('#boardTitle').textContent = (/^(Today|Tomorrow|Yesterday)$/.test(rel) ? rel + ' · ' : '') + parseDay(boardDay).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
   const done = items.filter(i => i.status === 'done' && !i._snap).length;
   $('#boardStat').textContent = items.length ? `${done}/${items.length} done` : '';
   const b = $('#roBanner');
@@ -2091,9 +2169,6 @@ function renderBoard(){
     b.hidden = false;
   } else if (boardDay > todayKey){
     b.textContent = `🗓 Planning ahead for ${fmtShort(boardDay)}. Tasks added now go onto that day.`;
-    b.hidden = false;
-  } else if (!items.length){
-    b.textContent = '✨ Plan smarter. Live better. Add your first task for today above.';
     b.hidden = false;
   } else b.hidden = true;
   buildColumns($('#board'), items.filter(whoMatch), {ro:past});
@@ -2109,6 +2184,7 @@ function openDoneList(xs){
   $('#dlQ').oninput = e => { const q = e.target.value.trim().toLowerCase(); $('#teamModal').querySelectorAll('.dlrow').forEach(r => r.hidden = q && !r.textContent.toLowerCase().includes(q)); };
   $('#teamModal').querySelectorAll('[data-dl]').forEach(r => r.onclick = () => { $('#teamOv').classList.remove('on'); openModal(r.dataset.dl); });
 }
+const COL_SHORT = {todo:'To do', prog:'In progress', done:'Done'};
 function buildColumns(host, items, opt = {}){
   host.innerHTML = '';
   COLS.forEach(col => {
@@ -2123,9 +2199,9 @@ function buildColumns(host, items, opt = {}){
     if (col.id === 'done' && !opt.ro && list.length > DONE_SHOW){ list = list.slice().sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); more = list; list = list.slice(0, DONE_SHOW); }
     const el = document.createElement('section');
     el.className = 'col'; el.dataset.s = col.id;
-    el.innerHTML = `<h2><i class="dot s-${col.id}"></i>${col.name}<span class="n">${more.length || list.length}</span></h2><div class="list"></div>`;
+    el.innerHTML = `<h2><i class="dot s-${col.id}"></i>${COL_SHORT[col.id] || col.name}<span class="n">${more.length || list.length}</span></h2><div class="list"></div>`;
     const L = el.querySelector('.list');
-    if (!list.length) L.innerHTML = `<div class="empty">${opt.ro ? '—' : 'Drop tasks here'}</div>`;
+    if (!list.length) L.innerHTML = `<div class="empty">${opt.ro ? '—' : 'Nothing here'}</div>`;
     list.forEach(it => L.appendChild(cardEl(it, opt)));
     if (more.length){ const bt = document.createElement('button'); bt.className = 'ghost doneall'; bt.textContent = `View all completed (${more.length}) →`; bt.onclick = () => openDoneList(more); L.appendChild(bt); }
     host.appendChild(el);
@@ -2165,12 +2241,12 @@ function cardEl(it, opt = {}){
   if (showRem) tags += `<span class="rem ${it.remindAt <= now ? 'due' : ''}" title="Due time">⏰ ${esc(fmtTime(it.remindAt))}</span>`;
   if (nc) tags += `<span class="cc" title="${plural(nc, 'comment')}">💬 ${nc}</span>`;
   const from = it.shared && it.createdBy && it.createdBy !== myUid() ? `<span class="from" title="Given to you by ${esc(it.createdByName || '')}">from ${esc(firstName(it.createdByName || '') || 'a colleague')}</span>` : '';
-  const who = it.assignee ? avatar(it.assignee.name, 'sm') : '<span class="av sm none" title="Unassigned">?</span>';
-  c.innerHTML = `<div class="ctop"><span class="pri p-${it.priority}">${PRI_NAME[it.priority]}</span>${it.epic ? `<span class="epic" title="Added automatically by a feature (e.g. the clinic)">${esc(it.epic)}</span>` : ''}${from}<span class="sp"></span>${who}</div>
-    <div class="t">${esc(it.title)}</div>${it.desc ? `<div class="cdesc">${esc(it.desc)}</div>` : ''}
-    <div class="meta">${tags}${ro ? '' : `<span class="mv">
-      ${idx > 0 ? '<button class="ghost" data-mv="-1" title="Move back">◀</button>' : ''}
-      ${idx < 2 ? '<button class="ghost" data-mv="1" title="Move forward">▶</button>' : ''}</span>`}</div>`;
+  const who = it.assignee ? avatar(it.assignee.name, 'sm') : '';
+  // minimal card: title, notes, then one line of priority · tags · who it's for (◀ ▶ show on hover)
+  c.innerHTML = `<div class="t">${esc(it.title)}</div>${it.desc ? `<div class="cdesc">${esc(it.desc)}</div>` : ''}
+    <div class="meta"><span class="pri p-${it.priority}"><i></i>${PRI_NAME[it.priority]}</span>${it.epic ? `<span class="epic" title="Added automatically by a feature (e.g. the clinic)">${esc(it.epic)}</span>` : ''}${from}${tags}<span class="sp"></span>${ro ? '' : `<span class="mv">
+      ${idx > 0 ? '<button class="ghost" data-mv="-1" title="Move back" aria-label="Move back">◀</button>' : ''}
+      ${idx < 2 ? '<button class="ghost" data-mv="1" title="Move forward" aria-label="Move forward">▶</button>' : ''}</span>`}${who}</div>`;
   c.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', it.id); c.classList.add('dragging'); });
   c.addEventListener('dragend', () => c.classList.remove('dragging'));
   c.addEventListener('click', e => {
@@ -2231,7 +2307,7 @@ function calHandlers(){
     const chip = e.target.closest('.chip');
     if (chip){ openModal(chip.dataset.id); return; }
     if (e.target.closest('.dn') || e.target.closest('.more') || k < todayKey){ boardDay = k; setView('board'); return; }
-    calSel = k; setAddDay(k); renderCalendar(); $('#newTitle').focus();
+    calSel = k; setAddDay(k); renderCalendar(); openAdd(k);
   });
   grid.addEventListener('dragstart', e => { const c = e.target.closest('.chip'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id); });
   grid.addEventListener('dragover', e => {
@@ -2516,7 +2592,18 @@ function trendChart(el, rows){
   el.innerHTML = s;
 }
 
-/* ================= add form ================= */
+/* ================= Add task pop-up ================= */
+function openAdd(day){
+  if (day) setAddDay(day); else if (!$('#newDay').value || $('#newDay').value < todayKey) setAddDay(boardDay >= todayKey ? boardDay : todayKey);
+  fillNewWho(); $('#addOv').classList.add('on'); setTimeout(() => $('#newTitle').focus(), 0);
+}
+const closeAdd = () => $('#addOv').classList.remove('on');
+function setNewPri(p){ $('#newPri').value = p; document.querySelectorAll('[data-npri]').forEach(b => b.setAttribute('aria-pressed', b.dataset.npri === p)); }
+$('#addOpen').addEventListener('click', () => openAdd());
+$('#addCancel').addEventListener('click', closeAdd);
+$('#addOv').addEventListener('click', e => { if (e.target.id === 'addOv') closeAdd(); const b = e.target.closest('[data-npri]'); if (b) setNewPri(b.dataset.npri); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#addOv').classList.contains('on')){ e.stopPropagation(); closeAdd(); } }, true);
+$('#boardTitle').addEventListener('click', () => { const d = $('#dayPick'); try { d.showPicker(); } catch(_){ d.focus(); } });
 function setAddDay(k){
   const d = !k || k < todayKey ? todayKey : k;
   const inp = $('#newDay'); inp.min = todayKey; inp.value = d;
@@ -2542,7 +2629,7 @@ $('#addForm').addEventListener('submit', e => {
   }
   state.items.push(item);
   const w = $('#newWho').value; if (w && w !== '+') setAssignee(item, w, true);
-  t.value = ''; tm.value = ''; $('#newDesc').value = ''; commit(); t.focus();
+  t.value = ''; tm.value = ''; $('#newDesc').value = ''; setNewPri('med'); closeAdd(); commit();
 });
 
 /* ================= detail modal ================= */
@@ -2812,7 +2899,7 @@ document.addEventListener('keydown', e => {
   if (!appReady || typing || ov.classList.contains('on') || e.metaKey || e.ctrlKey || e.altKey) return;
   const v = Object.assign({'1':'board', '2':'calendar', '3':'all', '4':'insights', '6':'org'}, Object.fromEntries(ZL.views().filter(([, d]) => d.key).map(([k, d]) => [d.key, k])))[e.key];
   if (v){ setView(v); e.preventDefault(); }
-  if (e.key === 'n'){ $('#newTitle').focus(); e.preventDefault(); }
+  if (e.key === 'n' && agendaOn()){ openAdd(); e.preventDefault(); }
 });
 
 let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (state.settings.view === 'insights') renderInsights(); if (sideNavOn()) renderSideNav(); }, 150); });
@@ -2871,7 +2958,6 @@ function startApp(){
     setInterval(checkReminders, 15000);
     setInterval(() => { if (appReady && AGENDA_VIEWS.includes(state.settings.view) && !ov.classList.contains('on') && document.activeElement.tagName !== 'SELECT') render(); }, 60000);
   }
-  $('#newTitle').focus();
 }
 
 async function boot(){
@@ -3508,11 +3594,13 @@ function renderWhoBar(items){
   const none = items.filter(it => !it.assignee).length;
   if (team.who !== 'all' && !m.has(team.who) && !(team.who === '' && none)) team.who = 'all';
   const n = k => items.filter(it => whoKey(it) === k).length;
-  host.innerHTML = `<div class="who"><span class="wl">Assignee</span>
-    <button class="wchip${team.who === 'all' ? ' on' : ''}" data-who="all">All <b>${items.length}</b></button>
-    ${[...m].sort((a, b) => (b[0] === 'u:' + myUid()) - (a[0] === 'u:' + myUid()) || a[1].localeCompare(b[1])).map(([k, name]) => `<button class="wav${team.who === k ? ' on' : ''}" data-who="${esc(k)}" title="${esc(name)}: ${plural(n(k), 'task')}">${avatar(name)}<span class="wn">${n(k)}</span></button>`).join('')}
+  // Everyone · Mine · each person (like the staff buttons on Attendance)
+  const me = 'u:' + myUid(), nm = (k, name) => k === me ? 'Mine' : firstName(name) || name;
+  host.innerHTML = `<div class="who">
+    <button class="wchip${team.who === 'all' ? ' on' : ''}" data-who="all">Everyone <b>${items.length}</b></button>
+    ${[...m].sort((a, b) => (b[0] === me) - (a[0] === me) || a[1].localeCompare(b[1])).map(([k, name]) => `<button class="wchip${team.who === k ? ' on' : ''}" data-who="${esc(k)}" title="${esc(name)}">${esc(nm(k, name))} <b>${n(k)}</b></button>`).join('')}
     ${none && m.size ? `<button class="wchip${team.who === '' ? ' on' : ''}" data-who="">Unassigned <b>${none}</b></button>` : ''}
-    <span class="sp"></span><button class="ghost" id="teamBtn" title="People you can give tasks to">👥 Team</button></div>`;
+    <span class="sp"></span><button class="ghost" id="teamBtn" title="People you can give tasks to">Team</button></div>`;
 }
 function whoFilterOpts(sel){
   const m = new Map(); state.items.forEach(it => { if (it.assignee) m.set(whoKey(it), it.assignee.name); });
@@ -4402,7 +4490,7 @@ $('#homeBody').addEventListener('click', e => {
   const tk = e.target.closest('[data-task]'); if (tk){ const it = byId(tk.dataset.task); if (it && ZL.linkOwner(it.link)) return openLink(it.link); return openModal(tk.dataset.task); }
   const qa = e.target.closest('[data-qa]');
   if (qa){ const k = qa.dataset.qa;
-    if (k === 'newtask'){ setView('board'); setTimeout(() => $('#newTitle').focus(), 50); }
+    if (k === 'newtask'){ setView('board'); openAdd(); }
     if (home.qa && home.qa[k]) return home.qa[k]();
     if (k === 'onboard'){ setView('orgs'); $('#onboardBtn').click(); }
   }
@@ -7655,20 +7743,34 @@ const OT_LANES = [
   ['other', 'Other', () => true]];
 const otLane = t => (OT_LANES.find(l => l[2](t)) || OT_LANES[OT_LANES.length - 1])[0];
 let orgRemDone = false;
+const OT_SHORT = {review:'Review calls', calls:'Call-backs', notes:'Notes to update', docs:'Documents', tally:'Tally', money:'Payments due', other:'Other'};
+let orgRemKind = '';
+/* one minimal row: a round tick to close it, the title, where it came from, and Open */
+function otLine(t){
+  const open = t.status === 'open';
+  return `<div class="pbr${open ? '' : ' done'}${t.priority === 'high' && open ? ' hi' : ''}" data-ot="${esc(t.id)}" data-otsrc="${t.src}">
+    ${open ? '<button class="pbck" data-otdone title="Close it for everyone" aria-label="Close it for everyone"></button>' : '<span class="pbck on" aria-hidden="true">✓</span>'}
+    <span class="pbrt"><b>${esc(t.title)}</b><span class="stat">${[esc(t.epic || ''), t.owner ? 'Account Manager &amp; Chief only' : '', open ? 'open since ' + esc(agoTxt(t.createdAt || Date.now())) : (t.doneHow === 'auto' ? 'done in the clinic' : 'closed by ' + esc(t.doneName || '')) + ' · ' + esc(fmtTime(t.doneAt))].filter(Boolean).join(' · ')}</span></span>
+    <span class="pbra">${t.link ? '<button class="ghost" data-otopen>Open</button>' : ''}${!open && t.doneHow !== 'auto' ? '<button class="ghost" data-otreopen title="Reopen for everyone">Reopen</button>' : ''}</span></div>`;
+}
+/* Clinic reminders on the Planning Board: one button per kind of work with its count, then that kind's list */
 function renderOrgRem(){
   const host = $('#orgRem'); if (!host) return;
   const oc = orgCtx(); if (!oc || oc.support || !feat('clinic') || !remOn()){ host.innerHTML = ''; return; }
   clLoad(); otWatch();
   const L = otList(), open = otOpen(), done = L.filter(t => t.status === 'done').sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 30);
   const lanes = OT_LANES.map(([k, name]) => ({k, name, xs:open.filter(t => otLane(t) === k)})).filter(l => l.xs.length);
-  host.innerHTML = `<div class="orgrem${orgRemOpen ? ' open' : ''}">
-    <button class="orh" data-ortoggle><span class="chev">${orgRemOpen ? '▾' : '▸'}</span><b>Organization reminders</b><span class="orn${open.length ? ' on' : ''}">${open.length} open</span>
-     <span class="sp"></span>${lanes.map(l => `<span class="orchip">${esc(l.name.split(' ·')[0])} <b>${l.xs.length}</b></span>`).join('')}</button>
-    ${orgRemOpen ? `<div class="orboard">${lanes.map(l => `<div class="orlane"><div class="orct"><i class="dot s-todo"></i>${esc(l.name)}<span class="n">${l.xs.length}</span></div>${l.xs.map(otRow).join('')}</div>`).join('') || '<div class="empty" style="margin:0 14px 14px">Nothing open. 🎉</div>'}</div>
-      <div class="ordone">${done.length ? `<button class="linkbtn" data-ordone>${orgRemDone ? '▾' : '▸'} Closed in the last 14 days (${done.length})</button>${orgRemDone ? `<div class="orboard"><div class="orlane wide">${done.map(otRow).join('')}</div></div>` : ''}` : ''}</div>` : ''}</div>`;
+  if (!lanes.some(l => l.k === orgRemKind)) orgRemKind = lanes.length ? lanes[0].k : '';
+  const cur = lanes.find(l => l.k === orgRemKind);
+  host.innerHTML = `<div class="orgrem pbrem${orgRemOpen ? ' open' : ''}">
+    <div class="pbrh"><h2>Clinic reminders</h2><span class="stat">${open.length ? open.length + ' open' : 'All done'}</span><span class="sp"></span><button class="ghost" data-ortoggle>${orgRemOpen ? 'Hide' : 'Show'}</button></div>
+    ${orgRemOpen ? `${lanes.length ? `<div class="pbkinds">${lanes.map(l => `<button class="wchip${l.k === orgRemKind ? ' on' : ''}" data-orkind="${l.k}" title="${esc(l.name)}">${esc(OT_SHORT[l.k] || l.name)} <b>${l.xs.length}</b></button>`).join('')}</div>
+      <div class="pblist">${cur.xs.map(otLine).join('')}</div>` : '<p class="stat" style="margin:0">Nothing open.</p>'}
+      ${done.length ? `<button class="ghost pbclosed" data-ordone>${orgRemDone ? 'Hide' : 'Show'} closed in the last 14 days (${done.length})</button>${orgRemDone ? `<div class="pblist">${done.map(otLine).join('')}</div>` : ''}` : ''}` : ''}</div>`;
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-ordone]')){ orgRemDone = !orgRemDone; return renderOrgRem(); }
+  const ok = e.target.closest('[data-orkind]'); if (ok){ orgRemKind = ok.dataset.orkind; return renderOrgRem(); }
   if (e.target.closest('[data-ortoggle]')){ orgRemOpen = !orgRemOpen; try { localStorage.setItem('zl-orgrem', orgRemOpen ? '1' : '0'); } catch(_){} return renderOrgRem(); }
   const r = e.target.closest('[data-ot]'); if (!r) return;
   const t = otList().find(x => x.id === r.dataset.ot && x.src === r.dataset.otsrc); if (!t) return;

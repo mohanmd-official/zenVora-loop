@@ -72,7 +72,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
 .clnav{background:color-mix(in srgb,var(--paper) 82%,transparent);border-right:0}
 @media (min-width:821px){
   body.sidenav #clSeg{left:12px;top:calc(var(--hdrH,64px) + 12px);bottom:12px;width:200px;border-radius:24px;border:0;box-shadow:var(--shadow)}
-  body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add{margin-left:224px}
+  body.sidenav > .view, body.sidenav > .supbar, body.sidenav > .add, body.sidenav > .pbhead{margin-left:224px}
 }
 .clnav :is(button,a){border-radius:999px;padding:9px 12px;color:var(--ink);font-weight:500}
 .clnav :is(button,a):hover{background:var(--paper2)}

@@ -43,7 +43,7 @@ Each feature folder: `feature.json` (name, order, enabled) · `tab.html` · `vie
 | 03-feature-registry | `ZL` (add / api / each / part / views / linkOwner), `openLink`, `resetFeatures`; the list of hooks |
 | 04-render-routing-menus | `render`, `setView`, `renderSoon`, URL routing (features add theirs via `route`), drag-to-reorder top tabs |
 | 05-feature-menu | reorderable sub-menus (`ordered`, `saveOrd`), the left **Features** menu `renderSideNav` (built from `views` + `menu`) |
-| 06-planner-board | Planning Board: kanban, calendar, all tasks, insights + charts, add form, task panel, reminders/notifications |
+| 06-planner-board | Planning Board: kanban, calendar, all tasks, insights + charts, add form, task panel, reminders/notifications; minimal look (core/css/98-planner-minimal.css): "+ Add task" opens the `#addOv` pop-up (`openAdd(day)`, same `#addForm` fields), short column names `COL_SHORT`, cards = title · priority dot · tags · who |
 | 07-toolbar-navigation | toolbar buttons, keyboard shortcuts (features add `key`), export/import |
 | 08-cloud-auth-login | Firebase start-up (`boot`, `startUser`), `refreshTabs`, `plannerCfg`/`remOn`/`agendaOn`, sync (`pushChanges`), sign-in & passwords, `FEATURES` (Super Admin switches; features add `flags`) |
 | 09-team-tasks | Jira-style assignment: `setAssignee`, shared tasks (`orgs/{id}/tasks`), people directory, avatars, assignee bar, Team dialog, `isMine` |
