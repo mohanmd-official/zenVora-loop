@@ -24,16 +24,19 @@ async function clOpenSummary(appt, completing, back){
 function sumRow(i, a, t){
   const types = cl.types.filter(x => x.active !== false || (t && x.id === t.typeId));
   const doc = t ? t.doctorId : a.doctorId, cons = (cl.doctors.find(x => x.id === doc) || {}).type === 'consultant', pct = !!(t && t.discPct);
+  const det = t ? [t.tooth ? 'Tooth ' + t.tooth : '', dName(doc), {completed:'Completed', progress:'In progress', planned:'Planned'}[t.status] || ''].filter(Boolean).join(' · ') : '';
   return `<div class="srowf" data-sr="${i}"${t ? ` data-tid="${esc(t.id)}"` : ''}>
-    <select data-sf="type" class="srch">${t ? '' : '<option value="">— Treatment * —</option>'}${types.map(x => `<option value="${esc(x.id)}" data-cost="${+x.cost || 0}"${t && x.id === t.typeId ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    <div class="sr-main"><select data-sf="type" class="srch">${t ? '' : '<option value="">— Treatment * —</option>'}${types.map(x => `<option value="${esc(x.id)}" data-cost="${+x.cost || 0}"${t && x.id === t.typeId ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    <input type="number" data-sf="cost" min="0" step="50" value="${t ? +t.cost || 0 : ''}" placeholder="Cost ₹ *">
+    <button type="button" class="danger" data-srdel title="Remove">✕</button></div><div class="snet" data-sf="net"></div>
+    <details class="sr-more"><summary>${esc(det || 'Tooth, doctor, discount, status')}</summary><div class="sr-det">
     <input data-sf="tooth" data-teeth placeholder="Tooth" autocomplete="off" value="${t ? esc(t.tooth || '') : ''}">
     <select data-sf="doc">${docOpts(doc, '— Doctor —')}</select>
     ${asPicker(t)}
-    <input type="number" data-sf="cost" min="0" step="50" value="${t ? +t.cost || 0 : ''}" placeholder="Cost ₹ *">
     <span class="dsc"><input type="number" data-sf="disc" min="0" step="1" value="${t ? (pct ? +t.discPct : +t.discount || '') : ''}" placeholder="Disc."><select data-sf="dtype" title="Discount in ₹ or %"><option value="flat"${pct ? '' : ' selected'}>₹</option><option value="pct"${pct ? ' selected' : ''}>%</option></select></span>
     <select data-sf="status">${[['completed', 'Completed'], ['progress', 'In progress'], ['planned', 'Planned']].map(([k, l]) => `<option value="${k}"${t && t.status === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
     <input type="number" data-sf="fee" min="0" step="50" placeholder="Consultant fee" value="${t && +t.consultantFee ? +t.consultantFee : ''}"${cons ? '' : ' hidden'}>
-    <button type="button" class="danger" data-srdel title="Remove">✕</button><div class="snet" data-sf="net"></div></div>`;
+    </div></details></div>`;
 }
 // a row's discount in ₹ (a % is of the cost)
 const rowDisc = r => { const g = k => r.querySelector(`[data-sf="${k}"]`), cost = +g('cost').value || 0, v = Math.max(0, +g('disc').value || 0); return Math.min(cost, Math.round(g('dtype').value === 'pct' ? cost * Math.min(100, v) / 100 : v)); };
@@ -48,12 +51,12 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function medRow(i, m){
   const meds = (cl.meds || []).filter(x => x.active !== false || (m && x.id === m.medId)), d = (m && m.dose) || {};
   return `<div class="mrow" data-mr="${i}"${m ? ` data-tid="${esc(m.id)}"` : ''}>
-    <select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select>
+    <div class="sr-main"><select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select><b data-mf="cost" class="num">${m ? inr(m.cost) : '₹0'}</b><button type="button" class="danger" data-mrdel title="Remove">✕</button></div>
+    <details class="sr-more"${m ? '' : ' open'}><summary>${m ? esc([DOSE.filter(([k]) => d[k]).map(([, l]) => l).join('-'), m.days ? m.days + ' days' : '', m.qty ? 'qty ' + m.qty : ''].filter(Boolean).join(' · ') || 'Dose, days, quantity') : 'Dose, days, quantity'}</summary><div class="sr-det">
     <span class="dose">${DOSE.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-mf="${k}"${d[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}</span>
     <input type="number" data-mf="days" min="1" max="120" value="${m ? +m.days || '' : ''}" placeholder="Days" title="How many days">
     <input type="number" data-mf="qty" min="0" value="${m ? +m.qty || '' : ''}" placeholder="Qty" title="Number of tablets: ticks × days (you can change it)">
-    <b data-mf="cost" class="num">${m ? inr(m.cost) : '₹0'}</b>
-    <button type="button" class="danger" data-mrdel title="Remove">✕</button></div>`;
+    </div></details></div>`;
 }
 function medCalc(row){
   const g = k => row.querySelector(`[data-mf="${k}"]`), o = g('med').selectedOptions[0], price = o && o.value ? +o.dataset.price || 0 : 0, unit = o && o.value ? o.dataset.unit || 'Tablet' : '';
@@ -67,8 +70,9 @@ function clSummaryForm(){
   const {appt:a, completing, T, back, locked} = cl.sum, w = canW('treatments') && !locked;
   const TT = (T || []).filter(t => !isMed(t)), MM = (T || []).filter(isMed), notes = (a.summary && a.summary.notes) || '';
   const noTr = !TT.length && !!(a.noTr || a.noCost), noMed = !MM.length && !!(a.noMed || a.noCost);
-  return `<div class="ah"><button type="button" class="abk" data-smback style="margin:0" title="${back === 'bill' ? 'Back to the bill' : 'Back to the queue: the patient stays In chair'}">← Back</button><h2 style="font-size:16px;margin:0">What happened in this appointment?</h2><span class="sp"></span><button data-ovclose>Close</button></div>
-    <p class="stat" style="margin:4px 0 10px"><b>${esc(a.patientName)}</b> · ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}${a.reason ? ' · ' + esc(a.reason) : ''}</p>
+  return `<div class="vs-h"><button type="button" class="vs-back" data-smback title="${back === 'bill' ? 'Back to the bill' : 'Back to the visit: the patient stays In chair'}">← Back</button><span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
+    <h2 class="vs-t">Visit summary</h2>
+    <p class="stat vs-sub"><b>${esc(a.patientName)}</b> · ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}${a.reason ? ' · ' + esc(a.reason) : ''}</p>
     <form id="clSumForm" novalidate>
       ${w ? `<div class="fhead" style="margin:0 0 4px">Treatment *<span class="sp"></span><label class="ckl nox"><input type="checkbox" id="smNoTr"${noTr ? ' checked' : ''}> No treatment</label></div>
         <div id="smTrArea"${noTr ? ' hidden' : ''}><div id="smRows">${(TT.length ? TT : [null]).map((t, i) => sumRow(i, a, t)).join('')}</div>
@@ -80,9 +84,8 @@ function clSummaryForm(){
       ${w ? `<div class="smtot" id="smTotals"><div><span>Cost</span><b data-tt="cost">₹0</b></div><i>−</i><div><span>Discount</span><b data-tt="disc">₹0</b></div><i>+</i><div><span>Medicines</span><b data-tt="md">₹0</b></div><i>=</i><div class="all"><span>Total</span><b data-tt="all">₹0</b></div></div>` : ''}
       <label class="stat" style="display:block;margin-top:14px">Notes<textarea id="smNotes" rows="3" style="width:100%" placeholder="Findings, what was done, plan…">${esc(notes)}</textarea></label>
       <label class="ckl" id="smSkipWrap" style="margin-top:6px"${noTr && noMed ? ' hidden' : ''}><input type="checkbox" id="smSkipDesc"> Add notes later</label>
-      ${back === 'bill' ? '' : `<div class="fhead" style="margin:12px 0 4px">Next visit</div>
-      <div class="nvrow"><span class="nvck"><input type="checkbox" id="smNext"> Book the next visit</span><input type="date" id="smNDate" value="${shiftDay(todayKey, 7)}" min="${todayKey}"><input type="time" id="smNTime" value="${esc(a.time || '10:00')}" step="300"><input id="smNReason" placeholder="Reason, e.g. RCT 2nd sitting"></div>`}
-      <div class="btnrow" style="margin-top:14px"><button class="primary" type="submit" id="smSubmit">${completing || back === 'bill' ? 'Save & go to bill →' : 'Save'}</button></div>
+      ${back === 'bill' ? '' : `<div class="nvrow"><label class="nvck vs-sw"><input type="checkbox" id="smNext"><i></i> Book the next visit</label><input type="date" id="smNDate" value="${shiftDay(todayKey, 7)}" min="${todayKey}"><input type="time" id="smNTime" value="${esc(a.time || '10:00')}" step="300"><input id="smNReason" placeholder="Reason, e.g. RCT 2nd sitting"></div>`}
+      <div class="btnrow" style="margin-top:14px"><button class="primary ap-main" type="submit" id="smSubmit">${completing || back === 'bill' ? 'Save & go to bill →' : 'Save'}</button></div>
     </form>`;
 }
 async function clSaveSummary(){

@@ -1186,6 +1186,104 @@ button.ap-hl{cursor:pointer}
 .bk-own input{padding:5px 8px!important;width:auto}
 .bk-more summary{cursor:pointer;color:var(--accent);font-size:13px;margin:4px 0}
 #clOvBody:has(#clBookForm),#clOvBody:has(#clDocFix){width:min(560px,100%)!important}  /* #clOvBody carries an inline 900px width */
+/* visit summary + billing, minimal */
+#clOvBody:has(#clSumForm),#clOvBody:has(.vb){width:min(680px,100%)!important}
+.vs-h{display:flex;align-items:center;gap:8px}
+.vs-h .sp{flex:1}
+.vs-back{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;padding:4px 0;font-size:13px}
+.vs-x{border:0;background:none;font-size:16px;cursor:pointer;color:var(--muted)}
+.vs-t{font-size:19px;margin:4px 0 2px}
+.vs-sub{margin:0 0 14px}
+#clSumForm .fhead{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+#clSumForm .srowf,#clSumForm .mrow{display:block;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;background:var(--paper)}
+#clSumForm .sr-main{display:grid;grid-template-columns:minmax(0,1fr) 110px 34px;gap:8px;align-items:center}
+#clSumForm .mrow .sr-main{grid-template-columns:minmax(0,1fr) auto 34px}
+#clSumForm .sr-main b.num{min-width:60px;text-align:right}
+#clSumForm .sr-main input,#clSumForm .sr-main select{min-width:0;width:100%}
+#clSumForm [data-srdel],#clSumForm [data-mrdel]{width:34px;height:34px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
+#clSumForm [data-srdel]:hover,#clSumForm [data-mrdel]:hover{color:#DC2626}
+#clSumForm .snet{margin:4px 2px 0}
+.sr-more summary{font-size:12px;color:var(--muted);cursor:pointer;margin-top:6px;list-style:none}
+.sr-more summary::before{content:"▸ ";color:var(--accent)}
+.sr-more[open] summary::before{content:"▾ "}
+.sr-det{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px}
+.sr-det > *{min-width:0}
+.sr-det input,.sr-det select{width:100%}
+.mrow .sr-det{display:flex;flex-wrap:wrap;align-items:center}
+.mrow .sr-det input{width:80px}
+#smAdd,#smMedAdd{border:1px dashed var(--line);background:none;border-radius:999px;padding:7px 14px;color:var(--accent);cursor:pointer;font-weight:600}
+#clSumForm .smtot{border-radius:14px;background:none}
+.vs-sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0;margin:0}
+.vs-sw input{position:absolute;opacity:0;width:0;height:0}
+.vs-sw i{width:36px;height:20px;border-radius:999px;background:var(--line);position:relative;transition:.15s}
+.vs-sw i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.vs-sw input:checked + i{background:var(--accent)}
+.vs-sw input:checked + i::after{left:18px}
+#clSumForm .nvrow{margin-top:14px}
+#clSumForm .nvrow:not(:has(#smNext:checked)) > input{display:none}
+#clSumForm .btnrow .sp{display:none}
+#clSumForm #smSubmit{width:100%}
+.vb{display:flex;flex-direction:column;gap:12px}
+.vb-card{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--paper)}
+.vb-it{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.vb-it > div{flex:1;min-width:0}
+.vb-it span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.vb-it span .mini{width:62px;padding:2px 6px;font-size:12px}
+.vb-it > b.num{font-variant-numeric:tabular-nums}
+.vb-sum{padding:10px 14px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);background:rgba(0,0,0,.02)}
+.vb-sum > div{display:flex;justify-content:space-between}
+.vb-due{color:var(--ink);font-weight:600;font-size:15px;padding-top:4px}
+.vb-due b{font-size:20px;color:var(--accent)}
+.vb-due b.ok{color:var(--done,#059669)}
+.vb-bill{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vb-bill .sp{flex:1}
+.vb-link{border:0;background:none;color:var(--accent);cursor:pointer;font-size:13px;font-weight:600;padding:4px 6px}
+.vb-link.ap-danger{color:#DC2626}
+.vb .payf{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0!important;background:var(--paper)}
+.vb .payf .full,.vb .payf .grow,.vb .payf .vb-modelbl,.vb .payf > button,.vb .payf > :last-child{grid-column:1/-1}
+.vb .payf .pbills{font-size:12.5px;display:flex;flex-direction:column;gap:4px}
+.vb .payf .pbills label{flex-direction:row;align-items:center;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--ink)}
+.vb .payf .pbills input{width:auto;padding:0}
+.vb .payf label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;flex-direction:column;gap:5px;margin:0}
+.vb .payf input,.vb .payf select{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;text-transform:none;letter-spacing:0;color:var(--ink);background:var(--paper)}
+.vb .payf #vbAmt{font-size:18px;font-weight:600}
+.vb .payf #vbMode{display:none}
+.vb .payf > button.primary{height:42px;border-radius:999px;font-weight:600}
+.vb-modes{text-transform:none;letter-spacing:0}
+.vb-paid{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--done,#059669) 12%,transparent);color:var(--done,#059669);font-weight:600}
+.vb-paid span{flex:1}
+.vb-choice{border:1px solid #F59E0B;background:color-mix(in srgb,#F59E0B 8%,transparent);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.vb-cbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.vb-cbtn button{height:36px;border-radius:999px;padding:0 16px;cursor:pointer;border:1px solid var(--line);background:var(--paper)}
+.vb-cbtn .primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.vb-cbtn .ap-danger{color:#DC2626}
+.vb-recent{border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.vb-recent summary{padding:10px 14px;cursor:pointer;font-size:13px;font-weight:600}
+.vb-rlist{max-height:200px;overflow:auto;border-top:1px solid var(--line)}
+.vb-r{display:flex;align-items:center;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.vb-r:last-child{border-bottom:0}
+.vb-r > div{flex:1;min-width:0}
+.vb-r span{display:block;font-size:11.5px;color:var(--muted)}
+.vb-r.now{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.vb-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vb-foot:empty{display:none}
+.vb-foot .vbchk{display:inline-flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;margin:0}
+.vb-foot .vbchk input{width:auto;margin:0}
+.ap-main:disabled{opacity:.5;cursor:not-allowed}
+@media (max-width:640px){.vb .payf{grid-template-columns:1fr}}
+.vb-it span span{display:inline;margin:0}
+.vb-it span .stat{display:none}
+.vb .payf > *{order:0}
+.vb .payf > button.primary{order:9}
+#clSumForm .sr-det{grid-template-columns:repeat(2,minmax(0,1fr))}
+#clSumForm .sr-det .dsc select{width:52px}
+#clSumForm .asw{flex-direction:row;flex-wrap:wrap}
+#clSumForm .asw select{flex:1;min-width:0}
+#clSumForm .asplus{position:static;width:30px;padding:0}
+#clSumForm label.vs-sw{display:inline-flex!important;text-transform:none!important;font-size:14px!important;color:var(--ink)!important;letter-spacing:0!important;font-weight:500}
+.vs-sw i{display:inline-block;flex:none}
+#clSumForm .nvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#clSumForm .nvrow > input{flex:1;min-width:120px}
 /* ---------- toasts ---------- */
 .toasts{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:40;width:min(340px,calc(100% - 24px))}
 .toast{background:var(--paper);border-left:4px solid var(--prog);border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.25);animation:slide .25s ease-out}
@@ -7674,16 +7772,19 @@ async function clOpenSummary(appt, completing, back){
 function sumRow(i, a, t){
   const types = cl.types.filter(x => x.active !== false || (t && x.id === t.typeId));
   const doc = t ? t.doctorId : a.doctorId, cons = (cl.doctors.find(x => x.id === doc) || {}).type === 'consultant', pct = !!(t && t.discPct);
+  const det = t ? [t.tooth ? 'Tooth ' + t.tooth : '', dName(doc), {completed:'Completed', progress:'In progress', planned:'Planned'}[t.status] || ''].filter(Boolean).join(' · ') : '';
   return `<div class="srowf" data-sr="${i}"${t ? ` data-tid="${esc(t.id)}"` : ''}>
-    <select data-sf="type" class="srch">${t ? '' : '<option value="">— Treatment * —</option>'}${types.map(x => `<option value="${esc(x.id)}" data-cost="${+x.cost || 0}"${t && x.id === t.typeId ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    <div class="sr-main"><select data-sf="type" class="srch">${t ? '' : '<option value="">— Treatment * —</option>'}${types.map(x => `<option value="${esc(x.id)}" data-cost="${+x.cost || 0}"${t && x.id === t.typeId ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    <input type="number" data-sf="cost" min="0" step="50" value="${t ? +t.cost || 0 : ''}" placeholder="Cost ₹ *">
+    <button type="button" class="danger" data-srdel title="Remove">✕</button></div><div class="snet" data-sf="net"></div>
+    <details class="sr-more"><summary>${esc(det || 'Tooth, doctor, discount, status')}</summary><div class="sr-det">
     <input data-sf="tooth" data-teeth placeholder="Tooth" autocomplete="off" value="${t ? esc(t.tooth || '') : ''}">
     <select data-sf="doc">${docOpts(doc, '— Doctor —')}</select>
     ${asPicker(t)}
-    <input type="number" data-sf="cost" min="0" step="50" value="${t ? +t.cost || 0 : ''}" placeholder="Cost ₹ *">
     <span class="dsc"><input type="number" data-sf="disc" min="0" step="1" value="${t ? (pct ? +t.discPct : +t.discount || '') : ''}" placeholder="Disc."><select data-sf="dtype" title="Discount in ₹ or %"><option value="flat"${pct ? '' : ' selected'}>₹</option><option value="pct"${pct ? ' selected' : ''}>%</option></select></span>
     <select data-sf="status">${[['completed', 'Completed'], ['progress', 'In progress'], ['planned', 'Planned']].map(([k, l]) => `<option value="${k}"${t && t.status === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
     <input type="number" data-sf="fee" min="0" step="50" placeholder="Consultant fee" value="${t && +t.consultantFee ? +t.consultantFee : ''}"${cons ? '' : ' hidden'}>
-    <button type="button" class="danger" data-srdel title="Remove">✕</button><div class="snet" data-sf="net"></div></div>`;
+    </div></details></div>`;
 }
 // a row's discount in ₹ (a % is of the cost)
 const rowDisc = r => { const g = k => r.querySelector(`[data-sf="${k}"]`), cost = +g('cost').value || 0, v = Math.max(0, +g('disc').value || 0); return Math.min(cost, Math.round(g('dtype').value === 'pct' ? cost * Math.min(100, v) / 100 : v)); };
@@ -7698,12 +7799,12 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function medRow(i, m){
   const meds = (cl.meds || []).filter(x => x.active !== false || (m && x.id === m.medId)), d = (m && m.dose) || {};
   return `<div class="mrow" data-mr="${i}"${m ? ` data-tid="${esc(m.id)}"` : ''}>
-    <select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select>
+    <div class="sr-main"><select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select><b data-mf="cost" class="num">${m ? inr(m.cost) : '₹0'}</b><button type="button" class="danger" data-mrdel title="Remove">✕</button></div>
+    <details class="sr-more"${m ? '' : ' open'}><summary>${m ? esc([DOSE.filter(([k]) => d[k]).map(([, l]) => l).join('-'), m.days ? m.days + ' days' : '', m.qty ? 'qty ' + m.qty : ''].filter(Boolean).join(' · ') || 'Dose, days, quantity') : 'Dose, days, quantity'}</summary><div class="sr-det">
     <span class="dose">${DOSE.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-mf="${k}"${d[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}</span>
     <input type="number" data-mf="days" min="1" max="120" value="${m ? +m.days || '' : ''}" placeholder="Days" title="How many days">
     <input type="number" data-mf="qty" min="0" value="${m ? +m.qty || '' : ''}" placeholder="Qty" title="Number of tablets: ticks × days (you can change it)">
-    <b data-mf="cost" class="num">${m ? inr(m.cost) : '₹0'}</b>
-    <button type="button" class="danger" data-mrdel title="Remove">✕</button></div>`;
+    </div></details></div>`;
 }
 function medCalc(row){
   const g = k => row.querySelector(`[data-mf="${k}"]`), o = g('med').selectedOptions[0], price = o && o.value ? +o.dataset.price || 0 : 0, unit = o && o.value ? o.dataset.unit || 'Tablet' : '';
@@ -7717,8 +7818,9 @@ function clSummaryForm(){
   const {appt:a, completing, T, back, locked} = cl.sum, w = canW('treatments') && !locked;
   const TT = (T || []).filter(t => !isMed(t)), MM = (T || []).filter(isMed), notes = (a.summary && a.summary.notes) || '';
   const noTr = !TT.length && !!(a.noTr || a.noCost), noMed = !MM.length && !!(a.noMed || a.noCost);
-  return `<div class="ah"><button type="button" class="abk" data-smback style="margin:0" title="${back === 'bill' ? 'Back to the bill' : 'Back to the queue: the patient stays In chair'}">← Back</button><h2 style="font-size:16px;margin:0">What happened in this appointment?</h2><span class="sp"></span><button data-ovclose>Close</button></div>
-    <p class="stat" style="margin:4px 0 10px"><b>${esc(a.patientName)}</b> · ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}${a.reason ? ' · ' + esc(a.reason) : ''}</p>
+  return `<div class="vs-h"><button type="button" class="vs-back" data-smback title="${back === 'bill' ? 'Back to the bill' : 'Back to the visit: the patient stays In chair'}">← Back</button><span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
+    <h2 class="vs-t">Visit summary</h2>
+    <p class="stat vs-sub"><b>${esc(a.patientName)}</b> · ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}${a.reason ? ' · ' + esc(a.reason) : ''}</p>
     <form id="clSumForm" novalidate>
       ${w ? `<div class="fhead" style="margin:0 0 4px">Treatment *<span class="sp"></span><label class="ckl nox"><input type="checkbox" id="smNoTr"${noTr ? ' checked' : ''}> No treatment</label></div>
         <div id="smTrArea"${noTr ? ' hidden' : ''}><div id="smRows">${(TT.length ? TT : [null]).map((t, i) => sumRow(i, a, t)).join('')}</div>
@@ -7730,9 +7832,8 @@ function clSummaryForm(){
       ${w ? `<div class="smtot" id="smTotals"><div><span>Cost</span><b data-tt="cost">₹0</b></div><i>−</i><div><span>Discount</span><b data-tt="disc">₹0</b></div><i>+</i><div><span>Medicines</span><b data-tt="md">₹0</b></div><i>=</i><div class="all"><span>Total</span><b data-tt="all">₹0</b></div></div>` : ''}
       <label class="stat" style="display:block;margin-top:14px">Notes<textarea id="smNotes" rows="3" style="width:100%" placeholder="Findings, what was done, plan…">${esc(notes)}</textarea></label>
       <label class="ckl" id="smSkipWrap" style="margin-top:6px"${noTr && noMed ? ' hidden' : ''}><input type="checkbox" id="smSkipDesc"> Add notes later</label>
-      ${back === 'bill' ? '' : `<div class="fhead" style="margin:12px 0 4px">Next visit</div>
-      <div class="nvrow"><span class="nvck"><input type="checkbox" id="smNext"> Book the next visit</span><input type="date" id="smNDate" value="${shiftDay(todayKey, 7)}" min="${todayKey}"><input type="time" id="smNTime" value="${esc(a.time || '10:00')}" step="300"><input id="smNReason" placeholder="Reason, e.g. RCT 2nd sitting"></div>`}
-      <div class="btnrow" style="margin-top:14px"><button class="primary" type="submit" id="smSubmit">${completing || back === 'bill' ? 'Save & go to bill →' : 'Save'}</button></div>
+      ${back === 'bill' ? '' : `<div class="nvrow"><label class="nvck vs-sw"><input type="checkbox" id="smNext"><i></i> Book the next visit</label><input type="date" id="smNDate" value="${shiftDay(todayKey, 7)}" min="${todayKey}"><input type="time" id="smNTime" value="${esc(a.time || '10:00')}" step="300"><input id="smNReason" placeholder="Reason, e.g. RCT 2nd sitting"></div>`}
+      <div class="btnrow" style="margin-top:14px"><button class="primary ap-main" type="submit" id="smSubmit">${completing || back === 'bill' ? 'Save & go to bill →' : 'Save'}</button></div>
     </form>`;
 }
 async function clSaveSummary(){
@@ -8092,41 +8193,55 @@ async function clOpenBill(appt){
 }
 function drawBill(){
   const B = cl.bill, a = B.appt, visitT = B.T.filter(t => t.appointmentId === a.id), visitNet = visitT.filter(t => t.status !== 'planned').reduce((s, t) => s + net(t), 0);
-  const due = billed(B.T) - paidSum(B.P), visitPays = B.P.filter(x => x.appointmentId === a.id), w = canW('billing'), done = visitPays.length > 0;
-  $('#clOvBody').innerHTML = `<div class="ah">${canW('treatments') ? '<button type="button" class="abk" data-vbback style="margin:0" title="Go back and change the treatments or medicines">← Back</button>' : ''}<h2 style="font-size:16px;margin:0">Bill · ${esc(pName(B.p))} <span class="pcode">${esc(B.p.code || '')}</span></h2><span class="sp"></span><button data-ovclose>Close</button></div>
-    <p class="stat" style="margin:4px 0 10px">Visit ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}</p>
-    <div class="hh" style="margin-top:0">Treatments</div>
-    <div class="awrap" style="margin-top:4px"><table class="atbl"><thead><tr><th>Treatment</th><th>Doctor</th><th>Status</th><th class="num">Cost</th><th class="num">Discount</th><th class="num">Net</th></tr></thead><tbody>
-      ${visitT.filter(t => !isMed(t)).map(t => `<tr><td><b>${esc(t.typeName)}</b>${t.tooth ? `<span class="sub2">Tooth / area ${esc(t.tooth)}</span>` : ''}</td><td>${esc(dName(t.doctorId))}</td><td>${TSTATUS[t.status][0]}</td><td class="num">${inr(t.cost)}</td><td class="num">${+t.discount ? inr(t.discount) : '—'}</td><td class="num"><b>${t.status === 'planned' ? '<span class="stat">not billed</span>' : inr(net(t))}</b></td></tr>`).join('') || '<tr><td colspan="6" class="stat">No treatments were added for this visit.</td></tr>'}
-    </tbody></table></div>
-    ${visitT.some(isMed) ? `<div class="hh">Medicines</div>
-    <div class="awrap" style="margin-top:4px"><table class="atbl"><thead><tr><th>Medicine</th><th>Morning – Afternoon – Evening – Night</th><th class="num">Days</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
-      ${visitT.filter(isMed).map(t => { const ed = canW('billing') && !tLocked(t, B.B);   // before the bill: quantity and price can be changed here
-        return `<tr><td><b>${esc(t.typeName)}</b>${t.unit && !/tablet|capsule/i.test(t.unit) ? `<span class="sub2">${esc(t.unit)}</span>` : ''}</td><td>${medDose(t)}</td><td class="num">${+t.days || '—'}</td>
-        <td class="num">${ed ? `<input type="number" class="mini" min="0" step="1" data-mq="${esc(t.id)}" value="${+t.qty || 0}">` : +t.qty || 0}</td>
-        <td class="num">${ed ? `<input type="number" class="mini" min="0" step="0.5" data-mp="${esc(t.id)}" value="${+t.unitPrice || 0}">` : inr(t.unitPrice)}</td><td class="num"><b>${inr(net(t))}</b></td></tr>`; }).join('')}
-      <tr class="tot"><td colspan="5">Medicines total</td><td class="num">${inr(visitT.filter(isMed).reduce((s2, t) => s2 + net(t), 0))}</td></tr>
-    </tbody></table></div>` : ''}
-    <div class="box billbox" style="margin-top:10px">
-      <div class="payrow"><span>This visit</span><span>${inr(visitNet)}</span></div>
-      <div class="payrow"><span>Other balance</span><span>${inr(due - visitNet + paidSum(visitPays))}</span></div>
-      <div class="payrow"><span>Paid in this visit</span><span>${visitPays.length ? '− ' + inr(paidSum(visitPays)) : inr(0)}</span></div>
-      <div class="payrow"><span>Balance due now</span><span class="${due > 0 ? 'neg' : ''}">${inr(due)}</span></div></div>
-    ${visitBillHtml(B, visitT, w)}`;
-  numberTables($('#clOvBody'));
+  const due = billed(B.T) - paidSum(B.P), visitPays = B.P.filter(x => x.appointmentId === a.id), w = canW('billing'), old = due - visitNet + paidSum(visitPays);
+  const tr = visitT.filter(t => !isMed(t)), md = visitT.filter(isMed);
+  const item = (name, sub, amt) => `<div class="vb-it"><div><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div><b class="num">${amt}</b></div>`;
+  $('#clOvBody').innerHTML = `<div class="vs-h">${canW('treatments') ? '<button type="button" class="vs-back" data-vbback title="Go back and change the treatments or medicines">← Back to summary</button>' : ''}<span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
+    <h2 class="vs-t">Billing</h2>
+    <p class="stat vs-sub"><b>${esc(pName(B.p))}</b>${B.p.code ? ' · ' + esc(B.p.code) : ''} · ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}</p>
+    <div class="vb">
+    <div class="vb-card">
+      ${tr.map(t => item(esc(t.typeName), esc([t.tooth ? 'Tooth ' + t.tooth : '', dName(t.doctorId), t.status !== 'completed' ? TSTATUS[t.status][0] : '', +t.discount ? inr(t.cost) + ' − ' + inr(t.discount) : ''].filter(Boolean).join(' · ')),
+        t.status === 'planned' ? '<span class="stat">not billed</span>' : inr(net(t)))).join('') || (md.length ? '' : '<div class="vb-it"><span class="stat">No treatments were added for this visit.</span></div>')}
+      ${md.map(t => { const ed = w && !tLocked(t, B.B);   // before the bill: quantity and price can be changed here
+        return item(esc(t.typeName), `${medDose(t)}${+t.days ? ' · ' + (+t.days) + ' days' : ''}${ed ? ` · qty <input type="number" class="mini" min="0" step="1" data-mq="${esc(t.id)}" value="${+t.qty || 0}"> × ₹<input type="number" class="mini" min="0" step="0.5" data-mp="${esc(t.id)}" value="${+t.unitPrice || 0}">` : ` · ${+t.qty || 0} × ${inr(t.unitPrice)}`}`, inr(net(t))); }).join('')}
+      <div class="vb-sum">
+        ${old ? `<div><span>Old balance</span><span>${inr(old)}</span></div>` : ''}
+        ${paidSum(visitPays) > 0 ? `<div><span>Paid in this visit</span><span>− ${inr(paidSum(visitPays))}</span></div>` : ''}
+        <div class="vb-due"><span>${due > 0 ? 'To pay' : 'Balance'}</span><b class="${due > 0 ? '' : 'ok'}">${inr(due)}</b></div></div></div>
+    ${visitBillHtml(B, visitT, w)}</div>`;
   if ($('#vbCash')) cashRefresh('vb');
+  vbModeChips();
+}
+// the method <select> shown as chips (the select stays the value the payment form reads)
+function vbModeChips(){
+  const sel = $('#vbMode'); if (!sel) return;
+  sel.closest('label').classList.add('vb-modelbl');
+  sel.insertAdjacentHTML('afterend', `<div class="bk-chips vb-modes">${[...sel.options].map(o => `<button type="button" class="bk-c${o.selected ? ' on' : ''}" data-vbmode="${esc(o.value)}">${esc(o.textContent)}</button>`).join('')}</div>`);
 }
 const vbCtx = () => ({p:cl.bill.p, T:cl.bill.T, P:cl.bill.P, B:cl.bill.B});
+const vbLive = x => (x.kind || 'payment') === 'payment' && !x.reversedBy && +x.amount > 0;
 function visitBillHtml(B, visitT, w){
-  const b = B.bill, done = !!b || B.noPay, bp = b ? B.P.filter(x => x.billId === b.id) : [], billable = visitT.filter(t => t.status !== 'planned');
-  const head = b ? `<div class="box billbox vbill"><div class="crow"><b>Bill ${esc(b.billNo)}</b> ${billBadge(b)}<span class="sp"></span><span>Total <b>${inr(b.total)}</b></span><span>Paid <b>${inr(b.paid)}</b></span><span>Outstanding <b class="${billDue(b) ? 'neg' : ''}">${inr(billDue(b))}</b></span></div>
-      <div class="btnrow" style="margin-top:8px">${w && b.status === 'draft' ? '<button class="primary" data-vbissue>Generate bill</button>' : ''}<button data-vbprint>🖨 Print bill</button></div>
-      ${w && b.status !== 'draft' ? payForm('vb', vbCtx(), [b.id]) : ''}</div>`
-    : w ? `<div class="box billbox vbill"><div class="crow"><b>No bill yet for this visit</b><span class="sp"></span>${billable.length ? '<button class="primary" data-vbgen>Generate bill</button>' : '<span class="stat">no treatment to bill</span>'}</div></div>` : '';
-  return head + (bp.length ? `<div class="hh">Receipts for this bill</div>${bp.map(x => `<div class="trow"><b>${esc(x.receiptNo)} · ${inr(x.amount)} · ${esc((PMODES.find(m => m[0] === x.mode) || [0, x.mode])[1])}</b>${x.cash ? `<span class="stat">${esc(cashLine(x))}</span>` : ''}<button data-vbrcpt="${esc(x.id)}">🖨 Print receipt</button></div>`).join('')}` : '')
-    + `<div class="btnrow" style="margin-top:14px">${b ? '' : '<button data-vbprint>🖨 Print estimate</button>'}<span class="sp"></span>
-      ${w ? `${b ? '' : `<label class="vbchk" title="Complete the visit without a bill"><input type="checkbox" id="vbNoPay"${B.noPay ? ' checked' : ''}> <b>No bill</b>&nbsp;(nothing to charge)</label>`}
-        <button class="primary" id="vbDone"${done ? '' : ' disabled'}>${b && billDue(b) ? `Complete visit · ${inr(billDue(b))} outstanding ✓` : 'Complete visit ✓'}</button>` : '<button id="vbLeave">Leave for billing</button>'}</div>`;
+  const b = B.bill, a = B.appt, done = !!b || B.noPay, billable = visitT.filter(t => t.status !== 'planned');
+  const thisVisit = B.P.filter(x => x.appointmentId === a.id), paidNow = thisVisit.some(vbLive);
+  const recent = B.P.filter(vbLive).sort((x, y) => (y.appointmentId === a.id) - (x.appointmentId === a.id) || (y.createdAt || 0) - (x.createdAt || 0)).slice(0, 8);
+  const cancelled = b && !(+b.paid) && B.P.some(x => x.billId === b.id && x.reversedBy) && !B.keepBill;   // its payment was cancelled: same bill, or cancel it?
+  const mode = x => esc((PMODES.find(m => m[0] === x.mode) || [0, x.mode])[1]);
+  let h = '';
+  if (b) h += `<div class="vb-bill"><b>Bill ${esc(b.billNo)}</b> ${billBadge(b)}<span class="sp"></span><button type="button" class="vb-link" data-vbprint>🖨 Print bill</button></div>`;
+  if (cancelled && w) h += `<div class="vb-choice"><b>The payment on ${esc(b.billNo)} was cancelled.</b><span class="stat">Take the correct payment on the same bill, or cancel the bill too.</span>
+      <div class="vb-cbtn"><button type="button" class="primary" data-vbkeep>Continue with the same bill</button>${canEditMoney() ? `<button type="button" class="ap-danger" data-vbcbill>Cancel bill</button>` : ''}</div></div>`;
+  else if (b && b.status === 'draft') h += w ? '<button type="button" class="ap-main" data-vbissue>Generate bill</button>' : '';
+  else if (b && billDue(b) > 0) h += w ? payForm('vb', vbCtx(), [b.id]) : '';
+  else if (b){ const last = thisVisit.filter(vbLive).slice(-1)[0];
+    h += `<div class="vb-paid"><span>✓ Paid in full</span>${last ? `<button type="button" class="vb-link" data-vbrcpt="${esc(last.id)}">🖨 Print receipt</button>` : ''}</div>`; }
+  else if (w) h += billable.length ? '<button type="button" class="ap-main" data-vbgen>Generate bill</button>' : '<p class="stat">Nothing to bill for this visit.</p>';
+  if (paidNow && recent.length) h += `<details class="vb-recent"${cl.bill.openRecent ? ' open' : ''}><summary>Recent payments</summary><div class="vb-rlist">${recent.map(x => `<div class="vb-r${x.appointmentId === a.id ? ' now' : ''}">
+      <div><b>${inr(x.amount)}</b> · ${mode(x)}<span>${esc(x.receiptNo || '')} · ${esc(x.billNo || '')} · ${esc(fmtShort(x.date))}${x.appointmentId === a.id ? ' · this visit' : ''}</span></div>
+      <button type="button" class="vb-link" data-vbrcpt="${esc(x.id)}" title="Print receipt">🖨</button>${canEditMoney() ? `<button type="button" class="vb-link ap-danger" data-vbpcancel="${esc(x.id)}">Cancel</button>` : ''}</div>`).join('')}</div></details>`;
+  h += `<div class="vb-foot">${b ? '' : `<button type="button" class="vb-link" data-vbprint>🖨 Print estimate</button>`}${w && !b ? `<label class="vbchk vb-link" title="Complete the visit without a bill"><input type="checkbox" id="vbNoPay"${B.noPay ? ' checked' : ''}> No bill</label>` : ''}</div>`;
+  h += w ? `<button type="button" class="ap-main${done && !cancelled && !(b && billDue(b)) ? '' : ' ghost'}" id="vbDone"${done && !cancelled ? '' : ' disabled'}>${b && billDue(b) ? `Complete visit · ${inr(billDue(b))} outstanding` : 'Complete visit'}</button>` : '<button type="button" class="ap-main ghost" id="vbLeave">Leave for billing</button>';
+  return h;
 }
 function printVisitBill(){
   if (cl.bill.bill) return printBill(cl.bill.bill, cl.bill.p, cl.bill.P);
@@ -8153,10 +8268,18 @@ $('#clOv').addEventListener('click', async e => {
   if (!cl.bill || !e.target.closest('#clOvBody')) return;
   if (e.target.closest('[data-vbprint]')) return printVisitBill();
   const rc = e.target.closest('[data-vbrcpt]'); if (rc){ const x = cl.bill.P.find(p => p.id === rc.dataset.vbrcpt); return printReceipt(x, vbCtx()); }
-  if (e.target.id === 'vbNoPay'){ cl.bill.noPay = e.target.checked; $('#vbDone').disabled = !(cl.bill.noPay || cl.bill.bill); return; }
+  if (e.target.id === 'vbNoPay'){ cl.bill.noPay = e.target.checked; const d = $('#vbDone'); d.disabled = !(cl.bill.noPay || cl.bill.bill); d.classList.toggle('ghost', d.disabled); return; }
+  const md = e.target.closest('[data-vbmode]'); if (md){ const s = $('#vbMode'); s.value = md.dataset.vbmode; s.dispatchEvent(new Event('change', {bubbles:true}));
+    md.parentNode.querySelectorAll('.on').forEach(x => x.classList.remove('on')); md.classList.add('on'); return; }
+  if (e.target.closest('[data-vbkeep]')){ cl.bill.keepBill = true; return drawBill(); }
+  if (e.target.closest('.vb-recent > summary')) cl.bill.openRecent = !e.target.closest('details').open;
   const B = cl.bill, vt = () => B.T.filter(t => t.appointmentId === B.appt.id && t.status !== 'planned');
   try {
     if (e.target.closest('[data-vbgen],[data-vbdraft]')){ const dr = !!e.target.closest('[data-vbdraft]'); B.bill = await createBill({p:B.p, appt:B.appt, T:vt(), status:dr ? 'draft' : 'ack'}); (B.B = B.B || []).push(B.bill); B.appt.billId = B.bill.id; vt().forEach(t => { if (!dr) t.billId = B.bill.id; }); info(`${B.bill.billNo} ${dr ? 'saved as a draft' : 'generated'} · ${inr(B.bill.total)}`); return drawBill(); }
+    const pc = e.target.closest('[data-vbpcancel]');
+    if (pc){ const x = B.P.find(y => y.id === pc.dataset.vbpcancel); if (!x) return; const r = await cancelPayment(x, vbCtx()); if (!r) return;
+      info(`${x.receiptNo} cancelled.`); return clOpenBill(B.appt); }
+    if (e.target.closest('[data-vbcbill]') && B.bill){ const r = await cancelBill(B.bill, vt()); if (!r) return; info(`${B.bill.billNo} cancelled.`); return clOpenBill(B.appt); }
     if (e.target.closest('[data-vbissue]')){ await issueBill(B.bill, vt()); info(`${B.bill.billNo} issued.`); return drawBill(); }
     if (e.target.closest('[data-vbreopen]')){ await reopenBill(B.bill); info(`${B.bill.billNo} is a draft again: ← Back to change the treatments.`); return drawBill(); }
     if (e.target.closest('[data-vback]')){ await ackBill(B.bill); info(`${B.bill.billNo} acknowledged.`); return drawBill(); }

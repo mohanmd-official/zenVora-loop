@@ -15,41 +15,55 @@ async function clOpenBill(appt){
 }
 function drawBill(){
   const B = cl.bill, a = B.appt, visitT = B.T.filter(t => t.appointmentId === a.id), visitNet = visitT.filter(t => t.status !== 'planned').reduce((s, t) => s + net(t), 0);
-  const due = billed(B.T) - paidSum(B.P), visitPays = B.P.filter(x => x.appointmentId === a.id), w = canW('billing'), done = visitPays.length > 0;
-  $('#clOvBody').innerHTML = `<div class="ah">${canW('treatments') ? '<button type="button" class="abk" data-vbback style="margin:0" title="Go back and change the treatments or medicines">← Back</button>' : ''}<h2 style="font-size:16px;margin:0">Bill · ${esc(pName(B.p))} <span class="pcode">${esc(B.p.code || '')}</span></h2><span class="sp"></span><button data-ovclose>Close</button></div>
-    <p class="stat" style="margin:4px 0 10px">Visit ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}</p>
-    <div class="hh" style="margin-top:0">Treatments</div>
-    <div class="awrap" style="margin-top:4px"><table class="atbl"><thead><tr><th>Treatment</th><th>Doctor</th><th>Status</th><th class="num">Cost</th><th class="num">Discount</th><th class="num">Net</th></tr></thead><tbody>
-      ${visitT.filter(t => !isMed(t)).map(t => `<tr><td><b>${esc(t.typeName)}</b>${t.tooth ? `<span class="sub2">Tooth / area ${esc(t.tooth)}</span>` : ''}</td><td>${esc(dName(t.doctorId))}</td><td>${TSTATUS[t.status][0]}</td><td class="num">${inr(t.cost)}</td><td class="num">${+t.discount ? inr(t.discount) : '—'}</td><td class="num"><b>${t.status === 'planned' ? '<span class="stat">not billed</span>' : inr(net(t))}</b></td></tr>`).join('') || '<tr><td colspan="6" class="stat">No treatments were added for this visit.</td></tr>'}
-    </tbody></table></div>
-    ${visitT.some(isMed) ? `<div class="hh">Medicines</div>
-    <div class="awrap" style="margin-top:4px"><table class="atbl"><thead><tr><th>Medicine</th><th>Morning – Afternoon – Evening – Night</th><th class="num">Days</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
-      ${visitT.filter(isMed).map(t => { const ed = canW('billing') && !tLocked(t, B.B);   // before the bill: quantity and price can be changed here
-        return `<tr><td><b>${esc(t.typeName)}</b>${t.unit && !/tablet|capsule/i.test(t.unit) ? `<span class="sub2">${esc(t.unit)}</span>` : ''}</td><td>${medDose(t)}</td><td class="num">${+t.days || '—'}</td>
-        <td class="num">${ed ? `<input type="number" class="mini" min="0" step="1" data-mq="${esc(t.id)}" value="${+t.qty || 0}">` : +t.qty || 0}</td>
-        <td class="num">${ed ? `<input type="number" class="mini" min="0" step="0.5" data-mp="${esc(t.id)}" value="${+t.unitPrice || 0}">` : inr(t.unitPrice)}</td><td class="num"><b>${inr(net(t))}</b></td></tr>`; }).join('')}
-      <tr class="tot"><td colspan="5">Medicines total</td><td class="num">${inr(visitT.filter(isMed).reduce((s2, t) => s2 + net(t), 0))}</td></tr>
-    </tbody></table></div>` : ''}
-    <div class="box billbox" style="margin-top:10px">
-      <div class="payrow"><span>This visit</span><span>${inr(visitNet)}</span></div>
-      <div class="payrow"><span>Other balance</span><span>${inr(due - visitNet + paidSum(visitPays))}</span></div>
-      <div class="payrow"><span>Paid in this visit</span><span>${visitPays.length ? '− ' + inr(paidSum(visitPays)) : inr(0)}</span></div>
-      <div class="payrow"><span>Balance due now</span><span class="${due > 0 ? 'neg' : ''}">${inr(due)}</span></div></div>
-    ${visitBillHtml(B, visitT, w)}`;
-  numberTables($('#clOvBody'));
+  const due = billed(B.T) - paidSum(B.P), visitPays = B.P.filter(x => x.appointmentId === a.id), w = canW('billing'), old = due - visitNet + paidSum(visitPays);
+  const tr = visitT.filter(t => !isMed(t)), md = visitT.filter(isMed);
+  const item = (name, sub, amt) => `<div class="vb-it"><div><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div><b class="num">${amt}</b></div>`;
+  $('#clOvBody').innerHTML = `<div class="vs-h">${canW('treatments') ? '<button type="button" class="vs-back" data-vbback title="Go back and change the treatments or medicines">← Back to summary</button>' : ''}<span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
+    <h2 class="vs-t">Billing</h2>
+    <p class="stat vs-sub"><b>${esc(pName(B.p))}</b>${B.p.code ? ' · ' + esc(B.p.code) : ''} · ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}</p>
+    <div class="vb">
+    <div class="vb-card">
+      ${tr.map(t => item(esc(t.typeName), esc([t.tooth ? 'Tooth ' + t.tooth : '', dName(t.doctorId), t.status !== 'completed' ? TSTATUS[t.status][0] : '', +t.discount ? inr(t.cost) + ' − ' + inr(t.discount) : ''].filter(Boolean).join(' · ')),
+        t.status === 'planned' ? '<span class="stat">not billed</span>' : inr(net(t)))).join('') || (md.length ? '' : '<div class="vb-it"><span class="stat">No treatments were added for this visit.</span></div>')}
+      ${md.map(t => { const ed = w && !tLocked(t, B.B);   // before the bill: quantity and price can be changed here
+        return item(esc(t.typeName), `${medDose(t)}${+t.days ? ' · ' + (+t.days) + ' days' : ''}${ed ? ` · qty <input type="number" class="mini" min="0" step="1" data-mq="${esc(t.id)}" value="${+t.qty || 0}"> × ₹<input type="number" class="mini" min="0" step="0.5" data-mp="${esc(t.id)}" value="${+t.unitPrice || 0}">` : ` · ${+t.qty || 0} × ${inr(t.unitPrice)}`}`, inr(net(t))); }).join('')}
+      <div class="vb-sum">
+        ${old ? `<div><span>Old balance</span><span>${inr(old)}</span></div>` : ''}
+        ${paidSum(visitPays) > 0 ? `<div><span>Paid in this visit</span><span>− ${inr(paidSum(visitPays))}</span></div>` : ''}
+        <div class="vb-due"><span>${due > 0 ? 'To pay' : 'Balance'}</span><b class="${due > 0 ? '' : 'ok'}">${inr(due)}</b></div></div></div>
+    ${visitBillHtml(B, visitT, w)}</div>`;
   if ($('#vbCash')) cashRefresh('vb');
+  vbModeChips();
+}
+// the method <select> shown as chips (the select stays the value the payment form reads)
+function vbModeChips(){
+  const sel = $('#vbMode'); if (!sel) return;
+  sel.closest('label').classList.add('vb-modelbl');
+  sel.insertAdjacentHTML('afterend', `<div class="bk-chips vb-modes">${[...sel.options].map(o => `<button type="button" class="bk-c${o.selected ? ' on' : ''}" data-vbmode="${esc(o.value)}">${esc(o.textContent)}</button>`).join('')}</div>`);
 }
 const vbCtx = () => ({p:cl.bill.p, T:cl.bill.T, P:cl.bill.P, B:cl.bill.B});
+const vbLive = x => (x.kind || 'payment') === 'payment' && !x.reversedBy && +x.amount > 0;
 function visitBillHtml(B, visitT, w){
-  const b = B.bill, done = !!b || B.noPay, bp = b ? B.P.filter(x => x.billId === b.id) : [], billable = visitT.filter(t => t.status !== 'planned');
-  const head = b ? `<div class="box billbox vbill"><div class="crow"><b>Bill ${esc(b.billNo)}</b> ${billBadge(b)}<span class="sp"></span><span>Total <b>${inr(b.total)}</b></span><span>Paid <b>${inr(b.paid)}</b></span><span>Outstanding <b class="${billDue(b) ? 'neg' : ''}">${inr(billDue(b))}</b></span></div>
-      <div class="btnrow" style="margin-top:8px">${w && b.status === 'draft' ? '<button class="primary" data-vbissue>Generate bill</button>' : ''}<button data-vbprint>🖨 Print bill</button></div>
-      ${w && b.status !== 'draft' ? payForm('vb', vbCtx(), [b.id]) : ''}</div>`
-    : w ? `<div class="box billbox vbill"><div class="crow"><b>No bill yet for this visit</b><span class="sp"></span>${billable.length ? '<button class="primary" data-vbgen>Generate bill</button>' : '<span class="stat">no treatment to bill</span>'}</div></div>` : '';
-  return head + (bp.length ? `<div class="hh">Receipts for this bill</div>${bp.map(x => `<div class="trow"><b>${esc(x.receiptNo)} · ${inr(x.amount)} · ${esc((PMODES.find(m => m[0] === x.mode) || [0, x.mode])[1])}</b>${x.cash ? `<span class="stat">${esc(cashLine(x))}</span>` : ''}<button data-vbrcpt="${esc(x.id)}">🖨 Print receipt</button></div>`).join('')}` : '')
-    + `<div class="btnrow" style="margin-top:14px">${b ? '' : '<button data-vbprint>🖨 Print estimate</button>'}<span class="sp"></span>
-      ${w ? `${b ? '' : `<label class="vbchk" title="Complete the visit without a bill"><input type="checkbox" id="vbNoPay"${B.noPay ? ' checked' : ''}> <b>No bill</b>&nbsp;(nothing to charge)</label>`}
-        <button class="primary" id="vbDone"${done ? '' : ' disabled'}>${b && billDue(b) ? `Complete visit · ${inr(billDue(b))} outstanding ✓` : 'Complete visit ✓'}</button>` : '<button id="vbLeave">Leave for billing</button>'}</div>`;
+  const b = B.bill, a = B.appt, done = !!b || B.noPay, billable = visitT.filter(t => t.status !== 'planned');
+  const thisVisit = B.P.filter(x => x.appointmentId === a.id), paidNow = thisVisit.some(vbLive);
+  const recent = B.P.filter(vbLive).sort((x, y) => (y.appointmentId === a.id) - (x.appointmentId === a.id) || (y.createdAt || 0) - (x.createdAt || 0)).slice(0, 8);
+  const cancelled = b && !(+b.paid) && B.P.some(x => x.billId === b.id && x.reversedBy) && !B.keepBill;   // its payment was cancelled: same bill, or cancel it?
+  const mode = x => esc((PMODES.find(m => m[0] === x.mode) || [0, x.mode])[1]);
+  let h = '';
+  if (b) h += `<div class="vb-bill"><b>Bill ${esc(b.billNo)}</b> ${billBadge(b)}<span class="sp"></span><button type="button" class="vb-link" data-vbprint>🖨 Print bill</button></div>`;
+  if (cancelled && w) h += `<div class="vb-choice"><b>The payment on ${esc(b.billNo)} was cancelled.</b><span class="stat">Take the correct payment on the same bill, or cancel the bill too.</span>
+      <div class="vb-cbtn"><button type="button" class="primary" data-vbkeep>Continue with the same bill</button>${canEditMoney() ? `<button type="button" class="ap-danger" data-vbcbill>Cancel bill</button>` : ''}</div></div>`;
+  else if (b && b.status === 'draft') h += w ? '<button type="button" class="ap-main" data-vbissue>Generate bill</button>' : '';
+  else if (b && billDue(b) > 0) h += w ? payForm('vb', vbCtx(), [b.id]) : '';
+  else if (b){ const last = thisVisit.filter(vbLive).slice(-1)[0];
+    h += `<div class="vb-paid"><span>✓ Paid in full</span>${last ? `<button type="button" class="vb-link" data-vbrcpt="${esc(last.id)}">🖨 Print receipt</button>` : ''}</div>`; }
+  else if (w) h += billable.length ? '<button type="button" class="ap-main" data-vbgen>Generate bill</button>' : '<p class="stat">Nothing to bill for this visit.</p>';
+  if (paidNow && recent.length) h += `<details class="vb-recent"${cl.bill.openRecent ? ' open' : ''}><summary>Recent payments</summary><div class="vb-rlist">${recent.map(x => `<div class="vb-r${x.appointmentId === a.id ? ' now' : ''}">
+      <div><b>${inr(x.amount)}</b> · ${mode(x)}<span>${esc(x.receiptNo || '')} · ${esc(x.billNo || '')} · ${esc(fmtShort(x.date))}${x.appointmentId === a.id ? ' · this visit' : ''}</span></div>
+      <button type="button" class="vb-link" data-vbrcpt="${esc(x.id)}" title="Print receipt">🖨</button>${canEditMoney() ? `<button type="button" class="vb-link ap-danger" data-vbpcancel="${esc(x.id)}">Cancel</button>` : ''}</div>`).join('')}</div></details>`;
+  h += `<div class="vb-foot">${b ? '' : `<button type="button" class="vb-link" data-vbprint>🖨 Print estimate</button>`}${w && !b ? `<label class="vbchk vb-link" title="Complete the visit without a bill"><input type="checkbox" id="vbNoPay"${B.noPay ? ' checked' : ''}> No bill</label>` : ''}</div>`;
+  h += w ? `<button type="button" class="ap-main${done && !cancelled && !(b && billDue(b)) ? '' : ' ghost'}" id="vbDone"${done && !cancelled ? '' : ' disabled'}>${b && billDue(b) ? `Complete visit · ${inr(billDue(b))} outstanding` : 'Complete visit'}</button>` : '<button type="button" class="ap-main ghost" id="vbLeave">Leave for billing</button>';
+  return h;
 }
 function printVisitBill(){
   if (cl.bill.bill) return printBill(cl.bill.bill, cl.bill.p, cl.bill.P);
@@ -76,10 +90,18 @@ $('#clOv').addEventListener('click', async e => {
   if (!cl.bill || !e.target.closest('#clOvBody')) return;
   if (e.target.closest('[data-vbprint]')) return printVisitBill();
   const rc = e.target.closest('[data-vbrcpt]'); if (rc){ const x = cl.bill.P.find(p => p.id === rc.dataset.vbrcpt); return printReceipt(x, vbCtx()); }
-  if (e.target.id === 'vbNoPay'){ cl.bill.noPay = e.target.checked; $('#vbDone').disabled = !(cl.bill.noPay || cl.bill.bill); return; }
+  if (e.target.id === 'vbNoPay'){ cl.bill.noPay = e.target.checked; const d = $('#vbDone'); d.disabled = !(cl.bill.noPay || cl.bill.bill); d.classList.toggle('ghost', d.disabled); return; }
+  const md = e.target.closest('[data-vbmode]'); if (md){ const s = $('#vbMode'); s.value = md.dataset.vbmode; s.dispatchEvent(new Event('change', {bubbles:true}));
+    md.parentNode.querySelectorAll('.on').forEach(x => x.classList.remove('on')); md.classList.add('on'); return; }
+  if (e.target.closest('[data-vbkeep]')){ cl.bill.keepBill = true; return drawBill(); }
+  if (e.target.closest('.vb-recent > summary')) cl.bill.openRecent = !e.target.closest('details').open;
   const B = cl.bill, vt = () => B.T.filter(t => t.appointmentId === B.appt.id && t.status !== 'planned');
   try {
     if (e.target.closest('[data-vbgen],[data-vbdraft]')){ const dr = !!e.target.closest('[data-vbdraft]'); B.bill = await createBill({p:B.p, appt:B.appt, T:vt(), status:dr ? 'draft' : 'ack'}); (B.B = B.B || []).push(B.bill); B.appt.billId = B.bill.id; vt().forEach(t => { if (!dr) t.billId = B.bill.id; }); info(`${B.bill.billNo} ${dr ? 'saved as a draft' : 'generated'} · ${inr(B.bill.total)}`); return drawBill(); }
+    const pc = e.target.closest('[data-vbpcancel]');
+    if (pc){ const x = B.P.find(y => y.id === pc.dataset.vbpcancel); if (!x) return; const r = await cancelPayment(x, vbCtx()); if (!r) return;
+      info(`${x.receiptNo} cancelled.`); return clOpenBill(B.appt); }
+    if (e.target.closest('[data-vbcbill]') && B.bill){ const r = await cancelBill(B.bill, vt()); if (!r) return; info(`${B.bill.billNo} cancelled.`); return clOpenBill(B.appt); }
     if (e.target.closest('[data-vbissue]')){ await issueBill(B.bill, vt()); info(`${B.bill.billNo} issued.`); return drawBill(); }
     if (e.target.closest('[data-vbreopen]')){ await reopenBill(B.bill); info(`${B.bill.billNo} is a draft again: ← Back to change the treatments.`); return drawBill(); }
     if (e.target.closest('[data-vback]')){ await ackBill(B.bill); info(`${B.bill.billNo} acknowledged.`); return drawBill(); }

@@ -66,7 +66,7 @@ Each feature folder: `feature.json` (name, order, enabled) · `tab.html` · `vie
 |---|---|
 | 01-core-patient-list | clinic data (`cl`, `can`/`canW`, `CSECS` pages, `CI` icons, `PAY()`), `renderClinic`, Patients list & search |
 | 02-patient-record | patient profile, treatments, medicines/Rx, billing tab, prescriptions and reports print (`printDoc`), visits, photos |
-| 03-appointments | Appointments day/week grid (15-minute rows), doctor colours, status filters, booking, auto-missed; completed → ↩ billing / in chair; `apptDocForm` / `saveDocFix` (correct a visit's doctor: visit + treatments + bill + payments + pending assists, logged in doctorLog) |
+| 03-appointments | Appointments page, minimal: pinned bar (date, Day / Week, doctor multi-picker `cl.aDocs`, status filter `cl.aStat`, List / Timeline `cl.aView`); Timeline = 15-minute lines over clinic hours, booked lines tinted with `docColor`, tap a free time to book, drag a visit onto a free time (`.ap-line[data-drag]`); visit pop-up `apPop` (`cl.aOpen`: 6-step tracker, next step, back a step, reschedule / missed / cancel / change doctor); booking pop-up `clBookForm` (doctor chips, free-time chips from `bkTaken` with `cl.bkDay`, length chips; hidden `#bkDoc` / `#bkTime` / `#bkDur` feed `clSaveBook`); auto-missed; `apptDocForm` / `saveDocFix` (correct a visit's doctor) |
 | 04-shared-ui | report date range bar, charts (`stackChart`, `hbarChart`) |
 | 05-accounts-core-overview | Accounts tabs + `clAccLoad`, payment-due helpers (`dueFor`, `svcMonth`, `payState`), audit (`withHist`, `auditDelete`), `expensesOf`, Overview |
 | 06-accounts-expenses-petty-vendors | expense form, Clinic expenses overview, Petty cash, Lab / Materials vendors |
@@ -77,9 +77,9 @@ Each feature folder: `feature.json` (name, order, enabled) · `tab.html` · `vie
 | 11-reports | Reports (collection, treatments, doctors, outstanding, appointments, new patients) |
 | 12-setup | Clinic setup tabs (`cs`): Organization + People (core's, for the Account Manager), Clinic details + options + Planning Board switches (`csPlanner`, saved as the org's `planner`) + who earns incentives, Doctors (dialog), Treatment pricing, Medicine pricing, Treatment incentives, Import; drafts in `cs.d`, one **Save changes** per tab (`csSave`); `CMODS` / `modOn(k)` clinic options |
 | 13-events | event handlers for all clinic pages, `clGoSec`, drag-to-reschedule, tooth chart, type-to-search, `clinicAccessHtml` |
-| 14-visit-summary-docs | "What happened in this appointment?", patient documents |
+| 14-visit-summary-docs | Visit summary (treatment and medicine rows: main line + details on tap in `<details class="sr-more">`; Book the next visit switch), patient documents |
 | 15-planning-board-sync | `clinicSync` → Planning Board reminders (Organization reminders board: `OT_LANES` / `otLane` columns by kind), `payReminders`, `otMerge`, `renderOrgRem`, `clOpenLink` |
-| 16-visit-billing | bill after a visit |
+| 16-visit-billing | Billing after a visit, minimal: line items, To pay, payment form with method chips (`vbModeChips`), Paid in full strip, Recent payments (shown once this visit has a payment; Cancel → `cancelPayment`), then "Continue with the same bill" / "Cancel bill" (`cancelBill`) |
 | 17-patient-assists | Patient assists: one record per assistant per treatment (`syncTreatmentAssists` from the visit's 👥 picker), treating-doctor approvals with filters, admin add / edit / void with reason + `history` + audit, incentives (`loadIncentives`, `asMoneySee`): month view, `asMoney(x, pay)` = ₹ per tooth (rate in Clinic setup, `cl.asRates`, or `assistPay/e-<id>`.unit; older entries' `amount` is the total) × `qty` (teeth, kept on the assist by `asQtySync` from the treatment's tooth numbers) |
 | 18-dentee-import | Import tab: Dentee as before, or any software's Excel / CSV: sheets marked Patients / Appointments / Treatments / Payments, columns matched (`IMP_F`, guessed by name), turned into Dentee's shape (`impSheets`) and run through the same `dtPlan` / `dtImport` |
 | 19-home-widgets | Home: Reminders, Today's appointments, Clinic today, quick actions (`clHome`) |
