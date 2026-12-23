@@ -99,3 +99,28 @@ button.ap-hl{cursor:pointer}
   .ap-steps span{font-size:9.5px}
 }
 .ap-free *{pointer-events:none}
+/* booking pop-up */
+.bk-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.bk-h h2{font-size:18px;margin:0;flex:1}
+.bk-h .ghost{border:0;background:none;font-size:16px;cursor:pointer;color:var(--muted)}
+.bk{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.bk-f{display:flex;flex-direction:column;gap:6px}
+.bk-l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.bk input:not([type=hidden]),.bk select{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--paper);color:var(--ink);font:inherit}
+.bk-pt{font-weight:600;font-size:15px}
+.bk-q{position:relative}
+.bk-q input{width:100%}
+.bk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.bk-c{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;height:34px;padding:0 14px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:13px}
+.bk-c i{width:9px;height:9px;border-radius:50%}
+.bk-c.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:600}
+.bk-times{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;max-height:176px;overflow:auto;padding:2px}
+.bk-t{height:32px;white-space:nowrap;padding:0 4px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;cursor:pointer;font-size:12.5px;font-variant-numeric:tabular-nums}
+.bk-t:hover{border-color:var(--accent);color:var(--accent)}
+.bk-t.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.bk-t.taken{text-decoration:line-through;color:var(--muted);opacity:.5;cursor:not-allowed;background:rgba(0,0,0,.03)}
+.bk-tip{grid-column:1/-1}
+.bk-own{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;margin:0}
+.bk-own input{padding:5px 8px!important;width:auto}
+.bk-more summary{cursor:pointer;color:var(--accent);font-size:13px;margin:4px 0}
+#clOvBody:has(#clBookForm),#clOvBody:has(#clDocFix){width:min(560px,100%)!important}  /* #clOvBody carries an inline 900px width */

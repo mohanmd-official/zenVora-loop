@@ -94,30 +94,63 @@ function apPop(){
     ${w && n ? `<button type="button" class="ap-main" data-ast="${n[0]}">${n[1]}</button>` : '<button type="button" class="ap-main ghost" data-apclose>Close</button>'}
     <div class="ap-acts">${more}</div></div></div>`;
 }
+/* booking pop-up, minimal: patient · doctor chips · day · free 15-minute times (taken ones crossed out, for that doctor) · length · reason.
+   The hidden #bkDoc / #bkTime / #bkDur keep the ids clSaveBook reads; the chips only fill them. */
+function bkTaken(date, doc, skip){
+  const day = cl.bkDay && cl.bkDay.date === date ? cl.bkDay.list : (cl.appts || []).filter(a => a.date === date);
+  return day.filter(a => a.id !== skip && a.doctorId === doc && a.status !== 'cancelled');
+}
+function bkTimesHtml(){
+  const b = cl.book, doc = ($('#bkDoc') || {}).value || b.doctorId || '', date = ($('#bkDate') || {}).value || b.date || cl.aDate,
+    cur = ($('#bkTime') || {}).value || b.time || '', dur = +(($('#bkDur') || {}).value || b.duration || 15);
+  const open = toMin(cl.settings.open || '09:00'), close = toMin(cl.settings.close || '21:00'), now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
+  const T = doc ? bkTaken(date, doc, b.id) : [];
+  let h = '';
+  for (let m = open; m < close; m += 15){
+    if (date === todayKey && m + 15 <= nowM && toHM(m) !== cur) continue;
+    const by = T.find(a => toMin(a.time) < m + dur && toMin(a.time) + (+a.duration || 15) > m), t = toHM(m);
+    h += by ? `<button type="button" class="bk-t taken" disabled title="${esc(by.patientName)} at ${esc(hm12(by.time))}">${esc(hm12(t))}</button>`
+      : `<button type="button" class="bk-t${t === cur ? ' on' : ''}" data-bkt="${t}">${esc(hm12(t))}</button>`;
+  }
+  return (h || '<span class="stat">No times left on this day.</span>') + (doc ? '' : '<span class="stat bk-tip">Pick the doctor to see who is free.</span>');
+}
+async function bkLoadDay(date){
+  if (!date || (cl.bkDay && cl.bkDay.date === date)) return bkRefresh();
+  try { const qs = await cloud.F.getDocs(cloud.F.query(cCol('appointments'), cloud.F.where('date', '==', date)));
+    cl.bkDay = {date, list:docsOf(qs)}; } catch(_){}
+  bkRefresh();
+}
+function bkRefresh(){ const box = $('#bkTimes'); if (box) box.innerHTML = bkTimesHtml(); }
 function clBookForm(){
-  const b = cl.book, w = b.id ? (cl.appts || []).find(a => a.id === b.id) || b : b;
-  return `<div class="ah"><h2 style="font-size:16px;margin:0">${b.id ? 'Edit appointment' : 'New appointment'}</h2><span class="sp"></span><button data-ovclose>Close</button></div>
-    <form class="aform" id="clBookForm" novalidate style="margin-top:10px">
-      ${b.patientId ? `<label class="grow full">Patient<input value="${esc(b.patientName)}" disabled></label>`
-      : `<div class="full seg bkmode"><button type="button" data-bkmode="old" class="${b.mode !== 'new' ? 'on' : ''}">Existing patient</button><button type="button" data-bkmode="new" class="${b.mode === 'new' ? 'on' : ''}">+ New patient</button></div>
-        ${b.mode === 'new' ? `<div class="full npbox">
+  const b = cl.book, w = b.id ? (cl.appts || []).find(a => a.id === b.id) || b : b, v = k => b[k] !== undefined && b[k] !== '' ? b[k] : w[k];
+  const doc = v('doctorId') || cl.aDoc || '', dur = +(v('duration') || 15), lens = [15, 30, 45, 60].concat([15, 30, 45, 60].includes(dur) ? [] : [dur]);
+  const docs = cl.doctors.filter(d => d.active !== false || d.id === doc).sort((a, c) => (c.type === 'chief') - (a.type === 'chief'));
+  return `<div class="bk-h"><h2>${b.id ? 'Edit visit' : 'Book a visit'}</h2><button type="button" class="ghost" data-ovclose aria-label="Close">✕</button></div>
+    <form class="bk" id="clBookForm" novalidate>
+      ${b.patientId ? `<div class="bk-f"><span class="bk-l">Patient</span><div class="bk-pt">${esc(b.patientName)}</div></div>`
+      : `<div class="bk-f"><span class="bk-l">Patient</span><div class="og-seg bkmode"><button type="button" data-bkmode="old" aria-pressed="${b.mode !== 'new'}">Existing</button><button type="button" data-bkmode="new" aria-pressed="${b.mode === 'new'}">+ New</button></div></div>
+        ${b.mode === 'new' ? `<div class="aform npbox">
           <label>Title<select id="npTitle">${['', 'Mr.', 'Mrs.', 'Ms.', 'Miss', 'Master', 'Baby', 'Dr.'].map(x => `<option>${x}</option>`).join('')}</select></label>
           <label class="grow">First name *<input id="npFirst" autocomplete="off"></label><label class="grow">Last name<input id="npLast" autocomplete="off"></label>
+          <label>Mobile *<input id="npPhone" inputmode="tel" autocomplete="off"></label>
           <label>Gender<select id="npGender"><option value=""></option><option>Female</option><option>Male</option><option>Other</option></select></label>
           <label>Date of birth<input type="date" id="npDob" max="${todayKey}"></label><label>or Age<input type="number" id="npAge" min="0" max="120" style="width:80px"></label>
-          <label>Mobile *<input id="npPhone" inputmode="tel" autocomplete="off"></label><label>Other phone<input id="npPhone2" inputmode="tel"></label>
-          <label class="grow">Email<input id="npEmail" type="email"></label>
-          <label class="grow full">Address<input id="npAddr"></label><label>City<input id="npCity"></label><label>Pincode<input id="npPin" style="width:100px"></label>
-          <label class="grow">Referred by<input id="npRef" placeholder="e.g. friend, Google, camp"></label>
-          <label class="grow full">Allergies / medical alerts<input id="npAll" placeholder="e.g. Penicillin, diabetic, on blood thinners"></label></div>`
-        : `<label class="grow full">Search patient<input id="bkQ" placeholder="Type name, phone or patient code…" autocomplete="off"><div id="bkRes" class="bkres"></div></label>`}`}
-      <label class="grow">Doctor<select id="bkDoc">${docOpts(w.doctorId || cl.aDoc || '', '— Select —')}</select></label>
-      <label>Date<input type="date" id="bkDate" value="${esc(w.date || cl.aDate)}"></label>
-      <label>Time<input type="time" id="bkTime" step="300" value="${esc(w.time || b.time || '10:00')}"></label>
-      <label>Minutes<select id="bkDur">${[15, 30, 45, 60, 90].map(n => `<option${n === +(w.duration || 15) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label class="grow full">Reason<input id="bkReason" value="${esc(w.reason || '')}" placeholder="e.g. Toothache, RCT 2nd sitting, review"></label>
-      <label class="grow full">Transfer reason<input id="bkWhy" value="${esc(w.transferReason || '')}" placeholder="e.g. extraction by the surgeon, suture removal back to the Chief doctor"></label>
-      <div class="btnrow full"><button class="primary" type="submit">${b.id ? 'Save' : 'Book'}</button></div>
+          <details class="full bk-more"><summary>More details</summary><div class="aform">
+            <label>Other phone<input id="npPhone2" inputmode="tel"></label><label class="grow">Email<input id="npEmail" type="email"></label>
+            <label class="grow full">Address<input id="npAddr"></label><label>City<input id="npCity"></label><label>Pincode<input id="npPin" style="width:100px"></label>
+            <label class="grow">Referred by<input id="npRef" placeholder="e.g. friend, Google, camp"></label>
+            <label class="grow full">Allergies / medical alerts<input id="npAll" placeholder="e.g. Penicillin, diabetic, on blood thinners"></label></div></details></div>`
+        : `<div class="bk-q"><input id="bkQ" placeholder="Search name, phone or patient code…" autocomplete="off"><div id="bkRes" class="bkres"></div></div>`}`}
+      <div class="bk-f"><span class="bk-l">Doctor</span><div class="bk-chips">${docs.map(d => `<button type="button" class="bk-c${d.id === doc ? ' on' : ''}" data-bkdoc="${esc(d.id)}"><i style="background:${docColor(d.id)}"></i>${esc(d.name)}</button>`).join('')}</div>
+        <input type="hidden" id="bkDoc" value="${esc(doc)}"></div>
+      <div class="bk-f"><span class="bk-l">Day</span><input type="date" id="bkDate" value="${esc(v('date') || cl.aDate)}"></div>
+      <div class="bk-f"><span class="bk-l">Time</span><div class="bk-times" id="bkTimes"></div>
+        <label class="bk-own">or type a time <input type="time" id="bkTime" step="300" value="${esc(v('time') || '')}"></label></div>
+      <div class="bk-f"><span class="bk-l">Length</span><div class="bk-chips">${lens.map(n => `<button type="button" class="bk-c${n === dur ? ' on' : ''}" data-bkdur="${n}">${n === 60 ? '1 hr' : n === 90 ? '1½ hr' : n + ' min'}</button>`).join('')}</div>
+        <input type="hidden" id="bkDur" value="${dur}"></div>
+      <div class="bk-f"><span class="bk-l">Reason</span><input id="bkReason" value="${esc(v('reason') || '')}" placeholder="e.g. Toothache, RCT 2nd sitting, review"></div>
+      ${b.id ? `<div class="bk-f"><span class="bk-l">Doctor change reason</span><input id="bkWhy" value="${esc(v('transferReason') || '')}" placeholder="Only if the doctor changes"></div>` : ''}
+      <button class="ap-main" type="submit">${b.id ? 'Save' : 'Book'}</button>
     </form>`;
 }
 async function newPatientCode(){          // same style as the clinic's existing numbers (imported Dentee codes: ADC00482)
@@ -125,7 +158,7 @@ async function newPatientCode(){          // same style as the clinic's existing
   if (st.codeFormat === 'compact') return nextNumber('patient', st.codePrefix || st.prefix || 'PT', 5);
   return nextNumber('patient', (st.prefix || 'PT') + '-', 6);
 }
-function clOpenBook(o){ cl.book = o; $('#clOv').classList.add('on'); $('#clOvBody').innerHTML = clBookForm(); const q = $('#bkQ'); if (q) q.focus(); }
+function clOpenBook(o){ cl.book = o; cl.bkDay = null; $('#clOv').classList.add('on'); $('#clOvBody').innerHTML = clBookForm(); bkLoadDay($('#bkDate').value); const q = $('#bkQ'); if (q) q.focus(); }
 async function clSaveBook(){
   const {F} = cloud, b = cl.book;
   const d = {doctorId:$('#bkDoc').value, date:$('#bkDate').value, time:$('#bkTime').value, duration:+$('#bkDur').value || 15, reason:$('#bkReason').value.trim()};

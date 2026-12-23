@@ -367,10 +367,14 @@ $('#clOv').addEventListener('click', e => {
     if (S && S.back === 'bill') return clOpenBill(S.appt);
     $('#clOv').classList.remove('on'); if (S && S.completing) info(`${S.appt.patientName} is still In chair.`); if (state.settings.view === 'clinic') renderClinic(); return; }
   if (e.target.closest('[data-vbback]') && cl.bill){ const a = cl.bill.appt; cl.bill = null; return clOpenSummary(a, false, 'bill'); }
+  const bkc = e.target.closest('[data-bkdoc],[data-bkdur],[data-bkt]');
+  if (bkc && cl.book){ const [k, id] = bkc.dataset.bkdoc !== undefined ? ['bkdoc', 'bkDoc'] : bkc.dataset.bkdur !== undefined ? ['bkdur', 'bkDur'] : ['bkt', 'bkTime'];
+    $('#' + id).value = bkc.dataset[k]; bkc.parentNode.querySelectorAll('.on').forEach(x => x.classList.remove('on')); bkc.classList.add('on');
+    if (k !== 'bkt') bkRefresh(); return; }
   const bm = e.target.closest('[data-bkmode]');
-  if (bm && cl.book){ const keep = {doctorId:$('#bkDoc').value, date:$('#bkDate').value, time:$('#bkTime').value, reason:$('#bkReason').value}; Object.assign(cl.book, keep, {mode:bm.dataset.bkmode}); $('#clOvBody').innerHTML = clBookForm(); const f = $(cl.book.mode === 'new' ? '#npFirst' : '#bkQ'); if (f) f.focus(); return; }
+  if (bm && cl.book){ const keep = {doctorId:$('#bkDoc').value, date:$('#bkDate').value, time:$('#bkTime').value, duration:+$('#bkDur').value || 15, reason:$('#bkReason').value}; Object.assign(cl.book, keep, {mode:bm.dataset.bkmode}); $('#clOvBody').innerHTML = clBookForm(); bkRefresh(); const f = $(cl.book.mode === 'new' ? '#npFirst' : '#bkQ'); if (f) f.focus(); return; }
   const r = e.target.closest('[data-pick]');
-  if (r){ cl.book.patientId = r.dataset.pick; cl.book.patientName = r.dataset.name; const keep = {doctorId:$('#bkDoc').value, date:$('#bkDate').value, time:$('#bkTime').value, reason:$('#bkReason').value}; Object.assign(cl.book, keep); $('#clOvBody').innerHTML = clBookForm(); }
+  if (r){ cl.book.patientId = r.dataset.pick; cl.book.patientName = r.dataset.name; const keep = {doctorId:$('#bkDoc').value, date:$('#bkDate').value, time:$('#bkTime').value, duration:+$('#bkDur').value || 15, reason:$('#bkReason').value}; Object.assign(cl.book, keep); $('#clOvBody').innerHTML = clBookForm(); bkRefresh(); }
 });
 let bkTimer = null;
 $('#clOv').addEventListener('input', e => {
@@ -384,6 +388,8 @@ $('#clOv').addEventListener('input', e => {
     catch(err){ box.textContent = errText(err); }
   }, 250);
 });
+$('#clOv').addEventListener('change', e => { if (e.target.id === 'bkDate' && cl.book) bkLoadDay(e.target.value); });
+$('#clOv').addEventListener('input', e => { if (e.target.id === 'bkTime' && cl.book) bkRefresh(); });
 $('#clOv').addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'clDocFix') return saveDocFix(); if (e.target.id === 'clBookForm') clSaveBook(); if (e.target.id === 'clSumForm') clSaveSummary(); });
 const medEv = e => { const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const t = $('#smMedTot'); if (t) t.textContent = inr(medTotal()); } };
 $('#clOv').addEventListener('input', medEv);
