@@ -1060,6 +1060,107 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
   .pt-card{padding:18px}.pt-act{width:100%}.pt-act button{flex:1;padding:0 8px;white-space:nowrap}#ptBox{padding:18px}.pt-grid{grid-template-columns:1fr}
   .pt-row{grid-template-columns:52px minmax(0,1fr) auto;gap:2px 10px;padding:8px 0}.pt-row .am{grid-column:3;grid-row:1}.pt-row .nt,.pt-row .by{grid-column:2}.pt-row .ac{grid-column:3;grid-row:2 / span 2}
 }
+/* Appointments, minimal: pinned bar · hour groups of 15-minute lines · doctor colour on each booked line · visit pop-up */
+.ap-head{position:sticky;top:0;z-index:5;background:var(--paper);padding:12px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:8px}
+.ap-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ap-row .sp{flex:1}
+.ap-head h2{font-size:18px;margin:0}
+.ap-nav{display:flex;align-items:center;gap:4px;position:relative}
+.ap-nav > button{border:1px solid var(--line);background:var(--paper);border-radius:999px;min-width:32px;height:32px;padding:0 10px;cursor:pointer;color:var(--ink)}
+.ap-nav .ap-date{font-weight:600;min-width:150px}
+.ap-nav .ap-today{color:var(--accent);font-weight:600}
+.ap-pick{position:absolute;left:40px;top:0;width:150px;height:32px;opacity:0;pointer-events:none}
+.ap-docs{position:relative}
+.ap-dbtn{border:1px solid var(--line);background:var(--paper);border-radius:999px;height:32px;padding:0 14px;cursor:pointer;color:var(--ink);display:flex;gap:6px;align-items:center}
+.ap-dbtn span{color:var(--muted);font-size:11px}
+.ap-dmenu{position:absolute;right:0;top:38px;z-index:8;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px;width:240px}
+.ap-dlist{max-height:240px;overflow:auto;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.ap-dopt{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:9px;cursor:pointer;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);margin:0}
+.ap-dopt:hover{background:rgba(0,0,0,.04)}
+.ap-dopt input{width:auto;margin:0}
+.ap-dopt i{width:10px;height:10px;border-radius:50%;flex:none}
+.ap-dopt span{flex:1}
+.ap-dopt em{font-style:normal;color:var(--muted);font-size:12px}
+.ap-stats{overflow-x:auto;max-width:100%;flex-wrap:nowrap;scrollbar-width:none}
+.ap-stats button{white-space:nowrap}
+.ap-stats b{font-weight:600;color:var(--muted);margin-left:2px}
+.ap-stats [aria-pressed="true"] b{color:inherit}
+.ap-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ap-hr{display:grid;grid-template-columns:64px 1fr;border-bottom:1px solid var(--line)}
+.ap-hr:last-child{border-bottom:0}
+.ap-hl{padding:10px 0 0 12px;font-size:12px;font-weight:600;color:var(--muted);background:none;border:0;text-align:left;cursor:default}
+button.ap-hl{cursor:pointer}
+.ap-hl.now{color:var(--accent)}
+.ap-hr > div{min-width:0}
+.ap-line{display:grid;grid-template-columns:54px 4px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 12px 8px 0;min-height:38px;cursor:pointer;
+  background:color-mix(in srgb,var(--dc) 13%,transparent);border-bottom:1px solid var(--paper)}
+.ap-line:has(.ap-go){grid-template-columns:54px 4px minmax(0,1fr) auto auto auto}
+.ap-card > .ap-line{padding-left:12px}
+.ap-line:hover{background:color-mix(in srgb,var(--dc) 22%,transparent)}
+.ap-line.dragging{opacity:.45}
+.ap-t{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.ap-bar{align-self:stretch;width:4px;border-radius:4px;background:var(--dc)}
+.ap-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.ap-n span{color:var(--muted)}
+.ap-d{font-size:12px;color:var(--muted);white-space:nowrap}
+.ap-s{font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:5px;color:var(--muted)}
+.ap-s i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.ap-s.waiting{color:var(--high,#D97706)}
+.ap-s.engaged{color:var(--prog,#2563EB)}
+.ap-s.billing{color:#7C3AED}
+.ap-s.completed{color:var(--done,#059669)}
+.ap-s.missed,.ap-s.cancelled{color:#DC2626}
+.ap-line.cancelled .ap-n b{text-decoration:line-through;font-weight:500}
+.ap-go{height:28px;padding:0 12px;border-radius:999px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;font-size:12px}
+.ap-go.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.ap-free{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:10px;width:100%;min-height:30px;padding:0 12px 0 0;border:0;border-bottom:1px solid var(--line);background:none;border-radius:0;cursor:pointer;color:var(--muted);text-align:left;font:inherit}
+.ap-hr > div > :last-child{border-bottom:0}
+.ap-free span{font-size:11px;font-variant-numeric:tabular-nums}
+.ap-free i{height:1px;background:var(--line)}
+.ap-free:hover{background:color-mix(in srgb,var(--accent) 8%,transparent);color:var(--accent)}
+.ap-free:hover i{background:var(--accent);opacity:.4}
+.ap-free:disabled{cursor:default}
+.ap-free.dropok,.ap-hr.dropok{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.ap-none{padding:14px;color:var(--muted);font-size:13px}
+.ap-gone{margin-top:10px;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ap-gone summary{padding:10px 14px;cursor:pointer;color:var(--muted);font-size:13px}
+.ap-gone .ap-line{padding-left:12px}
+.ap-hint{margin-top:8px}
+/* visit pop-up */
+.ap-ov{z-index:30}
+.ap-dlg{width:min(460px,100%);padding:20px;display:flex;flex-direction:column;gap:16px}
+.ap-dh{display:flex;align-items:flex-start;gap:10px}
+.ap-dh > div{flex:1;min-width:0}
+.ap-dh h2{font-size:18px;margin:0 0 4px}
+.ap-dh .plink2{color:var(--ink);text-decoration:none}
+.ap-dh .ghost{border:0;background:none;font-size:16px;cursor:pointer;color:var(--muted)}
+.ap-steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.ap-steps span{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);text-align:center;position:relative}
+.ap-steps span:not(:first-child)::before{content:"";position:absolute;top:11px;right:50%;width:100%;height:2px;background:var(--line);z-index:0}
+.ap-steps span.done::before,.ap-steps span.now::before{background:var(--accent)}
+.ap-steps i{position:relative;z-index:1;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:600;background:var(--paper);border:2px solid var(--line)}
+.ap-steps .done i{background:var(--accent);border-color:var(--accent);color:#fff}
+.ap-steps .now i{border-color:var(--accent);color:var(--accent)}
+.ap-steps .now{color:var(--ink);font-weight:600}
+.ap-now{font-size:13px;color:var(--muted);background:rgba(0,0,0,.03);border-radius:12px;padding:10px 12px}
+.ap-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ap-acts:empty{display:none}
+.ap-main{width:100%;height:42px;border-radius:999px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.ap-main.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.ap-acts button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-size:13px}
+.ap-acts button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.ap-acts .ap-danger{color:#DC2626}
+@media (max-width:640px){
+  .ap-line{grid-template-columns:44px 4px minmax(0,1fr) auto;gap:8px}
+  .ap-line:has(.ap-go){grid-template-columns:44px 4px minmax(0,1fr) auto}
+  .ap-line .ap-d{display:none}
+  .ap-line:has(.ap-go) .ap-s{display:none}
+  .ap-hr{grid-template-columns:48px 1fr}
+  .ap-free{grid-template-columns:44px 1fr}
+  .ap-nav .ap-date{min-width:0}
+  .ap-steps span{font-size:9.5px}
+}
+.ap-free *{pointer-events:none}
 /* ---------- toasts ---------- */
 .toasts{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:40;width:min(340px,calc(100% - 24px))}
 .toast{background:var(--paper);border-left:4px solid var(--prog);border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.25);animation:slide .25s ease-out}
@@ -5786,42 +5887,81 @@ const toHM = m => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
 const DOC_COLORS = ['#2563EB', '#DB2777', '#059669', '#D97706', '#7C3AED', '#0891B2', '#DC2626', '#65A30D', '#9333EA', '#EA580C'];
 const docColor = id => { const d = cl.doctors.find(x => x.id === id); if (d && d.color) return d.color; const i = cl.doctors.findIndex(x => x.id === id); return i < 0 ? '#64748B' : DOC_COLORS[i % DOC_COLORS.length]; };
 const plink = (id, name, cls = '') => `<a class="plink2 ${cls}" href="#/clinic/patients/${esc(id)}" target="_blank" rel="noopener" title="Open ${esc(name)} in a new tab">${esc(name)}</a>`;
+/* the Appointments page: a pinned top bar (date · Day / Week · doctors · status filter · List / Timeline), then
+   Timeline = every 15 minutes of clinic hours (a visit on its line, tinted with its doctor's colour; a free time to tap
+   and book, or to drop a dragged visit on) · List = the day's visits in time order with one next-step button ·
+   Week = the same lines grouped by day. Tapping a visit opens the visit pop-up (apPop): steps, next step, back, more. */
+const AP_NEXT = {scheduled:['waiting', 'Check in'], waiting:['engaged', 'In chair'], engaged:['completed', 'Summary'], billing:['bill', 'Bill'], missed:['scheduled', 'Re-open'], cancelled:['scheduled', 'Restore']};
+const AP_BACK = {waiting:'scheduled', engaged:'waiting', billing:'engaged', completed:'billing'};
+const AP_STEPS = [['scheduled', 'Booked'], ['waiting', 'Waiting'], ['engaged', 'In chair'], ['summary', 'Summary'], ['billing', 'Billing'], ['completed', 'Done']];
+const apDocs = () => (cl.aDocs || []).filter(id => cl.doctors.some(d => d.id === id));
+const apT = t => hm12(t).replace(/ (AM|PM)$/, '');
+const apHour = h => `${(h + 11) % 12 + 1} ${h < 12 ? 'AM' : 'PM'}`;
+function apLine(a, opt = {}){
+  const w = canW('appointments'), n = AP_NEXT[a.status], drag = w && ['scheduled', 'missed'].includes(a.status);
+  return `<div class="ap-line ${a.status}" data-appt="${esc(a.id)}" data-apopen="${esc(a.id)}" style="--dc:${docColor(a.doctorId)}"${drag ? ' data-drag="1" title="Tap to open · drag to a free time to move it"' : ''}>
+    <span class="ap-t">${esc(opt.day ? fmtShort(a.date) + ' ' + apT(a.time) : opt.full ? hm12(a.time) : apT(a.time))}</span><i class="ap-bar"></i>
+    <span class="ap-n"><b>${esc(a.patientName)}</b>${a.reason ? `<span> · ${esc(a.reason)}</span>` : ''}</span>
+    <span class="ap-d">${esc(dName(a.doctorId))}</span><span class="ap-s ${a.status}"><i></i>${ASTATUS[a.status]}</span>
+    ${opt.next ? (w && n && a.status !== 'cancelled' ? `<button type="button" class="ap-go${a.status === 'missed' ? ' ghost' : ''}" data-ast="${n[0]}">${n[1]}</button>` : '<span></span>') : ''}</div>`;
+}
 function clAppointments(){
   clApptLoad();
-  const w = canW('appointments'), A = (cl.appts || []).filter(a => !cl.aDoc || a.doctorId === cl.aDoc).sort((a, b) => String(a.date + a.time).localeCompare(String(b.date + b.time)));
-  const title = cl.aMode === 'day' ? fmtLong(cl.aDate) : `${fmtDM(weekStart(cl.aDate))} – ${fmtDM(shiftDay(weekStart(cl.aDate), 6))}`;
-  const bar = `<div class="clhead"><h2>Appointments</h2>${w ? '<button class="primary" data-book="">+ New appointment</button>' : ''}</div><div class="vbar" style="padding:0 0 10px">
-    <div class="daynav"><button data-ad="-1">‹</button><button data-ad="0"${cl.aDate === todayKey ? ' disabled' : ''}>Today</button><button data-ad="1">›</button></div>
-    <input type="date" id="aPick" value="${cl.aDate}"><strong>${esc(title)}</strong>
-    <div class="seg" id="aModeSeg"><button data-am="day" class="${cl.aMode === 'day' ? 'on' : ''}">Day</button><button data-am="week" class="${cl.aMode === 'week' ? 'on' : ''}">Week</button></div>
-    <select id="aDocF">${docOpts(cl.aDoc, 'All doctors')}</select></div>`;
-  if (cl.appts === null) return bar + '<div class="empty">Loading…</div>';
-  const live = A.filter(a => a.status !== 'cancelled'), gone = A.filter(a => a.status === 'cancelled');   // cancelled / rescheduled visits leave the schedule
-  const chip = a => `<div class="achip ${a.status}${cl.aStat && cl.aStat !== a.status ? ' dim' : ''}" data-appt="${esc(a.id)}" style="--dc:${docColor(a.doctorId)}"${w && ['scheduled', 'missed'].includes(a.status) ? ' data-drag="1" title="Drag to another time to reschedule"' : ''}><b>${esc(hm12(a.time))}</b> ${esc(a.patientName)}<i class="astag ${a.status}">${ASTATUS[a.status]}</i><span>${esc(dName(a.doctorId))}${a.reason ? ' · ' + esc(a.reason) : ''}</span></div>`;
-  const usedDocs = [...new Set(A.map(a => a.doctorId))].filter(Boolean), legend = usedDocs.length ? `<div class="dlegend">${usedDocs.map(id => `<span><i style="background:${docColor(id)}"></i>${esc(dName(id))}</span>`).join('')}</div>` : '';
-  if (cl.aMode === 'week'){
+  const w = canW('appointments'), docs = apDocs(); cl.aDoc = docs.length === 1 ? docs[0] : '';   // a single doctor picked is the default when booking
+  const A = (cl.appts || []).filter(a => !docs.length || docs.includes(a.doctorId)).sort((a, b) => String(a.date + a.time).localeCompare(String(b.date + b.time)));
+  const week = cl.aMode === 'week', view = cl.aView || 'time', st = cl.aStat || '';
+  const title = week ? `${fmtDM(weekStart(cl.aDate))} – ${fmtDM(shiftDay(weekStart(cl.aDate), 6))}` : (cl.aDate === todayKey ? 'Today · ' : '') + parseDay(cl.aDate).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
+  const dl = docs.length ? docs.length === 1 ? dName(docs[0]) : `${docs.length} doctors` : 'All doctors';
+  const counts = [['', 'All', A.filter(a => a.status !== 'cancelled').length]].concat(Object.keys(ASTATUS).filter(k => k !== 'cancelled').map(k => [k, ASTATUS[k], A.filter(a => a.status === k).length]));
+  const head = `<div class="ap-head">
+    <div class="ap-row"><h2>Appointments</h2><span class="sp"></span>${w ? '<button class="primary ap-book" data-book="">+ Book</button>' : ''}</div>
+    <div class="ap-row"><div class="ap-nav"><button data-ad="-1" aria-label="Previous">‹</button><button type="button" class="ap-date" id="apDateBtn" title="Pick a day">${esc(title)}</button><input type="date" id="aPick" class="ap-pick" value="${cl.aDate}" aria-label="Pick a day"><button data-ad="1" aria-label="Next">›</button>${(week ? weekStart(cl.aDate) !== weekStart(todayKey) : cl.aDate !== todayKey) ? '<button data-ad="0" class="ap-today">Today</button>' : ''}</div>
+      <div class="og-seg">${[['day', 'Day'], ['week', 'Week']].map(([k, l]) => `<button type="button" data-am="${k}" aria-pressed="${cl.aMode === k}">${l}</button>`).join('')}</div><span class="sp"></span>
+      <div class="ap-docs"><button type="button" class="ap-dbtn" data-apdocs aria-expanded="${!!cl.aPick}">${esc(dl)}<span>▾</span></button>
+        ${cl.aPick ? `<div class="ap-dmenu"><label class="ap-dopt"><input type="checkbox" data-apdoc=""${docs.length ? '' : ' checked'}> All doctors</label><div class="ap-dlist">${cl.doctors.filter(d => d.active !== false).map(d => `<label class="ap-dopt"><input type="checkbox" data-apdoc="${esc(d.id)}"${docs.includes(d.id) ? ' checked' : ''}><i style="background:${docColor(d.id)}"></i><span>${esc(d.name)}</span><em>${(cl.appts || []).filter(a => a.doctorId === d.id && a.status !== 'cancelled').length || ''}</em></label>`).join('')}</div></div>` : ''}</div></div>
+    <div class="ap-row"><div class="og-seg ap-stats">${counts.map(([k, l, c]) => `<button type="button" data-astat="${k}" aria-pressed="${st === k}">${esc(l)} <b>${c}</b></button>`).join('')}</div>
+      ${week ? '' : `<span class="sp"></span><div class="og-seg">${[['list', 'List'], ['time', 'Timeline']].map(([k, l]) => `<button type="button" data-apview="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}</div>`}</div></div>`;
+  if (cl.appts === null) return head + '<div class="empty">Loading…</div>';
+  const live = A.filter(a => a.status !== 'cancelled' && (!st || a.status === st)), gone = A.filter(a => a.status === 'cancelled');
+  const goneBox = gone.length && !st ? `<details class="ap-gone"><summary>Cancelled (${gone.length})</summary>${gone.map(a => apLine(a, {day:week})).join('')}</details>` : '';
+  let body;
+  if (week){
     const days = [...Array(7)].map((_, i) => shiftDay(weekStart(cl.aDate), i));
-    return bar + legend + `<div class="aweek">${days.map(d => `<div class="aday${d === todayKey ? ' today' : ''}"${w ? ` data-dday="${d}"` : ''}><div class="adh" data-goday="${d}">${esc(fmtShort(d))} <span class="stat">${live.filter(a => a.date === d).length || ''}</span></div>${live.filter(a => a.date === d).map(chip).join('') || '<div class="stat" style="padding:6px">—</div>'}</div>`).join('')}</div>
-      ${gone.length ? `<details class="acx"><summary>Cancelled / rescheduled this week (${gone.length})</summary>${gone.map(a => `<div class="acxr" data-appt="${esc(a.id)}"><s>${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(a.patientName)}</s> <span class="stat">${esc(dName(a.doctorId))}</span></div>`).join('')}</details>` : ''}`;
+    body = `<div class="ap-card">${days.map(d => { const xs = live.filter(a => a.date === d);
+      return `<div class="ap-hr"${w ? ` data-dday="${d}"` : ''}><button type="button" class="ap-hl${d === todayKey ? ' now' : ''}" data-goday="${d}">${esc(parseDay(d).toLocaleDateString([], {weekday:'short', day:'numeric'}))}</button><div>${xs.map(a => apLine(a)).join('') || '<span class="ap-none">—</span>'}</div></div>`; }).join('')}</div>`;
+  } else if (view === 'list'){
+    body = `<div class="ap-card">${live.map(a => apLine(a, {next:true})).join('') || `<div class="ap-none">No ${st ? esc(ASTATUS[st].toLowerCase()) + ' ' : ''}appointments.</div>`}</div>`;
+  } else {
+    const open = toMin(cl.settings.open || '09:00'), close = toMin(cl.settings.close || '21:00'), out = live.filter(a => toMin(a.time) < open || toMin(a.time) >= close);
+    let rows = out.length ? `<div class="ap-hr"><span class="ap-hl">Other</span><div>${out.map(a => apLine(a, {full:true})).join('')}</div></div>` : '';
+    for (let h = Math.floor(open / 60) * 60; h < close; h += 60){
+      let inner = '';
+      for (let m = Math.max(h, open); m < Math.min(h + 60, close); m += 15){
+        const at = live.filter(a => toMin(a.time) >= m && toMin(a.time) < m + 15);
+        inner += at.length ? at.map(a => apLine(a)).join('') : st ? '' : `<button type="button" class="ap-free"${w ? ` data-slot="${toHM(m)}" title="Book at ${esc(hm12(toHM(m)))}"` : ' disabled'}><span>${esc(apT(toHM(m)))}</span><i></i></button>`;
+      }
+      if (inner) rows += `<div class="ap-hr"><span class="ap-hl">${apHour(h / 60)}</span><div>${inner}</div></div>`;
+    }
+    body = `<div class="ap-card">${rows || '<div class="ap-none">No appointments.</div>'}</div>`;
   }
-  const open = toMin(cl.settings.open || '09:00'), close = toMin(cl.settings.close || '21:00'), slot = 15;   // a row every 15 minutes
-  let grid = '';
-  for (let m = open; m < close; m += slot){
-    const inSlot = live.filter(a => toMin(a.time) >= m && toMin(a.time) < m + slot);
-    grid += `<div class="srow${m % 60 ? '' : ' hr'}"><div class="stime">${esc(hm12(toHM(m)))}</div><div class="scell"${w ? ` data-slot="${toHM(m)}"` : ''}>${inSlot.map(chip).join('')}</div></div>`;
-  }
-  const outside = live.filter(a => toMin(a.time) < open || toMin(a.time) >= close);
-  const st = cl.aStat || '';
-  const SHORT = {billing:'Billing'};
-  const counts = Object.keys(ASTATUS).filter(k => k !== 'cancelled').map(k => [k, ASTATUS[k], A.filter(a => a.status === k).length])
-    .map(([k, l, n]) => `<button type="button" class="acnt ${k}${st === k ? ' on' : ''}" data-astat="${k}" title="${l}: ${st === k ? 'click to show all again' : 'click to show only these'}"><b>${n}</b><span>${SHORT[k] || l}</span></button>`).join('');
-  const NEXT = {scheduled:[['waiting', 'Check in'], ['missed', 'Missed']], waiting:[['engaged', 'In chair'], ['scheduled', '↩ Back']], engaged:[['completed', 'Done → summary'], ['waiting', '↩ Back']], billing:[['bill', 'Bill & print'], ['engaged', '↩ Back to In chair']], missed:[['scheduled', 'Re-open']], completed:[['billing', '↩ Back to billing'], ['engaged', '↩ Back to In chair']], cancelled:[['scheduled', 'Restore']]};
-  const qcard = a => `<div class="aq ${a.status}" data-appt="${esc(a.id)}" style="--dc:${docColor(a.doctorId)}"><div class="aqm"><div class="aqh">${plink(a.patientId, a.patientName, 'lnk')}<span class="ast ${a.status}">${ASTATUS[a.status]}</span></div><span>${esc(hm12(a.time))} · ${esc(a.duration || 15)} min · ${esc(dName(a.doctorId))}</span></div>
-    ${w ? `<div class="aqa">${NEXT[a.status].map(([s, l]) => `<button data-ast="${s}"${/^↩/.test(l) ? ' class="aback" title="Go one step back"' : ['waiting', 'engaged', 'completed', 'bill'].includes(s) ? ' class="primary"' : ''}>${l}</button>`).join('')}${a.status === 'scheduled' ? '<button data-edit-appt>Reschedule / edit</button><button class="danger" data-ast="cancelled">Cancel</button>' : ['waiting', 'engaged', 'billing', 'completed'].includes(a.status) ? '<button data-adoc title="Correct the doctor of this visit">Change doctor</button>' : ''}</div>` : ''}</div>`;
-  const shown = st ? live.filter(a => a.status === st) : live;
-  const side = (shown.map(qcard).join('') || `<div class="empty" style="margin:0">No ${esc((ASTATUS[st] || '').toLowerCase())} appointments.</div>`) + (!st && gone.length ? `<details class="acx"><summary>Cancelled / rescheduled (${gone.length})</summary>${gone.map(qcard).join('')}</details>` : '');
-  return bar + legend + `<div class="agrid"><div class="aslots">${outside.length ? `<div class="srow"><div class="stime">Other</div><div class="scell">${outside.map(chip).join('')}</div></div>` : ''}${grid}</div>
-    <div class="aside"><div class="acnts">${counts}</div>${A.length ? side : '<div class="empty">No appointments this day.</div>'}</div></div>`;
+  const hint = week ? 'Tap a day to open it · drag a booked visit onto another day to move it.' : view === 'time' ? 'Tap a patient to open the visit. Tap any empty time to book it.' : 'Tap a patient to open the visit.';
+  return head + body + goneBox + `<p class="stat ap-hint">${hint}</p>` + (cl.aOpen ? apPop() : '');
+}
+/* the visit pop-up: where the visit stands, the next step, a step back, and the rest */
+function apPop(){
+  const a = (cl.appts || []).find(x => x.id === cl.aOpen); if (!a){ cl.aOpen = null; return ''; }
+  const w = canW('appointments'), s = a.status, idx = {scheduled:0, waiting:1, engaged:2, billing:4, completed:5}[s], n = AP_NEXT[s], back = AP_BACK[s];
+  const at = ms => ms ? new Date(ms).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
+  const now = ({scheduled:`Booked for ${hm12(a.time)}. Check in when the patient arrives.`, waiting:`Checked in${a.checkedInAt ? ' at ' + at(a.checkedInAt) : ''}, waiting for the doctor.`, engaged:`In the chair${a.engagedAt ? ' since ' + at(a.engagedAt) : ''}.`,
+    billing:'Summary saved. Take payment to complete the visit.', completed:'Visit completed. Back a step reopens billing to correct it.', missed:'Marked missed. Re-open it to put the visit back on the schedule.', cancelled:'Cancelled. Restore it to put the visit back on the schedule.'})[s];
+  const more = !w ? '' : (s === 'scheduled' ? '<button type="button" data-edit-appt>Reschedule</button><button type="button" data-ast="missed">Mark missed</button><button type="button" class="ap-danger" data-ast="cancelled">Cancel visit</button>' : '')
+    + (back ? `<button type="button" class="aback" data-ast="${back}">↩ Back a step</button>` : '') + (['waiting', 'engaged', 'billing', 'completed'].includes(s) ? '<button type="button" data-adoc>Change doctor</button>' : '');
+  return `<div class="ov on ap-ov"><div class="modal ap-dlg" role="dialog" aria-label="${esc(a.patientName)}" data-appt="${esc(a.id)}">
+    <div class="ap-dh"><div><h2>${plink(a.patientId, a.patientName)}</h2><span class="stat">${esc([fmtShort(a.date) + ' ' + hm12(a.time), a.reason, dName(a.doctorId)].filter(Boolean).join(' · '))}</span></div><button type="button" class="ghost" data-apclose aria-label="Close">✕</button></div>
+    ${idx === undefined ? '' : `<div class="ap-steps">${AP_STEPS.map(([, l], k) => `<span class="${k < idx ? 'done' : k === idx ? 'now' : ''}"><i>${k < idx ? '✓' : k + 1}</i>${l}</span>`).join('')}</div>`}
+    <div class="ap-now">${esc(now)}</div>
+    ${w && n ? `<button type="button" class="ap-main" data-ast="${n[0]}">${n[1]}</button>` : '<button type="button" class="ap-main ghost" data-apclose>Close</button>'}
+    <div class="ap-acts">${more}</div></div></div>`;
 }
 function clBookForm(){
   const b = cl.book, w = b.id ? (cl.appts || []).find(a => a.id === b.id) || b : b;
@@ -7076,8 +7216,8 @@ document.addEventListener('change', e => { if (e.target.matches && e.target.matc
 /* reschedule by dragging an appointment tile (mouse, pen or touch) to another time slot (day view) or another day (week view) */
 { let D = null;
   const clb = $('#clBody'), target = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('#clBody [data-slot], #clBody [data-dday]'); };
-  const clear = () => document.querySelectorAll('.dropok,.achip.dragging').forEach(x => x.classList.remove('dropok', 'dragging'));
-  clb.addEventListener('pointerdown', e => { if (e.button !== 0) return; const c = e.target.closest('.achip[data-drag]'); if (!c) return; D = {id:c.dataset.appt, c, x:e.clientX, y:e.clientY, on:false}; });
+  const clear = () => document.querySelectorAll('.dropok,.achip.dragging,.ap-line.dragging').forEach(x => x.classList.remove('dropok', 'dragging'));
+  clb.addEventListener('pointerdown', e => { if (e.button !== 0) return; const c = e.target.closest('.achip[data-drag], .ap-line[data-drag]'); if (!c) return; D = {id:c.dataset.appt, c, x:e.clientX, y:e.clientY, on:false}; });
   document.addEventListener('pointermove', e => {
     if (!D) return;
     if (!D.on){ if (Math.hypot(e.clientX - D.x, e.clientY - D.y) < 6) return;
@@ -7106,7 +7246,7 @@ document.addEventListener('change', e => { if (e.target.matches && e.target.matc
     renderClinic();
   };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
-  clb.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.achip[data-drag]')) e.preventDefault(); });
+  clb.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.achip[data-drag], .ap-line[data-drag]')) e.preventDefault(); });
 }
 $('#clBody').addEventListener('input', e => {
   const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const tt = $('#rxTot'); if (tt) tt.textContent = inr([...document.querySelectorAll('#rxMeds [data-mr]')].reduce((s, r) => s + parseInt((r.querySelector('b[data-mf="cost"]').textContent || '0').replace(/[^0-9]/g, '') || 0), 0)); }
@@ -7123,9 +7263,12 @@ $('#clBody').addEventListener('change', async e => {
   if (t.id === 'tfType'){ const o = t.selectedOptions[0]; if (o) $('#tfCost').value = o.dataset.cost; }
   if (t.matches('[data-dhf]')){ cl.dhF[t.dataset.dhf] = t.value; return renderClinic(); }
   if (t.matches('[data-asf]')) return asFilterSet(t);
-  if (t.id === 'aPick' && t.value){ cl.aDate = t.value; renderClinic(); }
+  if (t.id === 'aPick' && t.value){ cl.aDate = t.value; t.blur(); renderClinic(); }
   if (t.id === 'clPSort'){ cl.psort = t.value; return renderClinic(); }
   if (t.id === 'aDocF'){ cl.aDoc = t.value; renderClinic(); }
+  if (t.matches('[data-apdoc]')){ const id = t.dataset.apdoc, s = new Set(apDocs());   // doctor picker: "All doctors" clears the choice
+    if (!id) s.clear(); else if (t.checked) s.add(id); else s.delete(id);
+    cl.aDocs = [...s]; if (cl.aDocs.length === cl.doctors.filter(d => d.active !== false).length) cl.aDocs = []; t.blur(); return renderClinic(); }
   if (t.matches('[data-dcolor]')){ try { await F.updateDoc(cDoc('doctors', t.closest('[data-doc]').dataset.doc), {color:t.value}); info('Doctor colour saved.'); } catch(err){ info(errText(err)); } return; }
   if (t.id === 'vFilter'){ cl.acc.vf = t.value; renderClinic(); }
   if (['efFrom', 'efTo', 'efSrc', 'efCat', 'efMode', 'efSt'].includes(t.id)){ const f = cl.acc.ef = cl.acc.ef || {}, k = {efFrom:'from', efTo:'to', efSrc:'src', efCat:'cat', efMode:'mode', efSt:'st'}[t.id]; f[k] = t.value;
@@ -7212,6 +7355,11 @@ $('#clBody').addEventListener('submit', async e => {
 });
 $('#clBody').addEventListener('click', async e => {
   const {F} = cloud, t = e.target;
+  if (cl.aPick && !t.closest('.ap-docs')){ cl.aPick = false; renderClinic(); }
+  if (t.closest('[data-apdocs]')){ cl.aPick = !cl.aPick; return renderClinic(); }
+  if (t.closest('#apDateBtn')){ const p = $('#aPick'); try { p.showPicker(); } catch(_){ p.focus(); p.click(); } return; }
+  const apv = t.closest('[data-apview]'); if (apv){ cl.aView = apv.dataset.apview; return renderClinic(); }
+  if (t.classList.contains('ap-ov') || t.closest('[data-apclose]')){ cl.aOpen = null; return renderClinic(); }
   const go = t.closest('[data-openp]'); if (go){ e.stopPropagation(); cl.sec = 'patients'; cl.ptab = 'profile'; return clOpenPatient(go.dataset.openp); }
   const pr = t.closest('[data-pid]'); if (pr){ cl.ptab = 'profile'; return clOpenPatient(pr.dataset.pid); }
   if (t.closest('#clNewP')) return clOpenPatient(null);
@@ -7294,9 +7442,10 @@ $('#clBody').addEventListener('click', async e => {
         : {kind:'cpayout', doctorId:docId, amount:amt, date:todayKey, mode:'bank', note, at:Date.now(), by:cloud.user.email || ''});
       info(cf ? `Fee of ${inr(amt)} added to Clinic expenses.` : `Payment of ${inr(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
     }
-    if (t.closest('[data-adoc]')){ const id = t.closest('[data-appt]').dataset.appt, a = (cl.appts || []).concat(cl.pA || []).find(x => x.id === id); if (a) apptDocForm(a); return; }
+    if (t.closest('[data-adoc]')){ cl.aOpen = null; const id = t.closest('[data-appt]').dataset.appt, a = (cl.appts || []).concat(cl.pA || []).find(x => x.id === id); if (a) apptDocForm(a); return; }
     const as = t.closest('[data-ast]');
     if (as){ const id = as.closest('[data-appt]').dataset.appt, upd = {status:as.dataset.ast};
+      if (['completed', 'bill'].includes(upd.status) || ['cancelled', 'missed'].includes(upd.status)) cl.aOpen = null;
       if (upd.status === 'completed'){ const a = (cl.appts || []).find(x => x.id === id); if (a) clOpenSummary(a, true); return; }
       if (upd.status === 'bill'){ const a = (cl.appts || []).find(x => x.id === id); if (a) clOpenBill(a); return; }
       if (upd.status === 'waiting') upd.checkedInAt = Date.now(); if (upd.status === 'engaged') upd.engagedAt = Date.now();
@@ -7332,7 +7481,8 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('#auditBtn')) return auditPack(+$('#fySel').value);
     if (t.closest('#lgUpBtn')) return $('#stLogo').click();
     const cr = t.closest('[data-cons]'); if (cr && !t.closest('button')){ cl.acc.cf = cr.dataset.cons; return renderClinic(); }
-    if (t.closest('[data-edit-appt]')){ const a = (cl.appts || []).find(x => x.id === t.closest('[data-appt]').dataset.appt); if (a) clOpenBook(Object.assign({}, a)); return; }
+    if (t.closest('[data-edit-appt]')){ cl.aOpen = null; const a = (cl.appts || []).find(x => x.id === t.closest('[data-appt]').dataset.appt); if (a) clOpenBook(Object.assign({}, a)); return; }
+    const apo = t.closest('[data-apopen]'); if (apo){ if (window.__apDrag) return; cl.aOpen = apo.dataset.apopen; return renderClinic(); }
     const ac = t.closest('.achip[data-appt]'); if (ac){ const a = (cl.appts || []).find(x => x.id === ac.dataset.appt); if (a){ cl.sec = 'patients'; cl.ptab = 'appointments'; clOpenPatient(a.patientId); } return; }
     if (t.closest('[data-docact]')){ const r = t.closest('[data-doc]'), d = cl.doctors.find(x => x.id === r.dataset.doc); await F.updateDoc(cDoc('doctors', d.id), {active:d.active === false}); }
     if (t.closest('[data-tyact]')){ const r = t.closest('[data-ty]'), ty = cl.types.find(x => x.id === r.dataset.ty); await F.updateDoc(cDoc('treatmentTypes', ty.id), {active:ty.active === false}); }
@@ -7392,7 +7542,8 @@ $('#clOv').addEventListener('change', e => {
   if (e.target.matches('[data-sf="type"]')){ const o = e.target.selectedOptions[0]; r.querySelector('[data-sf="cost"]').value = o ? o.dataset.cost : ''; }
   if (e.target.matches('[data-sf="doc"]')){ const dd = cl.doctors.find(x => x.id === e.target.value); r.querySelector('[data-sf="fee"]').hidden = !(dd && dd.type === 'consultant'); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clOv').classList.contains('on')){ $('#clOv').classList.remove('on'); cl.book = null; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clOv').classList.contains('on')){ $('#clOv').classList.remove('on'); cl.book = null; }
+  else if (e.key === 'Escape' && (cl.aOpen || cl.aPick)){ cl.aOpen = null; cl.aPick = false; renderClinic(); } });
 
 /* People → Add / Edit person → Clinic access (Account Manager): a preset in one tap, then each area as a switch, in groups */
 const CGROUPS = [['Patients & visits', ['patients', 'appointments', 'treatments']], ['Money', ['billing', 'cancelBills', 'accounts', 'petty', 'tally']], ['Reports', ['reports', 'doctorReports']], ['Admin', ['setup', 'assistApprove']]];

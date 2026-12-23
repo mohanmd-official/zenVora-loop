@@ -18,42 +18,81 @@ const toHM = m => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
 const DOC_COLORS = ['#2563EB', '#DB2777', '#059669', '#D97706', '#7C3AED', '#0891B2', '#DC2626', '#65A30D', '#9333EA', '#EA580C'];
 const docColor = id => { const d = cl.doctors.find(x => x.id === id); if (d && d.color) return d.color; const i = cl.doctors.findIndex(x => x.id === id); return i < 0 ? '#64748B' : DOC_COLORS[i % DOC_COLORS.length]; };
 const plink = (id, name, cls = '') => `<a class="plink2 ${cls}" href="#/clinic/patients/${esc(id)}" target="_blank" rel="noopener" title="Open ${esc(name)} in a new tab">${esc(name)}</a>`;
+/* the Appointments page: a pinned top bar (date · Day / Week · doctors · status filter · List / Timeline), then
+   Timeline = every 15 minutes of clinic hours (a visit on its line, tinted with its doctor's colour; a free time to tap
+   and book, or to drop a dragged visit on) · List = the day's visits in time order with one next-step button ·
+   Week = the same lines grouped by day. Tapping a visit opens the visit pop-up (apPop): steps, next step, back, more. */
+const AP_NEXT = {scheduled:['waiting', 'Check in'], waiting:['engaged', 'In chair'], engaged:['completed', 'Summary'], billing:['bill', 'Bill'], missed:['scheduled', 'Re-open'], cancelled:['scheduled', 'Restore']};
+const AP_BACK = {waiting:'scheduled', engaged:'waiting', billing:'engaged', completed:'billing'};
+const AP_STEPS = [['scheduled', 'Booked'], ['waiting', 'Waiting'], ['engaged', 'In chair'], ['summary', 'Summary'], ['billing', 'Billing'], ['completed', 'Done']];
+const apDocs = () => (cl.aDocs || []).filter(id => cl.doctors.some(d => d.id === id));
+const apT = t => hm12(t).replace(/ (AM|PM)$/, '');
+const apHour = h => `${(h + 11) % 12 + 1} ${h < 12 ? 'AM' : 'PM'}`;
+function apLine(a, opt = {}){
+  const w = canW('appointments'), n = AP_NEXT[a.status], drag = w && ['scheduled', 'missed'].includes(a.status);
+  return `<div class="ap-line ${a.status}" data-appt="${esc(a.id)}" data-apopen="${esc(a.id)}" style="--dc:${docColor(a.doctorId)}"${drag ? ' data-drag="1" title="Tap to open · drag to a free time to move it"' : ''}>
+    <span class="ap-t">${esc(opt.day ? fmtShort(a.date) + ' ' + apT(a.time) : opt.full ? hm12(a.time) : apT(a.time))}</span><i class="ap-bar"></i>
+    <span class="ap-n"><b>${esc(a.patientName)}</b>${a.reason ? `<span> · ${esc(a.reason)}</span>` : ''}</span>
+    <span class="ap-d">${esc(dName(a.doctorId))}</span><span class="ap-s ${a.status}"><i></i>${ASTATUS[a.status]}</span>
+    ${opt.next ? (w && n && a.status !== 'cancelled' ? `<button type="button" class="ap-go${a.status === 'missed' ? ' ghost' : ''}" data-ast="${n[0]}">${n[1]}</button>` : '<span></span>') : ''}</div>`;
+}
 function clAppointments(){
   clApptLoad();
-  const w = canW('appointments'), A = (cl.appts || []).filter(a => !cl.aDoc || a.doctorId === cl.aDoc).sort((a, b) => String(a.date + a.time).localeCompare(String(b.date + b.time)));
-  const title = cl.aMode === 'day' ? fmtLong(cl.aDate) : `${fmtDM(weekStart(cl.aDate))} – ${fmtDM(shiftDay(weekStart(cl.aDate), 6))}`;
-  const bar = `<div class="clhead"><h2>Appointments</h2>${w ? '<button class="primary" data-book="">+ New appointment</button>' : ''}</div><div class="vbar" style="padding:0 0 10px">
-    <div class="daynav"><button data-ad="-1">‹</button><button data-ad="0"${cl.aDate === todayKey ? ' disabled' : ''}>Today</button><button data-ad="1">›</button></div>
-    <input type="date" id="aPick" value="${cl.aDate}"><strong>${esc(title)}</strong>
-    <div class="seg" id="aModeSeg"><button data-am="day" class="${cl.aMode === 'day' ? 'on' : ''}">Day</button><button data-am="week" class="${cl.aMode === 'week' ? 'on' : ''}">Week</button></div>
-    <select id="aDocF">${docOpts(cl.aDoc, 'All doctors')}</select></div>`;
-  if (cl.appts === null) return bar + '<div class="empty">Loading…</div>';
-  const live = A.filter(a => a.status !== 'cancelled'), gone = A.filter(a => a.status === 'cancelled');   // cancelled / rescheduled visits leave the schedule
-  const chip = a => `<div class="achip ${a.status}${cl.aStat && cl.aStat !== a.status ? ' dim' : ''}" data-appt="${esc(a.id)}" style="--dc:${docColor(a.doctorId)}"${w && ['scheduled', 'missed'].includes(a.status) ? ' data-drag="1" title="Drag to another time to reschedule"' : ''}><b>${esc(hm12(a.time))}</b> ${esc(a.patientName)}<i class="astag ${a.status}">${ASTATUS[a.status]}</i><span>${esc(dName(a.doctorId))}${a.reason ? ' · ' + esc(a.reason) : ''}</span></div>`;
-  const usedDocs = [...new Set(A.map(a => a.doctorId))].filter(Boolean), legend = usedDocs.length ? `<div class="dlegend">${usedDocs.map(id => `<span><i style="background:${docColor(id)}"></i>${esc(dName(id))}</span>`).join('')}</div>` : '';
-  if (cl.aMode === 'week'){
+  const w = canW('appointments'), docs = apDocs(); cl.aDoc = docs.length === 1 ? docs[0] : '';   // a single doctor picked is the default when booking
+  const A = (cl.appts || []).filter(a => !docs.length || docs.includes(a.doctorId)).sort((a, b) => String(a.date + a.time).localeCompare(String(b.date + b.time)));
+  const week = cl.aMode === 'week', view = cl.aView || 'time', st = cl.aStat || '';
+  const title = week ? `${fmtDM(weekStart(cl.aDate))} – ${fmtDM(shiftDay(weekStart(cl.aDate), 6))}` : (cl.aDate === todayKey ? 'Today · ' : '') + parseDay(cl.aDate).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
+  const dl = docs.length ? docs.length === 1 ? dName(docs[0]) : `${docs.length} doctors` : 'All doctors';
+  const counts = [['', 'All', A.filter(a => a.status !== 'cancelled').length]].concat(Object.keys(ASTATUS).filter(k => k !== 'cancelled').map(k => [k, ASTATUS[k], A.filter(a => a.status === k).length]));
+  const head = `<div class="ap-head">
+    <div class="ap-row"><h2>Appointments</h2><span class="sp"></span>${w ? '<button class="primary ap-book" data-book="">+ Book</button>' : ''}</div>
+    <div class="ap-row"><div class="ap-nav"><button data-ad="-1" aria-label="Previous">‹</button><button type="button" class="ap-date" id="apDateBtn" title="Pick a day">${esc(title)}</button><input type="date" id="aPick" class="ap-pick" value="${cl.aDate}" aria-label="Pick a day"><button data-ad="1" aria-label="Next">›</button>${(week ? weekStart(cl.aDate) !== weekStart(todayKey) : cl.aDate !== todayKey) ? '<button data-ad="0" class="ap-today">Today</button>' : ''}</div>
+      <div class="og-seg">${[['day', 'Day'], ['week', 'Week']].map(([k, l]) => `<button type="button" data-am="${k}" aria-pressed="${cl.aMode === k}">${l}</button>`).join('')}</div><span class="sp"></span>
+      <div class="ap-docs"><button type="button" class="ap-dbtn" data-apdocs aria-expanded="${!!cl.aPick}">${esc(dl)}<span>▾</span></button>
+        ${cl.aPick ? `<div class="ap-dmenu"><label class="ap-dopt"><input type="checkbox" data-apdoc=""${docs.length ? '' : ' checked'}> All doctors</label><div class="ap-dlist">${cl.doctors.filter(d => d.active !== false).map(d => `<label class="ap-dopt"><input type="checkbox" data-apdoc="${esc(d.id)}"${docs.includes(d.id) ? ' checked' : ''}><i style="background:${docColor(d.id)}"></i><span>${esc(d.name)}</span><em>${(cl.appts || []).filter(a => a.doctorId === d.id && a.status !== 'cancelled').length || ''}</em></label>`).join('')}</div></div>` : ''}</div></div>
+    <div class="ap-row"><div class="og-seg ap-stats">${counts.map(([k, l, c]) => `<button type="button" data-astat="${k}" aria-pressed="${st === k}">${esc(l)} <b>${c}</b></button>`).join('')}</div>
+      ${week ? '' : `<span class="sp"></span><div class="og-seg">${[['list', 'List'], ['time', 'Timeline']].map(([k, l]) => `<button type="button" data-apview="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}</div>`}</div></div>`;
+  if (cl.appts === null) return head + '<div class="empty">Loading…</div>';
+  const live = A.filter(a => a.status !== 'cancelled' && (!st || a.status === st)), gone = A.filter(a => a.status === 'cancelled');
+  const goneBox = gone.length && !st ? `<details class="ap-gone"><summary>Cancelled (${gone.length})</summary>${gone.map(a => apLine(a, {day:week})).join('')}</details>` : '';
+  let body;
+  if (week){
     const days = [...Array(7)].map((_, i) => shiftDay(weekStart(cl.aDate), i));
-    return bar + legend + `<div class="aweek">${days.map(d => `<div class="aday${d === todayKey ? ' today' : ''}"${w ? ` data-dday="${d}"` : ''}><div class="adh" data-goday="${d}">${esc(fmtShort(d))} <span class="stat">${live.filter(a => a.date === d).length || ''}</span></div>${live.filter(a => a.date === d).map(chip).join('') || '<div class="stat" style="padding:6px">—</div>'}</div>`).join('')}</div>
-      ${gone.length ? `<details class="acx"><summary>Cancelled / rescheduled this week (${gone.length})</summary>${gone.map(a => `<div class="acxr" data-appt="${esc(a.id)}"><s>${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(a.patientName)}</s> <span class="stat">${esc(dName(a.doctorId))}</span></div>`).join('')}</details>` : ''}`;
+    body = `<div class="ap-card">${days.map(d => { const xs = live.filter(a => a.date === d);
+      return `<div class="ap-hr"${w ? ` data-dday="${d}"` : ''}><button type="button" class="ap-hl${d === todayKey ? ' now' : ''}" data-goday="${d}">${esc(parseDay(d).toLocaleDateString([], {weekday:'short', day:'numeric'}))}</button><div>${xs.map(a => apLine(a)).join('') || '<span class="ap-none">—</span>'}</div></div>`; }).join('')}</div>`;
+  } else if (view === 'list'){
+    body = `<div class="ap-card">${live.map(a => apLine(a, {next:true})).join('') || `<div class="ap-none">No ${st ? esc(ASTATUS[st].toLowerCase()) + ' ' : ''}appointments.</div>`}</div>`;
+  } else {
+    const open = toMin(cl.settings.open || '09:00'), close = toMin(cl.settings.close || '21:00'), out = live.filter(a => toMin(a.time) < open || toMin(a.time) >= close);
+    let rows = out.length ? `<div class="ap-hr"><span class="ap-hl">Other</span><div>${out.map(a => apLine(a, {full:true})).join('')}</div></div>` : '';
+    for (let h = Math.floor(open / 60) * 60; h < close; h += 60){
+      let inner = '';
+      for (let m = Math.max(h, open); m < Math.min(h + 60, close); m += 15){
+        const at = live.filter(a => toMin(a.time) >= m && toMin(a.time) < m + 15);
+        inner += at.length ? at.map(a => apLine(a)).join('') : st ? '' : `<button type="button" class="ap-free"${w ? ` data-slot="${toHM(m)}" title="Book at ${esc(hm12(toHM(m)))}"` : ' disabled'}><span>${esc(apT(toHM(m)))}</span><i></i></button>`;
+      }
+      if (inner) rows += `<div class="ap-hr"><span class="ap-hl">${apHour(h / 60)}</span><div>${inner}</div></div>`;
+    }
+    body = `<div class="ap-card">${rows || '<div class="ap-none">No appointments.</div>'}</div>`;
   }
-  const open = toMin(cl.settings.open || '09:00'), close = toMin(cl.settings.close || '21:00'), slot = 15;   // a row every 15 minutes
-  let grid = '';
-  for (let m = open; m < close; m += slot){
-    const inSlot = live.filter(a => toMin(a.time) >= m && toMin(a.time) < m + slot);
-    grid += `<div class="srow${m % 60 ? '' : ' hr'}"><div class="stime">${esc(hm12(toHM(m)))}</div><div class="scell"${w ? ` data-slot="${toHM(m)}"` : ''}>${inSlot.map(chip).join('')}</div></div>`;
-  }
-  const outside = live.filter(a => toMin(a.time) < open || toMin(a.time) >= close);
-  const st = cl.aStat || '';
-  const SHORT = {billing:'Billing'};
-  const counts = Object.keys(ASTATUS).filter(k => k !== 'cancelled').map(k => [k, ASTATUS[k], A.filter(a => a.status === k).length])
-    .map(([k, l, n]) => `<button type="button" class="acnt ${k}${st === k ? ' on' : ''}" data-astat="${k}" title="${l}: ${st === k ? 'click to show all again' : 'click to show only these'}"><b>${n}</b><span>${SHORT[k] || l}</span></button>`).join('');
-  const NEXT = {scheduled:[['waiting', 'Check in'], ['missed', 'Missed']], waiting:[['engaged', 'In chair'], ['scheduled', '↩ Back']], engaged:[['completed', 'Done → summary'], ['waiting', '↩ Back']], billing:[['bill', 'Bill & print'], ['engaged', '↩ Back to In chair']], missed:[['scheduled', 'Re-open']], completed:[['billing', '↩ Back to billing'], ['engaged', '↩ Back to In chair']], cancelled:[['scheduled', 'Restore']]};
-  const qcard = a => `<div class="aq ${a.status}" data-appt="${esc(a.id)}" style="--dc:${docColor(a.doctorId)}"><div class="aqm"><div class="aqh">${plink(a.patientId, a.patientName, 'lnk')}<span class="ast ${a.status}">${ASTATUS[a.status]}</span></div><span>${esc(hm12(a.time))} · ${esc(a.duration || 15)} min · ${esc(dName(a.doctorId))}</span></div>
-    ${w ? `<div class="aqa">${NEXT[a.status].map(([s, l]) => `<button data-ast="${s}"${/^↩/.test(l) ? ' class="aback" title="Go one step back"' : ['waiting', 'engaged', 'completed', 'bill'].includes(s) ? ' class="primary"' : ''}>${l}</button>`).join('')}${a.status === 'scheduled' ? '<button data-edit-appt>Reschedule / edit</button><button class="danger" data-ast="cancelled">Cancel</button>' : ['waiting', 'engaged', 'billing', 'completed'].includes(a.status) ? '<button data-adoc title="Correct the doctor of this visit">Change doctor</button>' : ''}</div>` : ''}</div>`;
-  const shown = st ? live.filter(a => a.status === st) : live;
-  const side = (shown.map(qcard).join('') || `<div class="empty" style="margin:0">No ${esc((ASTATUS[st] || '').toLowerCase())} appointments.</div>`) + (!st && gone.length ? `<details class="acx"><summary>Cancelled / rescheduled (${gone.length})</summary>${gone.map(qcard).join('')}</details>` : '');
-  return bar + legend + `<div class="agrid"><div class="aslots">${outside.length ? `<div class="srow"><div class="stime">Other</div><div class="scell">${outside.map(chip).join('')}</div></div>` : ''}${grid}</div>
-    <div class="aside"><div class="acnts">${counts}</div>${A.length ? side : '<div class="empty">No appointments this day.</div>'}</div></div>`;
+  const hint = week ? 'Tap a day to open it · drag a booked visit onto another day to move it.' : view === 'time' ? 'Tap a patient to open the visit. Tap any empty time to book it.' : 'Tap a patient to open the visit.';
+  return head + body + goneBox + `<p class="stat ap-hint">${hint}</p>` + (cl.aOpen ? apPop() : '');
+}
+/* the visit pop-up: where the visit stands, the next step, a step back, and the rest */
+function apPop(){
+  const a = (cl.appts || []).find(x => x.id === cl.aOpen); if (!a){ cl.aOpen = null; return ''; }
+  const w = canW('appointments'), s = a.status, idx = {scheduled:0, waiting:1, engaged:2, billing:4, completed:5}[s], n = AP_NEXT[s], back = AP_BACK[s];
+  const at = ms => ms ? new Date(ms).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
+  const now = ({scheduled:`Booked for ${hm12(a.time)}. Check in when the patient arrives.`, waiting:`Checked in${a.checkedInAt ? ' at ' + at(a.checkedInAt) : ''}, waiting for the doctor.`, engaged:`In the chair${a.engagedAt ? ' since ' + at(a.engagedAt) : ''}.`,
+    billing:'Summary saved. Take payment to complete the visit.', completed:'Visit completed. Back a step reopens billing to correct it.', missed:'Marked missed. Re-open it to put the visit back on the schedule.', cancelled:'Cancelled. Restore it to put the visit back on the schedule.'})[s];
+  const more = !w ? '' : (s === 'scheduled' ? '<button type="button" data-edit-appt>Reschedule</button><button type="button" data-ast="missed">Mark missed</button><button type="button" class="ap-danger" data-ast="cancelled">Cancel visit</button>' : '')
+    + (back ? `<button type="button" class="aback" data-ast="${back}">↩ Back a step</button>` : '') + (['waiting', 'engaged', 'billing', 'completed'].includes(s) ? '<button type="button" data-adoc>Change doctor</button>' : '');
+  return `<div class="ov on ap-ov"><div class="modal ap-dlg" role="dialog" aria-label="${esc(a.patientName)}" data-appt="${esc(a.id)}">
+    <div class="ap-dh"><div><h2>${plink(a.patientId, a.patientName)}</h2><span class="stat">${esc([fmtShort(a.date) + ' ' + hm12(a.time), a.reason, dName(a.doctorId)].filter(Boolean).join(' · '))}</span></div><button type="button" class="ghost" data-apclose aria-label="Close">✕</button></div>
+    ${idx === undefined ? '' : `<div class="ap-steps">${AP_STEPS.map(([, l], k) => `<span class="${k < idx ? 'done' : k === idx ? 'now' : ''}"><i>${k < idx ? '✓' : k + 1}</i>${l}</span>`).join('')}</div>`}
+    <div class="ap-now">${esc(now)}</div>
+    ${w && n ? `<button type="button" class="ap-main" data-ast="${n[0]}">${n[1]}</button>` : '<button type="button" class="ap-main ghost" data-apclose>Close</button>'}
+    <div class="ap-acts">${more}</div></div></div>`;
 }
 function clBookForm(){
   const b = cl.book, w = b.id ? (cl.appts || []).find(a => a.id === b.id) || b : b;

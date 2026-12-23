@@ -79,8 +79,8 @@ document.addEventListener('change', e => { if (e.target.matches && e.target.matc
 /* reschedule by dragging an appointment tile (mouse, pen or touch) to another time slot (day view) or another day (week view) */
 { let D = null;
   const clb = $('#clBody'), target = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('#clBody [data-slot], #clBody [data-dday]'); };
-  const clear = () => document.querySelectorAll('.dropok,.achip.dragging').forEach(x => x.classList.remove('dropok', 'dragging'));
-  clb.addEventListener('pointerdown', e => { if (e.button !== 0) return; const c = e.target.closest('.achip[data-drag]'); if (!c) return; D = {id:c.dataset.appt, c, x:e.clientX, y:e.clientY, on:false}; });
+  const clear = () => document.querySelectorAll('.dropok,.achip.dragging,.ap-line.dragging').forEach(x => x.classList.remove('dropok', 'dragging'));
+  clb.addEventListener('pointerdown', e => { if (e.button !== 0) return; const c = e.target.closest('.achip[data-drag], .ap-line[data-drag]'); if (!c) return; D = {id:c.dataset.appt, c, x:e.clientX, y:e.clientY, on:false}; });
   document.addEventListener('pointermove', e => {
     if (!D) return;
     if (!D.on){ if (Math.hypot(e.clientX - D.x, e.clientY - D.y) < 6) return;
@@ -109,7 +109,7 @@ document.addEventListener('change', e => { if (e.target.matches && e.target.matc
     renderClinic();
   };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
-  clb.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.achip[data-drag]')) e.preventDefault(); });
+  clb.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.achip[data-drag], .ap-line[data-drag]')) e.preventDefault(); });
 }
 $('#clBody').addEventListener('input', e => {
   const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const tt = $('#rxTot'); if (tt) tt.textContent = inr([...document.querySelectorAll('#rxMeds [data-mr]')].reduce((s, r) => s + parseInt((r.querySelector('b[data-mf="cost"]').textContent || '0').replace(/[^0-9]/g, '') || 0), 0)); }
@@ -126,9 +126,12 @@ $('#clBody').addEventListener('change', async e => {
   if (t.id === 'tfType'){ const o = t.selectedOptions[0]; if (o) $('#tfCost').value = o.dataset.cost; }
   if (t.matches('[data-dhf]')){ cl.dhF[t.dataset.dhf] = t.value; return renderClinic(); }
   if (t.matches('[data-asf]')) return asFilterSet(t);
-  if (t.id === 'aPick' && t.value){ cl.aDate = t.value; renderClinic(); }
+  if (t.id === 'aPick' && t.value){ cl.aDate = t.value; t.blur(); renderClinic(); }
   if (t.id === 'clPSort'){ cl.psort = t.value; return renderClinic(); }
   if (t.id === 'aDocF'){ cl.aDoc = t.value; renderClinic(); }
+  if (t.matches('[data-apdoc]')){ const id = t.dataset.apdoc, s = new Set(apDocs());   // doctor picker: "All doctors" clears the choice
+    if (!id) s.clear(); else if (t.checked) s.add(id); else s.delete(id);
+    cl.aDocs = [...s]; if (cl.aDocs.length === cl.doctors.filter(d => d.active !== false).length) cl.aDocs = []; t.blur(); return renderClinic(); }
   if (t.matches('[data-dcolor]')){ try { await F.updateDoc(cDoc('doctors', t.closest('[data-doc]').dataset.doc), {color:t.value}); info('Doctor colour saved.'); } catch(err){ info(errText(err)); } return; }
   if (t.id === 'vFilter'){ cl.acc.vf = t.value; renderClinic(); }
   if (['efFrom', 'efTo', 'efSrc', 'efCat', 'efMode', 'efSt'].includes(t.id)){ const f = cl.acc.ef = cl.acc.ef || {}, k = {efFrom:'from', efTo:'to', efSrc:'src', efCat:'cat', efMode:'mode', efSt:'st'}[t.id]; f[k] = t.value;
@@ -215,6 +218,11 @@ $('#clBody').addEventListener('submit', async e => {
 });
 $('#clBody').addEventListener('click', async e => {
   const {F} = cloud, t = e.target;
+  if (cl.aPick && !t.closest('.ap-docs')){ cl.aPick = false; renderClinic(); }
+  if (t.closest('[data-apdocs]')){ cl.aPick = !cl.aPick; return renderClinic(); }
+  if (t.closest('#apDateBtn')){ const p = $('#aPick'); try { p.showPicker(); } catch(_){ p.focus(); p.click(); } return; }
+  const apv = t.closest('[data-apview]'); if (apv){ cl.aView = apv.dataset.apview; return renderClinic(); }
+  if (t.classList.contains('ap-ov') || t.closest('[data-apclose]')){ cl.aOpen = null; return renderClinic(); }
   const go = t.closest('[data-openp]'); if (go){ e.stopPropagation(); cl.sec = 'patients'; cl.ptab = 'profile'; return clOpenPatient(go.dataset.openp); }
   const pr = t.closest('[data-pid]'); if (pr){ cl.ptab = 'profile'; return clOpenPatient(pr.dataset.pid); }
   if (t.closest('#clNewP')) return clOpenPatient(null);
@@ -297,9 +305,10 @@ $('#clBody').addEventListener('click', async e => {
         : {kind:'cpayout', doctorId:docId, amount:amt, date:todayKey, mode:'bank', note, at:Date.now(), by:cloud.user.email || ''});
       info(cf ? `Fee of ${inr(amt)} added to Clinic expenses.` : `Payment of ${inr(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
     }
-    if (t.closest('[data-adoc]')){ const id = t.closest('[data-appt]').dataset.appt, a = (cl.appts || []).concat(cl.pA || []).find(x => x.id === id); if (a) apptDocForm(a); return; }
+    if (t.closest('[data-adoc]')){ cl.aOpen = null; const id = t.closest('[data-appt]').dataset.appt, a = (cl.appts || []).concat(cl.pA || []).find(x => x.id === id); if (a) apptDocForm(a); return; }
     const as = t.closest('[data-ast]');
     if (as){ const id = as.closest('[data-appt]').dataset.appt, upd = {status:as.dataset.ast};
+      if (['completed', 'bill'].includes(upd.status) || ['cancelled', 'missed'].includes(upd.status)) cl.aOpen = null;
       if (upd.status === 'completed'){ const a = (cl.appts || []).find(x => x.id === id); if (a) clOpenSummary(a, true); return; }
       if (upd.status === 'bill'){ const a = (cl.appts || []).find(x => x.id === id); if (a) clOpenBill(a); return; }
       if (upd.status === 'waiting') upd.checkedInAt = Date.now(); if (upd.status === 'engaged') upd.engagedAt = Date.now();
@@ -335,7 +344,8 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('#auditBtn')) return auditPack(+$('#fySel').value);
     if (t.closest('#lgUpBtn')) return $('#stLogo').click();
     const cr = t.closest('[data-cons]'); if (cr && !t.closest('button')){ cl.acc.cf = cr.dataset.cons; return renderClinic(); }
-    if (t.closest('[data-edit-appt]')){ const a = (cl.appts || []).find(x => x.id === t.closest('[data-appt]').dataset.appt); if (a) clOpenBook(Object.assign({}, a)); return; }
+    if (t.closest('[data-edit-appt]')){ cl.aOpen = null; const a = (cl.appts || []).find(x => x.id === t.closest('[data-appt]').dataset.appt); if (a) clOpenBook(Object.assign({}, a)); return; }
+    const apo = t.closest('[data-apopen]'); if (apo){ if (window.__apDrag) return; cl.aOpen = apo.dataset.apopen; return renderClinic(); }
     const ac = t.closest('.achip[data-appt]'); if (ac){ const a = (cl.appts || []).find(x => x.id === ac.dataset.appt); if (a){ cl.sec = 'patients'; cl.ptab = 'appointments'; clOpenPatient(a.patientId); } return; }
     if (t.closest('[data-docact]')){ const r = t.closest('[data-doc]'), d = cl.doctors.find(x => x.id === r.dataset.doc); await F.updateDoc(cDoc('doctors', d.id), {active:d.active === false}); }
     if (t.closest('[data-tyact]')){ const r = t.closest('[data-ty]'), ty = cl.types.find(x => x.id === r.dataset.ty); await F.updateDoc(cDoc('treatmentTypes', ty.id), {active:ty.active === false}); }
@@ -395,7 +405,8 @@ $('#clOv').addEventListener('change', e => {
   if (e.target.matches('[data-sf="type"]')){ const o = e.target.selectedOptions[0]; r.querySelector('[data-sf="cost"]').value = o ? o.dataset.cost : ''; }
   if (e.target.matches('[data-sf="doc"]')){ const dd = cl.doctors.find(x => x.id === e.target.value); r.querySelector('[data-sf="fee"]').hidden = !(dd && dd.type === 'consultant'); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clOv').classList.contains('on')){ $('#clOv').classList.remove('on'); cl.book = null; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clOv').classList.contains('on')){ $('#clOv').classList.remove('on'); cl.book = null; }
+  else if (e.key === 'Escape' && (cl.aOpen || cl.aPick)){ cl.aOpen = null; cl.aPick = false; renderClinic(); } });
 
 /* People → Add / Edit person → Clinic access (Account Manager): a preset in one tap, then each area as a switch, in groups */
 const CGROUPS = [['Patients & visits', ['patients', 'appointments', 'treatments']], ['Money', ['billing', 'cancelBills', 'accounts', 'petty', 'tally']], ['Reports', ['reports', 'doctorReports']], ['Admin', ['setup', 'assistApprove']]];
