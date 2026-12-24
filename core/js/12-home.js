@@ -58,7 +58,7 @@ function renderHome(){
   const who = oc ? fullName(oc.me) : cloud && cloud.user ? (cloud.user.displayName || (cloud.user.email || '').split('@')[0]) : '';
   const L = homeLayout();
   body.innerHTML = `<div class="hbanner" style="background:linear-gradient(125deg, #3FBFAD, #1E9C8E 55%, #0D7D72)">
-      ${org && org.logo ? `<img src="${org.logo}" class="hlogo" alt="">` : `<span class="hlogo zl">${ZL_LOGO}</span>`}
+      ${org && safeSrc(org.logo) ? `<img src="${esc(safeSrc(org.logo))}" class="hlogo" alt="">` : `<span class="hlogo zl">${ZL_LOGO}</span>`}
       <div><b>${esc(org ? org.name : cloud && cloud.isSuper ? 'Zenvora Loop · Super Admin' : state.settings.name)}</b><span>${esc(greet())}${who ? ', ' + esc(firstName(who)) : ''} · ${esc(fmtLong(todayKey))}</span></div></div>
     <div class="hgridw"><div class="hwtop"><h2>Your day</h2><button id="hCustomize">✎ Customize</button></div>
       <div class="hwgrid">${L.map(w => { const W = WIDGETS[w.id]; let inner = ''; try { inner = W.r(); } catch(e){ inner = `<div class="stat">${esc(e.message)}</div>`; }
@@ -75,7 +75,7 @@ function wTeam(){
     ${mgrName ? `<div class="hh">Reporting manager</div><div class="hrow"><div class="uav">${initial(mgrName)}</div><div><b>${esc(mgrName)}</b><span class="stat">${esc(mgrTitle || '')}</span></div></div>` : ''}
     ${reportees.length ? `<div class="hh">Reportees</div>${reportees.map(m => `<div class="hrow"><div class="uav">${initial(fullName(m))}</div><div><b>${esc(fullName(m))}</b><span class="stat">${esc(m.title || ROLE_LABEL[m.role])}</span></div></div>`).join('')}` : ''}`;
 }
-const taskRow = (i, extra) => `<div class="trow" data-task="${esc(i.id)}"><i class="pdot p-${i.priority}"></i><b>${esc(i.title)}</b>${i.epic ? `<span class="epic">${esc(i.epic)}</span>` : ''}${extra || ''}</div>`;
+const taskRow = (i, extra) => `<div class="trow" data-task="${esc(i.id)}"><i class="pdot p-${esc(i.priority)}"></i><b>${esc(i.title)}</b>${i.epic ? `<span class="epic">${esc(i.epic)}</span>` : ''}${extra || ''}</div>`;
 function wTasksToday(){
   const T = myTasks().filter(i => i.day === todayKey && i.status !== 'done').sort((a, b) => ({high:0, med:1, low:2}[a.priority] - {high:0, med:1, low:2}[b.priority]));
   const done = myTasks().filter(i => i.status === 'done' && i.doneAt && dayKey(i.doneAt) === todayKey).length;
@@ -169,7 +169,9 @@ function logoFromFile(file){
 const ZL_LOGO = document.querySelector('.brand .logo') ? document.querySelector('.brand .logo').outerHTML : '';
 function applyLogo(){
   const oc = orgCtx(), holder = $('#brandLogo'); if (!holder) return;
-  const want = oc && oc.org.logo ? `<img class="logo orglogo" src="${oc.org.logo}" alt="">` : ZL_LOGO;
-  if (holder.dataset.l !== want.length + ':' + (oc && oc.org.logo ? oc.org.logo.slice(-40) : 'zl')){ holder.innerHTML = want; holder.dataset.l = want.length + ':' + (oc && oc.org.logo ? oc.org.logo.slice(-40) : 'zl'); }
+  const logo = oc ? safeSrc(oc.org.logo) : '';
+  const want = logo ? `<img class="logo orglogo" src="${esc(logo)}" alt="">` : ZL_LOGO;
+  const mark = want.length + ':' + (logo ? logo.slice(-40) : 'zl');
+  if (holder.dataset.l !== mark){ holder.innerHTML = want; holder.dataset.l = mark; }
 }
 

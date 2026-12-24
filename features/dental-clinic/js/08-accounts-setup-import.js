@@ -5,8 +5,8 @@ function accSetup(){
       <label class="stat">A month's payments are due by day <input type="number" id="stDueDay" min="1" max="28" value="${dueDayOf()}" style="width:70px"${w ? '' : ' disabled'}> of the next month
        </label></div>
     <div class="box"><h3>Monthly commitments</h3>
-      ${m.commitments.map(c => `<div class="crow" data-cm="${esc(c.id)}"><b>${esc(c.name)}</b><span class="sp"></span><label class="stat">Expected ₹ <input type="number" data-cmamt value="${+c.amount || ''}" min="0" style="width:100px"${w ? '' : ' disabled'}></label>${w ? '<button class="danger" data-cmdel>✕</button>' : ''}</div>`).join('') || '<div class="stat">None yet.</div>'}
-      ${w ? `<form class="aform" id="accCmForm" novalidate style="margin-top:8px"><label class="grow">Add a commitment<input id="cmName" placeholder="e.g. Electricity, Internet, Salary"></label><label>Expected ₹<input type="number" id="cmAmt" min="0"></label><button class="primary" type="submit">Add</button></form>` : ''}</div>
+      ${m.commitments.map(c => `<div class="crow" data-cm="${esc(c.id)}"><b>${esc(c.name)}</b><span class="sp"></span><label class="stat">Expected ₹ <input type="text" inputmode="decimal" data-cmamt value="${+c.amount || ''}" style="width:100px"${w ? '' : ' disabled'}></label>${w ? '<button class="danger" data-cmdel>✕</button>' : ''}</div>`).join('') || '<div class="stat">None yet.</div>'}
+      ${w ? `<form class="aform" id="accCmForm" novalidate style="margin-top:8px"><label class="grow">Add a commitment<input id="cmName" placeholder="e.g. Electricity, Internet, Salary"></label><label>Expected ₹<input type="text" inputmode="decimal" id="cmAmt"></label><button class="primary" type="submit">Add</button></form>` : ''}</div>
     <div class="box"><h3>Expense categories</h3>
       <div class="chips">${m.cats.map(c => `<span class="chip" data-cat="${esc(c)}">${esc(c)}${w ? ' <button data-catdel title="Remove">✕</button>' : ''}</span>`).join('') || '<span class="stat">No categories yet.</span>'}</div>
       
@@ -19,7 +19,7 @@ function accImport(){
   const fy0 = fyOf(todayKey), fys = [fy0, fy0 - 1, fy0 - 2];
   return `<div class="acards">
     <div class="box"><h3>Add past income</h3>
-      <form class="aform" id="accIncForm" novalidate><label>Month<input type="month" id="inMonth" max="${todayKey.slice(0, 7)}" value="${mShift(todayKey.slice(0, 7), -1)}"></label><label>Amount (₹) *<input type="number" id="inAmt" min="1"></label>
+      <form class="aform" id="accIncForm" novalidate><label>Month<input type="month" id="inMonth" max="${todayKey.slice(0, 7)}" value="${mShift(todayKey.slice(0, 7), -1)}"></label><label>Amount (₹) *<input type="text" inputmode="decimal" id="inAmt"></label>
         <label class="grow">Note<input id="inNote" placeholder="e.g. Total collections (from old register)"></label><button class="primary" type="submit">Add income</button></form>
       </div>
     <div class="box"><h3>Paste many rows</h3>
@@ -33,7 +33,7 @@ function accImport(){
     ${tbl(['When', 'By', 'What', 'Details', '₹Amount'], cl.acc.d.audit.slice().sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 100).map(x => { const d0 = x.data || {};
       return {c:[esc(fmt(x.at)), esc((x.by || '').split('@')[0]), esc(x.coll === 'tallies' ? 'Daily tally ' + (d0.date || '') : (d0.kind === 'pettyspend' ? 'Petty spend' : d0.kind === 'petty' ? 'Petty top-up' : d0.kind || 'Entry') + (d0.category ? ' · ' + d0.category : '')), esc([d0.date, d0.note].filter(Boolean).join(' · ').slice(0, 80)), inr(d0.amount != null ? d0.amount : d0.counted || 0)]}; }))}</div>` : ''}`;
 }
-const csvOf = rows => rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+const csvOf = csvText;
 function loadScript(src){ return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
 async function auditPack(fy){
   const {F} = cloud, from = `${fy}-04-01`, to = `${fy + 1}-03-31`, W = F.where, btn = $('#auditBtn');
@@ -41,7 +41,7 @@ async function auditPack(fy){
   try {
     if (!window.JSZip) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
     const q = (c, ...w) => F.getDocs(F.query(cCol(c), ...w)).then(docsOf);
-    const [pay, led, tr, ven, tal] = await Promise.all([q('payments', W('date', '>=', from), W('date', '<=', to)), q('ledger', W('date', '>=', from), W('date', '<=', to)),
+    const [pay, led, tr, ven, tal] = await Promise.all([q('payments', W('date', '>=', from), W('date', '<=', to)), ledQ([['date', '>=', from], ['date', '<=', to]]),
       q('treatments', W('date', '>=', from), W('date', '<=', to)), q('vendors'), q('tallies', W('date', '>=', from), W('date', '<=', to))]);
     const vn = id => (ven.find(v => v.id === id) || {}).name || '', vg = id => (ven.find(v => v.id === id) || {}).gstin || '';
     const zip = new JSZip(), org = orgCtx().org, by = (a, b) => String(a.date).localeCompare(String(b.date));
@@ -49,7 +49,7 @@ async function auditPack(fy){
     zip.file('income-other.csv', csvOf([['Date', 'Category', 'Amount', 'Note']].concat(led.filter(x => x.kind === 'income').sort(by).map(x => [x.date, x.category, x.amount, x.note]))));
     const exps = led.filter(x => x.kind === 'expense').sort(by), docs = folder => folder;
     zip.file('expenses.csv', csvOf([['Date', 'Category', 'Vendor', 'Vendor GSTIN', 'Bill no', 'GST', 'Amount', 'Paid', 'Mode', 'Note', 'Bill copy']].concat(exps.map(x => [x.date, x.category, vn(x.vendorId) || (x.doctorId ? dName(x.doctorId) : ''), vg(x.vendorId), x.billNo, x.gst, x.amount, x.paid === false ? 'No' : 'Yes', x.mode, x.note, x.hasDoc ? `bills/${x.date}-${x.id}` : '']))));
-    zip.file('consultant-fees.csv', csvOf([['Date', 'Consultant', 'Patient', 'Treatment', 'Fee']].concat(tr.filter(t => +t.consultantFee > 0).sort(by).map(t => [t.date, dName(t.doctorId), t.patientName, t.typeName, t.consultantFee]))));
+    zip.file('consultant-fees.csv', csvOf([['Date', 'Consultant', 'Patient', 'Treatment', 'Fee']].concat(tr.filter(feeOwed).sort(by).map(t => [t.date, dName(t.doctorId), t.patientName, t.typeName, t.consultantFee]))));
     zip.file('consultant-payments.csv', csvOf([['Date', 'Consultant', 'Amount', 'Mode', 'Note']].concat(led.filter(x => x.kind === 'cpayout').sort(by).map(x => [x.date, dName(x.doctorId), x.amount, x.mode, x.note]))));
     zip.file('petty-cash.csv', csvOf([['Date', 'Type', 'Amount', 'Note', 'By']].concat(led.filter(x => x.kind === 'petty' || x.kind === 'pettyspend').sort(by).map(x => [x.date, x.count ? 'Count' : x.kind === 'petty' ? 'Top-up' : 'Spend', x.count && x.kind === 'pettyspend' ? -x.amount : x.amount, x.note, x.by]))));
     zip.file('daily-tallies.csv', csvOf([['Date', 'Cash expected', 'Cash counted', 'Cash difference', 'UPI recorded', 'UPI per app', 'Cards & others recorded', 'Cards & others per app', 'Online difference', 'Note', 'By']].concat(tal.sort(by).map(t => { const g = t.digital || {}, v = (k, f) => g[k] ? +g[k][f] || 0 : 0;
@@ -57,7 +57,7 @@ async function auditPack(fy){
     const months = [...Array(12)].map((_, i) => mShift(`${fy}-04`, i));
     zip.file('summary-by-month.csv', csvOf([['Month', 'Patient payments', 'Other income', 'Clinic expenses', 'Consultant fees', 'Petty cash top-ups', 'Net']].concat(months.map(m => {
       const inM = x => (x.date || '').slice(0, 7) === m, p = paidSum(pay.filter(inM)), oi = paidSum(led.filter(x => x.kind === 'income' && inM(x))), e = paidSum(led.filter(x => x.kind === 'expense' && inM(x)));
-      const cf = tr.filter(inM).reduce((s, t) => s + (+t.consultantFee || 0), 0), pc = paidSum(led.filter(x => x.kind === 'petty' && !x.opening && inM(x)));
+      const cf = tr.filter(inM).filter(feeOwed).reduce((s, t) => s + (+t.consultantFee || 0), 0), pc = paidSum(led.filter(x => x.kind === 'petty' && !x.opening && inM(x)));
       return [monthLabel(m), p, oi, e, cf, pc, p + oi - e - cf - pc]; }))));
     for (const x of exps.filter(x => x.hasDoc)){
       try { const s = await F.getDoc(cDoc('ledgerDocs', x.id)); if (!s.exists()) continue; const dd = s.data(), b64 = String(dd.data).split(',')[1], ext = (dd.mime || '').includes('pdf') ? 'pdf' : 'jpg';

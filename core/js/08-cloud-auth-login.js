@@ -467,7 +467,7 @@ function authBrandShow(b){
   const el = $('#auth .auth-brand'); if (!el) return;
   if (!b){ el.innerHTML = AUTH_BRAND0; el.classList.remove('org'); $('#authSub').textContent = 'Sign in with the email and password you were given.'; applyTheme(null); return; }
   el.classList.add('org');
-  el.innerHTML = `${b.logo ? `<img src="${b.logo}" alt="">` : `<span class="auth-ini" style="background:${esc(b.color || '#0D7D72')}">${initial(b.name)}</span>`}<div><b>${esc(b.name)}</b><small>on Zenvora Loop · <button type="button" class="link" id="brandOff" title="Not from ${esc(b.name)}? Show the plain sign-in page">not ${esc(b.name)}?</button></small></div>`;
+  el.innerHTML = `${safeSrc(b.logo) ? `<img src="${esc(safeSrc(b.logo))}" alt="">` : `<span class="auth-ini" style="background:${esc(b.color || '#0D7D72')}">${initial(b.name)}</span>`}<div><b>${esc(b.name)}</b><small>on Zenvora Loop · <button type="button" class="link" id="brandOff" title="Not from ${esc(b.name)}? Show the plain sign-in page">not ${esc(b.name)}?</button></small></div>`;
   $('#authSub').textContent = `Sign in to ${b.name} with the email and password you were given.`;
   applyTheme(b.color);
 }

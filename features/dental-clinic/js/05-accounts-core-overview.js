@@ -21,8 +21,38 @@ const PAYST = {paid:['Paid', 'on'], overdue:['Overdue', 'gone'], today:['Due tod
 const payPill = x => { const st = payState(x); return `<span class="upill ${PAYST[st][1]}">${PAYST[st][0]}</span>${st !== 'paid' ? `<span class="sub2">due ${esc(fmtDM(xDue(x)))}</span>` : x.paidDate ? `<span class="sub2">${esc(fmtDM(x.paidDate))}</span>` : ''}`; };
 /* every change to a money record keeps what it was before: who, when and the old values */
 const withHist = (x, change) => ({history:(x.history || []).concat([{at:Date.now(), by:cloud.user.email || '', change}]).slice(-30)});
-async function auditDelete(coll, id, data){
-  try { await cloud.F.addDoc(cCol('auditLog'), {coll, docId:id, action:'delete', data:JSON.parse(JSON.stringify(data || {})), by:cloud.user.email || '', at:Date.now()}); } catch(e){ console.warn('audit', e); }
+/* a money record is deleted only together with its audit copy (one batch; the rules require it). The copy's id is fixed by the
+   record (its `at` keeps a re-entered id apart; a change spend chg-<paymentId> is never re-used). Errors reach the caller. */
+function auditInto(b, coll, id, data){
+  const aid = `del-${coll}-${id}` + (/^chg-/.test(id) ? '' : '-' + (+(data || {}).at || 0));
+  b.set(cDoc('auditLog', aid), {coll, docId:id, action:'delete', data:JSON.parse(JSON.stringify(data || {})), by:cloud.user.email || '', at:Date.now()});
+}
+async function auditDelete(coll, id){
+  const {F, fs} = cloud, s = await F.getDoc(cDoc(coll, id)); if (!s.exists()) return;      // the stored record, not a cached row
+  const b = F.writeBatch(fs); auditInto(b, coll, id, s.data()); b.delete(cDoc(coll, id));
+  if (coll === 'ledger' && isSalary(s.data()) && (await F.getDoc(cDoc('ledger', 'co-' + id))).exists()) b.delete(cDoc('ledger', 'co-' + id));
+  await b.commit();
+}
+/* A salary paid in cash also has a nameless cash-out entry (ledger co-<salary entry id>): the tally of people who may not see salaries
+   counts the amount without knowing who was paid. It is always written and deleted together with its salary entry. */
+const isSalary = x => !!x && x.kind === 'expense' && x.category === 'Staff salary';
+const cashSalary = x => isSalary(x) && x.mode === 'cash' && x.paid !== false;
+function mirrorInto(b, id, x){
+  if (cashSalary(x)) b.set(cDoc('ledger', 'co-' + id), {kind:'cashout', category:'Salary (cash)', amount:x.amount, date:x.paidDate || x.date, mode:'cash', paid:true, link:id, at:+x.at || Date.now()});
+}
+/* once per visit to Accounts by the Owner / Account Manager: cash salaries recorded earlier get their cash-out entry */
+async function salMirrorSync(){
+  const oc = orgCtx(); if (!isOwner() || cl.coOrg === oc.orgId) return; cl.coOrg = oc.orgId;
+  const {F, fs} = cloud, q = (...w) => F.getDocs(F.query(cCol('ledger'), ...w)).then(docsOf);
+  try {
+    const [exp, co, known] = await Promise.all([q(F.where('kind', '==', 'expense')), q(F.where('kind', '==', 'cashout')), loadCats()]);
+    const sal = exp.filter(isSalary), extra = [...new Set(exp.map(x => x.category || ''))].filter(c => c !== 'Staff salary' && !known.includes(c));
+    if (extra.length){ const m = ameta(); m.oldCats = (m.oldCats || []).concat(extra); await saveAMeta(m); cl.ameta = m; }     // so others' salary-free queries find them
+    const want = new Map(sal.filter(cashSalary).map(x => [x.id, x]));
+    for (const m of co) if (!want.has(m.link)) await F.deleteDoc(cDoc('ledger', m.id));
+    const have = new Set(co.map(m => m.link));
+    for (const [id, x] of want) if (!have.has(id)){ const b = F.writeBatch(fs); mirrorInto(b, id, x); await b.commit().catch(e => console.warn('cash salary entry', id, e.code || e.message)); }      // one bad record must not stop the rest
+  } catch(e){ cl.coOrg = ''; console.warn('cash salary entries', e.code || e.message); }
 }
 const isOwner = () => { const oc = orgCtx(); return !!(oc && !oc.support && isAdminRole(oc.role)); };
 function commitStatus(mk, led){
@@ -35,34 +65,60 @@ function commitStatus(mk, led){
 }
 const ACC_TABS = [['overview', 'Overview', 'accounts'], ['tally', 'Daily tally', 'tally'], ['expenses', 'Clinic expenses', 'accounts'], ['petty', 'Petty cash', 'petty'],
   ['lab', 'Lab', 'accounts'], ['materials', 'Materials', 'accounts'], ['consultants', 'Consultants', 'accounts'], ['salary', 'Staff salary', 'accounts'], ['setup', 'Commitments & categories', 'accounts'], ['import', 'Past data & audit', 'accounts']];
-const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'consultants', 'salary'].includes(t[0]) || modOn(t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canManageAtt() && !(orgCtx() || {}).support)).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && isOwnerLike()));
+const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'consultants', 'salary'].includes(t[0]) || modOn(t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && isOwnerLike()));
+/* Salary payment rows (staff name + amount) are the Owner / Account Manager's only: the rules refuse anyone else a query that could
+   return one. Everyone else asks by kind (expenses by category, never 'Staff salary') and filters dates here, so no composite index. */
+const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cashout'];
+const salaryFreeCats = () => [...new Set(otherCats().concat(expCats(), ameta().oldCats || [], ['Consultant fees', 'Other', '']))].filter(c => c !== 'Staff salary');
+const loadCats = () => cloud.F.getDoc(cDoc('clinicMeta', 'accounts')).then(s => { if (s.exists()) cl.ameta = s.data(); return salaryFreeCats(); });
+const getRows = (coll, conds) => cloud.F.getDocs(cloud.F.query(cCol(coll), ...conds.map(c => cloud.F.where(...c)))).then(docsOf);
+/* conds: [field, op, value] on the ledger entry; in the audit log the entry sits under `data.` (pre), next to `fixed` conditions */
+async function salaryFreeQ(coll, pre, conds, fixed = []){
+  const eq = conds.filter(c => c[1] === '=='), rest = conds.filter(c => c[1] !== '=='), kind = (eq.find(c => c[0] === 'kind') || [])[2];
+  const base = fixed.concat(eq.filter(c => c[0] !== 'kind').map(c => [pre + c[0], '==', c[2]])), jobs = [];
+  if (kind !== 'expense') jobs.push(getRows(coll, base.concat([kind ? [pre + 'kind', '==', kind] : [pre + 'kind', 'in', OTHER_KINDS]])));
+  if (!kind || kind === 'expense'){ const cs = await loadCats();
+    for (let i = 0; i < cs.length; i += 30) jobs.push(getRows(coll, base.concat([[pre + 'kind', '==', 'expense'], [pre + 'category', 'in', cs.slice(i, i + 30)]]))); }     // 'in' takes 30 values at most
+  const ok = (v, op, w) => op === '>=' ? v >= w : op === '<=' ? v <= w : v < w;
+  return (await Promise.all(jobs)).flat().filter(x => rest.every(c => ok((pre ? x.data || {} : x)[c[0]], c[1], c[2])));
+}
+const ledQ = conds => isOwner() ? getRows('ledger', conds) : salaryFreeQ('ledger', '', conds);
+const auditQ = () => isOwner() ? getRows('auditLog', []) :
+  Promise.all([getRows('auditLog', [['coll', '==', 'tallies']]), salaryFreeQ('auditLog', 'data.', [], [['coll', '==', 'ledger']])]).then(r => r.flat());
+const feeOwed = t => +t.consultantFee > 0 && t.status !== 'planned';        // a planned treatment owes the consultant nothing yet
 function clAccLoad(){
   const {F} = cloud, a = cl.acc;
   if (!a.month) a.month = todayKey.slice(0, 7);
   const key = orgCtx().orgId + a.month + '|' + a.tab + '|' + (a.tab === 'tally' ? a.tday : '');
   if (a.key === key) return; a.key = key; a.d = null;
+  salMirrorSync();
   const again = () => { if (a.key === key && state.settings.view === 'clinic' && cl.sec === 'accounts') renderClinic(); };
   const q = (c, ...w) => F.getDocs(F.query(cCol(c), ...w)).then(docsOf);
   const W = F.where, full = can('accounts') || (a.tab === 'consultants' && isOwnerLike());
   const from = mShift(a.month, -5) + '-01', to = mEnd(a.month), toN = mEnd(mShift(a.month, 1));
   const jobs = {};
   if (full){
-    jobs.pay = q('payments', W('date', '>=', from), W('date', '<=', to));
-    jobs.led = q('ledger', W('date', '>=', from), W('date', '<=', toN));                   // + next month: bills for this month are often entered after it ends
-    jobs.trM = inRange('treatments', from, to).catch(() => []); jobs.fees = jobs.trM.then(ts => ts.filter(t => +t.consultantFee > 0));   // trM: every treatment (Consultants: what was done, tooth numbers)
-    jobs.vendors = q('vendors');
+    // payments and vendors need Accounts (rules): the Chief doctor on Consultants without it loads only what the consultant page needs
+    jobs.pay = can('accounts') ? q('payments', W('date', '>=', from), W('date', '<=', to)) : Promise.resolve([]);
+    jobs.led = ledQ([['date', '>=', from], ['date', '<=', toN]]);                   // + next month: bills for this month are often entered after it ends
+    jobs.trM = inRange('treatments', from, to).catch(() => []); jobs.fees = jobs.trM.then(ts => ts.filter(feeOwed));   // trM: every treatment (Consultants: what was done, tooth numbers)
+    jobs.vendors = can('accounts') ? q('vendors') : Promise.resolve([]);
     jobs.cpay = q('ledger', W('kind', '==', 'cpayout'));
-    jobs.cfeesAll = q('treatments', W('consultantFee', '>', 0));
-    jobs.expAll = q('ledger', W('kind', '==', 'expense'));
+    jobs.cfeesAll = q('treatments', W('consultantFee', '>', 0)).then(ts => ts.filter(feeOwed));
+    jobs.expAll = ledQ([['kind', '==', 'expense']]);
   }
-  if (a.tab === 'import' && can('accounts')) jobs.audit = q('auditLog').catch(() => []);
-  if (['salary', 'expenses'].includes(a.tab) && !!PAY() && feat('attendance') && PAY().payOn() && PAY().canManageAtt() && !(orgCtx() || {}).support) jobs.staff = loadStaffPay(a.month).catch(() => null);
-  if (full && a.tab === 'consultants') jobs.mAppts = q('appointments', W('date', '>=', a.month + '-01'), W('date', '<=', mEnd(a.month)));
+  if (a.tab === 'import' && can('accounts')) jobs.audit = auditQ().catch(() => []);
+  if (['salary', 'expenses'].includes(a.tab) && !!PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()) jobs.staff = loadStaffPay(a.month).catch(() => null);
+  if (full && a.tab === 'consultants') jobs.mAppts = q('appointments', W('date', '>=', a.month + '-01'), W('date', '<=', mEnd(a.month))).catch(() => []);   // Accounts-only users may not read appointments
   if (full || can('petty')){ jobs.pin = q('ledger', W('kind', '==', 'petty')); jobs.pout = q('ledger', W('kind', '==', 'pettyspend')); }
   if (a.tab === 'tally' && (full || can('tally'))){
     const d = a.tday || todayKey;
-    jobs.tPay = q('payments', W('date', '==', d)); jobs.tExp = q('ledger', W('kind', '==', 'expense'), W('date', '==', d)).then(xs => q('ledger', W('kind', '==', 'expense'), W('paidDate', '==', d)).then(ys => xs.concat(ys.filter(y => !xs.some(z => z.id === y.id)))).catch(() => xs));
+    jobs.tPay = q('payments', W('date', '==', d));
+    const expQ = k => ledQ([['kind', '==', 'expense'], [k, '==', d]]);
+    jobs.tExp = expQ('date').then(xs => expQ('paidDate').then(ys => xs.concat(ys.filter(y => !xs.some(z => z.id === y.id)))).catch(() => xs));
     jobs.tPin = q('ledger', W('kind', '==', 'petty'), W('date', '==', d));
+    jobs.tCons = q('ledger', W('kind', '==', 'cpayout'), W('date', '==', d)).catch(() => []);      // consultants paid from the drawer
+    jobs.tOut = isOwner() ? Promise.resolve([]) : q('ledger', W('kind', '==', 'cashout'), W('date', '==', d)).catch(() => []);   // cash salaries, no names
     jobs.prevT = q('tallies', W('date', '<', d), F.orderBy('date', 'desc'), F.limit(1)).catch(() => []);
     const m0 = d.slice(0, 7) + '-01', lo = shiftDay(d, -40) < m0 ? shiftDay(d, -40) : m0;
     jobs.tallies = q('tallies', W('date', '>=', lo), W('date', '<=', mEnd(d.slice(0, 7))));
@@ -72,10 +128,12 @@ function clAccLoad(){
   Promise.all(ks.map(k => jobs[k])).then(vals => {
     if (a.key !== key) return;
     const d = {}; ks.forEach((k, i) => d[k] = vals[i]);
+    if (d.expAll && d.led){          // an expense counts in its service month however late it was entered or paid
+      const have = new Set(d.led.map(x => x.id)); d.led = d.led.concat(d.expAll.filter(x => !have.has(x.id) && svcMonth(x) >= from.slice(0, 7) && svcMonth(x) <= a.month)); }
     d.pettyBal = pettyRun((d.pin || []).concat(d.pout || [])).bal;
     if (d.expAll){ d.billsAll = d.expAll.filter(x => x.vendorId); d.cfeeManual = d.expAll.filter(x => x.doctorId && !x.vendorId); }
     a.d = d; again();
-  }).catch(e => { a.d = {err:errText(e)}; again(); });
+  }).catch(e => { a.d = {err:/permission|insufficient/i.test((e && e.code || '') + ' ' + errText(e)) ? "You don't have access to this page. Ask the Account Manager for Accounts access." : errText(e)}; again(); });
 }
 /* Clinic expenses = every real expense, each from the page where it is recorded (its source of truth):
    Lab / Materials bills (vendors), Consultant fees (treatments + per-visit costs + manual fees), Staff salary (paid), Petty cash TOP-UPS
@@ -125,6 +183,7 @@ function clAccounts(){
     banner += late.length ? `<div class="nag late">⚠ Overdue for ${esc(monthLabel(a.month))}: ${late.map(x => esc(x.c.name)).join(', ')}: these were due by ${esc(fmtLong(dueFor(a.month)))}.</div>`
       : due.length && todayKey.slice(0, 7) > a.month ? `<div class="nag">${esc(monthLabel(a.month))} commitments due by ${esc(fmtLong(dueFor(a.month)))}: ${due.map(x => esc(x.c.name)).join(', ')}</div>` : '';
   }
+  if (!isOwner() && PAY() && feat('attendance') && ['overview', 'expenses', 'import'].includes(a.tab)) banner += '<p class="stat">Staff salary is not included here: only the Account Manager and Owner see it.</p>';
   return head + banner + ({overview:accOverview, tally:accTally, expenses:accExpenses, petty:accPetty, lab:() => accVendorTab('Lab'), materials:() => accVendorTab('Materials'), consultants:accConsultants, salary:accSalary, setup:accSetup, import:accImport})[a.tab](d);
 }
 function accOverview(d){
@@ -142,8 +201,8 @@ function accOverview(d){
   const cats = Object.entries(byCat).sort((x, y) => y[1] - x[1]), ct = cats.reduce((s, x) => s + x[1], 0);
   return `<div class="kpis">
       ${kpi('Income', inr(N.income), 'patient payments + other income')}
-      ${kpi('Clinic expenses', inr(N.expense), `${N.exp.length} ${N.exp.length === 1 ? 'entry' : 'entries'}`, N.expense ? 'neg' : '')}
-      ${kpi('Petty cash top-ups', inr(N.petty), `box balance ${inr(d.pettyBal)}`)}
+      ${kpi('Clinic expenses', inr(N.expense + N.petty), plural(N.exp.length + pettyTopups(d.led, a.month).length, 'expense'), N.expense + N.petty ? 'neg' : '')}
+      ${kpi('Petty cash top-ups', inr(N.petty), `in Clinic expenses · box ${inr(d.pettyBal)}`)}
       ${kpi('Net', (N.net < 0 ? '− ' : '') + inr(Math.abs(N.net)), N.net < 0 ? 'loss this month' : N.income ? `${Math.round(N.net / N.income * 100)}% margin` : 'no income yet', N.net < 0 ? 'neg' : 'pos')}</div>
     <div class="acards">
       <div class="box wide"><h3>Clinic performance <span class="sub">last 6 months · <i class="lg" style="background:var(--done)"></i>income <i class="lg" style="background:var(--high)"></i>expenses</span></h3>

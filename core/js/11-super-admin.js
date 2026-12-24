@@ -73,7 +73,7 @@ function orgsList(){
   const rows = L.slice().sort((a, b) => (a.status !== 'active') - (b.status !== 'active') || String(a.name).localeCompare(String(b.name))).map(o => {
     const st = OST[o.status] || [o.status, 'off'], f = o.features || {};
     return `<tr class="clk" data-org="${esc(o.id)}">
-      <td><div style="display:flex;gap:9px;align-items:center">${o.logo ? `<img src="${o.logo}" style="width:22px;height:22px;object-fit:contain;border-radius:5px;background:#fff">` : `<span class="sw" style="width:16px;height:16px;border-radius:5px;background:${esc(o.color || '#3730A3')}"></span>`}<div><b>${esc(o.name)}</b><span class="sub2">${esc(o.id)}</span></div></div></td>
+      <td><div style="display:flex;gap:9px;align-items:center">${safeSrc(o.logo) ? `<img src="${esc(safeSrc(o.logo))}" style="width:22px;height:22px;object-fit:contain;border-radius:5px;background:#fff">` : `<span class="sw" style="width:16px;height:16px;border-radius:5px;background:${esc(o.color || '#3730A3')}"></span>`}<div><b>${esc(o.name)}</b><span class="sub2">${esc(o.id)}</span></div></div></td>
       <td><span class="upill ${st[1]}">${st[0]}</span></td>
       <td><div class="fchips">${FEATURES.map(([k, l]) => `<span class="fchip${f[k] ? ' on' : ''}">${f[k] ? '' : '<s>'}${l}${f[k] ? '' : '</s>'}</span>`).join('')}</div></td>
       <td>${esc(o.adminEmail || '—')}</td>
@@ -110,7 +110,7 @@ function orgsDetail(){
   if (!supers.tmp) supers.tmp = genPass();
   const nextDue = shiftDay(todayKey, 10);
   return `<button class="abk" id="orgsBack">← Organizations</button>
-    <div class="ahead">${o.logo ? `<img src="${o.logo}" style="width:38px;height:38px;object-fit:contain;border-radius:10px;background:#fff">` : `<div class="uav" style="background:${esc(o.color || '#3730A3')};border-radius:10px">${initial(o.name)}</div>`}<div><b style="font-size:16px">${esc(o.name)}</b> <span class="upill ${st[1]}">${st[0]}</span><div class="stat">ID ${esc(o.id)} · onboarded ${o.createdAt ? esc(fmtShort(dayKey(o.createdAt))) : '—'} · ${o.seats || 0} ${o.seats === 1 ? 'person' : 'people'}</div></div></div>
+    <div class="ahead">${safeSrc(o.logo) ? `<img src="${esc(safeSrc(o.logo))}" style="width:38px;height:38px;object-fit:contain;border-radius:10px;background:#fff">` : `<div class="uav" style="background:${esc(o.color || '#3730A3')};border-radius:10px">${initial(o.name)}</div>`}<div><b style="font-size:16px">${esc(o.name)}</b> <span class="upill ${st[1]}">${st[0]}</span><div class="stat">ID ${esc(o.id)} · onboarded ${o.createdAt ? esc(fmtShort(dayKey(o.createdAt))) : '—'} · ${o.seats || 0} ${o.seats === 1 ? 'person' : 'people'}</div></div></div>
     ${shareLinkHtml(linkName(o.id, o), o.name)}
     ${msgHtml(supers.dmsg)}${shareHtml('amShare', supers.dshare)}
     <div class="acards">
@@ -119,7 +119,7 @@ function orgsDetail(){
           <label class="grow">Organization name<input id="osName" value="${esc(o.name)}"></label>
           <div class="flbl">Theme colour${swatchesHtml('osColor', o.color || PALETTE[0])}</div>
           <label class="grow">Sign-in link <span class="stat">${esc(APP_BASE)}…</span><input id="osLink" value="${esc(linkName(o.id, o))}" placeholder="${esc(o.id)}" title="Lower-case letters, numbers and dashes, e.g. abbisdentalcare"></label>
-          <label>Logo ${o.logo ? `<img src="${o.logo}" style="height:28px;vertical-align:middle;border-radius:6px">` : '<span class="neg">missing</span>'}<input type="file" id="osLogo" accept="image/*"></label>
+          <label>Logo ${safeSrc(o.logo) ? `<img src="${esc(safeSrc(o.logo))}" style="height:28px;vertical-align:middle;border-radius:6px">` : '<span class="neg">missing</span>'}<input type="file" id="osLogo" accept="image/*"></label>
           <div class="flbl grow">Features${featsHtml('osF', o.features || {})}</div>
           <label>Plan name<input id="osPlan" value="${esc(p.name || 'Standard')}"></label>
           <label>Monthly fee (₹)<input id="osFee" type="number" min="0" step="50" value="${+p.fee || ''}"></label>
@@ -131,12 +131,12 @@ function orgsDetail(){
         <p class="stat" style="margin:0 0 8px">${o.status === 'active' ? 'Everyone in this organization can sign in.' : o.status === 'suspended' ? 'Suspended: nobody in this organization can sign in until you reactivate it. Their data is kept.' : 'Offboarded: access is closed. Their data is kept, so you can reactivate them later.'}</p>
         <div class="btnrow">${o.status === 'active' ? '<button data-st="suspended">Suspend</button>' : '<button class="primary" data-st="active">Reactivate</button>'}${o.status !== 'offboarded' ? '<button class="danger" data-st="offboarded">Offboard</button>' : ''}</div>
         <h3 style="margin-top:14px">Account Manager</h3>
-        <p class="stat" style="margin:0 0 8px">${esc(o.adminEmail || '—')}. If they leave, give the organization a new Account Manager:</p>
+        <p class="stat" style="margin:0 0 8px">${esc(o.adminEmail || '—')}. ${open ? 'If they leave, give the organization a new Account Manager:' : 'To name a new one, the organization must first approve support access.'}</p>
         <form class="aform" id="amForm" novalidate>
           <label class="grow">Name<input id="amName" autocomplete="off"></label>
           <label class="grow">Email<input id="amEmail" type="email" autocomplete="off"></label>
           <label>Temporary password<span class="pwgen"><input id="amPass" value="${esc(supers.tmp)}" autocomplete="off"><button type="button" id="amGen">↻</button></span></label>
-          <button type="submit">Assign</button>
+          <button type="submit"${open ? '' : ' disabled title="Needs approved support access"'}>Assign</button>
         </form>
       </div>
       <div class="box"><h3>Support access</h3>
@@ -147,7 +147,7 @@ function orgsDetail(){
               <label>For<select id="rqHours">${DUR.map(([h, l]) => `<option value="${h}"${h === 24 ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
               <button class="primary" type="submit"${o.status !== 'active' ? ' disabled title="Reactivate the organization first"' : ''}>Request access</button>
             </form>`}
-        <div class="sect" style="margin-top:8px;gap:6px">${reqs.slice(0, 6).map(r => `<div class="req ${r.status}" data-rq="${esc(r.id)}"><div class="rq"><b>${esc(r.reason || 'Support access')}</b><span>${esc(fmt(r.requestedAt))} · ${esc(durLabel(r.hours))}${r.decidedBy ? ' · by ' + esc(r.decidedBy) : ''}</span></div><span class="upill ${(RST[r.status] || ['', 'off'])[1]}">${(RST[r.status] || [esc(r.status)])[0]}</span>${r.status === 'pending' ? '<button data-cancel>Withdraw</button>' : ''}</div>`).join('')}</div>
+        <div class="sect" style="margin-top:8px;gap:6px">${reqs.slice(0, 6).map(r => `<div class="req ${esc(r.status)}" data-rq="${esc(r.id)}"><div class="rq"><b>${esc(r.reason || 'Support access')}</b><span>${esc(fmt(r.requestedAt))} · ${esc(durLabel(r.hours))}${r.decidedBy ? ' · by ' + esc(r.decidedBy) : ''}</span></div><span class="upill ${(RST[r.status] || ['', 'off'])[1]}">${(RST[r.status] || [esc(r.status)])[0]}</span>${r.status === 'pending' ? '<button data-cancel>Withdraw</button>' : ''}</div>`).join('')}</div>
       </div>
     </div>
     <div class="box"><h3>Billing <span class="sub">${due ? `<span class="neg">${inr(due)} outstanding</span>` : 'nothing outstanding'}</span></h3>
@@ -203,6 +203,7 @@ async function assignAccountManager(o){
     if (!name || !EMAIL_RE.test(email)) throw custom('Enter a name and a valid email.');
     if (email === ADMIN_EMAIL) throw custom('That is the Super Admin account.');
     if (pass.length < 8) throw custom('The temporary password needs at least 8 characters.');
+    if (!isSupportOpen(o)) throw custom(`Changing the Account Manager needs ${o.name}'s approval: request support access first.`);    // before a login is created
     let uid;
     try { uid = await createAuthUser(name, email, pass); }
     catch(err){ if (err.code === 'auth/email-already-in-use') throw custom(`${email} already has a login. If they're already in ${o.name}, ask the current Account Manager to set their role to Account Manager in People.`); throw err; }

@@ -81,6 +81,12 @@ const ogSort = L => L.filter(m => !m.removed).sort((a, b) => roleRank(a.role) - 
 const ogStatus = m => !m.active ? ['Disabled', 'off'] : noLogin(m) ? ['No login', 'off'] : m.mustChangePassword ? ['Awaiting first sign-in', 'pend'] : ['Active', 'on'];
 const ogRoleTitle = m => [m.title, m.role !== 'employee' && ROLE_LABEL[m.role] !== m.title ? ROLE_LABEL[m.role] : ''].filter(Boolean).join(' · ');
 
+/* a gentle reminder while only one person is Owner / Account Manager; dismissing it is remembered on this device */
+const adminNoteKey = () => 'zl2admin-' + orgCtx().orgId;
+function needs2ndAdmin(L){
+  try { if (localStorage.getItem(adminNoteKey())) return false; } catch(e){}
+  return L.filter(m => !m.removed && m.active !== false && !noLogin(m) && isAdminRole(m.role)).length === 1;
+}
 function orgPeople(){
   const admin = isOrgAdmin(), L = orgView.members;
   if (!L) return '<div class="empty">Loading people…</div>';
@@ -88,7 +94,7 @@ function orgPeople(){
   const head = `<div class="og-head"><div><h3>People</h3><span class="stat">${n} ${n === 1 ? 'person' : 'people'}${admin ? ' · logins, access and work hours' : ''}</span></div><span class="sp"></span>
     <div class="og-seg" role="group" aria-label="Show">${[['list', 'List'], ['chart', 'Org chart']].map(([k, l]) => `<button type="button" data-pv="${k}" aria-pressed="${orgView.pv === k}">${l}</button>`).join('')}</div>
     ${admin ? '<button type="button" class="primary" data-pa="add">+ Add person</button>' : ''}</div>
-    ${msgHtml(orgView.msg)}${shareHtml('pShare', orgView.share)}`;
+    ${msgHtml(orgView.msg)}${shareHtml('pShare', orgView.share)}${admin && needs2ndAdmin(L) ? `<div class="og-line og-2adm"><span class="stat">Add a second admin so you're never locked out.</span><button type="button" data-2adm>Dismiss</button></div>` : ''}`;
   const pend = admin && orgView.pending.length ? `<h4 class="og-sub">Waiting to join</h4>${orgView.pending.map(p => `<div class="og-line"><span><b>${esc(p.name || p.email)}</b><span class="stat">${esc(p.email)}</span></span><button type="button" class="primary" data-pend="${esc(p.uid)}">Add to team</button></div>`).join('')}<h4 class="og-sub">Team</h4>` : '';
   if (orgView.pv === 'chart') return head + orgChart();
   const parts = m => ZL.part('person', 'summary', m).join(' · ');
@@ -316,6 +322,7 @@ document.addEventListener('click', async e => {
   const ps = t.closest('[data-psec]'); if (ps) return ogSec(ps.dataset.psec);
   const pv = t.closest('[data-pv]'); if (pv){ orgView.pv = pv.dataset.pv; return orgRefresh(); }
   const ox = t.closest('[data-ogx]'); if (ox){ orgView[ox.dataset.ogx] = !orgView[ox.dataset.ogx]; return orgRefresh(); }
+  if (t.closest('[data-2adm]')){ try { localStorage.setItem(adminNoteKey(), '1'); } catch(err){} return orgRefresh(); }
   const cx = t.closest('[data-ogclose]'); if (cx && t === cx) return ogDone();          // a click outside the pop-up closes it
   const pend = t.closest('[data-pend]');
   if (pend){ pend.disabled = true; try { await joinPending(pend.dataset.pend); info('Added to the team.'); } catch(err){ info('Could not add: ' + errText(err)); pend.disabled = false; } return; }

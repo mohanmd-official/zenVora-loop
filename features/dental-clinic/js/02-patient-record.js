@@ -37,20 +37,26 @@ function clPatient(){
         ${p.allergies ? `<div class="alert">⚠ Allergies / alerts: ${esc(p.allergies)}</div>` : ''}</div>
       ${pOverview(p)}
       ${can('billing') ? (() => { const LB = (cl.pB || []).filter(b => billLive(b) && b.status !== 'draft'), bt = LB.reduce((s2, b) => s2 + (+b.total || 0), 0), bd = LB.reduce((s2, b) => s2 + billDue(b), 0);
-        return `<div class="pmoney"><div><span>Treatment cost</span><b>${inr(bill)}</b></div><div><span>Paid</span><b>${inr(paid)}</b></div><div><span>Balance</span><b class="${bill - paid > 0 ? 'neg' : ''}">${inr(bill - paid)}</b></div>
-          <div class="pmsub">Billed ${inr(bt)} · Billed balance <b class="${bd > 0 ? 'neg' : ''}">${inr(bd)}</b></div></div>`; })() : ''}
+        return `<div class="pmoney"><div><span>Treatment cost</span><b>${inr2(bill)}</b></div><div><span>Paid</span><b>${inr2(paid)}</b></div><div><span>Balance</span><b class="${bill - paid > 0 ? 'neg' : ''}">${inr2(bill - paid)}</b></div>
+          <div class="pmsub">Billed ${inr2(bt)} · Billed balance <b class="${bd > 0 ? 'neg' : ''}">${inr2(bd)}</b></div></div>`; })() : ''}
     </div>
     <div class="htabs" data-ord="ptab" data-ordattr="pt" title="Drag a tab to put it where you like">${ordered('ptab', tabs).map(([k, l]) => `<a draggable="true" data-pt="${k}" href="#/clinic/patients/${esc(cl.pid)}/${k}" class="${k === cl.ptab ? 'on' : ''}">${l}</a>`).join('')}</div>
     <div style="margin-top:10px">${body}</div>`;
 }
 /* ---------- patient overview: last visit, assigned doctor, last treatment, assisted by ---------- */
 const asSeePatient = () => can('treatments') || asOwner() || asApprover() || asTreating();
+// the primary doctor; when none is set, the doctor last seen (or booked, or who treated), so it agrees with "Doctors:"
+function assignedDoc(p, seen){
+  if (dName(p.primaryDoctorId)) return esc(dName(p.primaryDoctorId));
+  const id = (seen.concat(cl.pT || [], (cl.pA || []).filter(a => a.status !== 'cancelled')).find(x => dName(x.doctorId)) || {}).doctorId;
+  return id ? esc(dName(id)) + '<small>no primary doctor set</small>' : '—';
+}
 function pOverview(p){
   const A = (cl.pA || []).filter(a => a.status !== 'cancelled' && a.date <= todayKey).sort((a, b) => String(b.date + b.time).localeCompare(String(a.date + a.time))), last = A[0];
   const T = (cl.pT || []).filter(t => !isMed(t) && t.status !== 'planned').sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0)), lt = T[0];
   const asd = (cl.pAs || []).filter(x => x.status !== 'void').sort((a, b) => String(b.date).localeCompare(String(a.date))), names = asd.length ? [...new Set(asd.filter(x => x.date === asd[0].date).map(x => x.name))] : ((p.assistedBy || {}).names || []);
   const it = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`;
-  return `<div class="pover">${it('Last visit', last ? esc(fmtShort(last.date)) + `<small>${esc(dName(last.doctorId) || '')}</small>` : '—')}${it('Assigned doctor', esc(dName(p.primaryDoctorId) || '—'))}${it('Last treatment', lt ? esc(lt.typeName) + `<small>${esc(fmtShort(lt.date))}</small>` : '—')}${it('Assisted by', names.length ? esc(names.join(', ')) : '—')}</div>`;
+  return `<div class="pover">${it('Last visit', last ? esc(fmtShort(last.date)) + `<small>${esc(dName(last.doctorId) || '')}</small>` : '—')}${it('Assigned doctor', assignedDoc(p, A))}${it('Last treatment', lt ? esc(lt.typeName) + `<small>${esc(fmtShort(lt.date))}</small>` : '—')}${it('Assisted by', names.length ? esc(names.join(', ')) : '—')}</div>`;
 }
 /* ---------- doctor assignment / transfer history: every appointment's doctor, the previous one, and each reassignment ---------- */
 function clDoctorHistory(){
@@ -111,7 +117,7 @@ async function clDeletePatient(){
   catch(e){ return info('Could not check: ' + errText(e)); }
   const tot = billed(cl.pT || []), paid = paidSum(cl.pP || []);
   if (P.length || (cl.pB || []).length) return info(`${pName(p)} has ${plural(P.length, 'payment')} and ${plural((cl.pB || []).length, 'bill')}: money records are never deleted, so this patient can't be deleted.`);
-  if (!confirm(`Delete ${pName(p)} (${p.code || ''}) permanently?\n\nThis also deletes ${plural(T.length, 'treatment')} (${inr(tot)}), ${plural(P.length, 'payment')} (${inr(paid)}), ${plural(A.length, 'appointment')} and ${plural(sub.length / 2 || 0, 'document / photo')}. Reports, collections and balances will no longer include them.\n\nThis cannot be undone.`)) return;
+  if (!confirm(`Delete ${pName(p)} (${p.code || ''}) permanently?\n\nThis also deletes ${plural(T.length, 'treatment')} (${inr2(tot)}), ${plural(P.length, 'payment')} (${inr2(paid)}), ${plural(A.length, 'appointment')} and ${plural(sub.length / 2 || 0, 'document / photo')}. Reports, collections and balances will no longer include them.\n\nThis cannot be undone.`)) return;
   if (!confirm(`Last check: delete ${pName(p)} and all their records?`)) return;
   info(`Deleting ${pName(p)} and ${plural(T.length + P.length + A.length, 'record')}…`);
   const refs = [...T.map(id => cDoc('treatments', id)), ...P.map(id => cDoc('payments', id)), ...A.map(id => cDoc('appointments', id)), ...sub.map(x => cDoc(...x)), cDoc('patients', pid)];
@@ -148,7 +154,7 @@ async function clSavePatient(){
 const asNamesFor = tid => { const xs = (cl.pAs || []).filter(x => x.treatmentId === tid && x.status !== 'void'); return xs.length ? `<span class="sub2">👥 ${xs.map(x => esc(x.name) + (asSeeStatus() ? ` <i class="upill ${AS_ST[x.status || 'pending'][1]}" style="font-style:normal;font-size:10.5px">${AS_ELIG[x.status || 'pending']}</i>` : '')).join(', ')}</span>` : ''; };
 function clTreatments(){
   const T = (cl.pT || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || isMed(a) - isMed(b) || (b.createdAt || 0) - (a.createdAt || 0));
-  const w = canW('treatments'), money = can('billing') || can('treatments'), wb = canW('billing') && cl.pB !== null, cov = wb || can('billing') ? treatCover(cl.pT, cl.pP, cl.pB) : {};
+  const w = canW('treatments'), money = can('billing') || can('treatments'), wb = canW('billing') && cl.pB !== null && cl.pP !== null, cov = wb || can('billing') ? treatCover(cl.pT, cl.pP, cl.pB) : {};
   const types = cl.types.filter(t => t.active !== false);
   const lastAppt = (cl.pA || []).filter(a => a.date <= todayKey && a.status !== 'cancelled').sort((a, b) => String(b.date + b.time).localeCompare(String(a.date + a.time)))[0];
   const defDoc = (lastAppt && lastAppt.doctorId) || cl.p.primaryDoctorId || '';
@@ -158,9 +164,9 @@ function clTreatments(){
       <label class="grow">Treatment<select id="tfType" class="srch">${types.map(t => `<option value="${esc(t.id)}" data-cost="${+t.cost || 0}">${esc(t.name)}</option>`).join('')}</select></label>
       <label>Tooth / area<input id="tfTooth" data-teeth autocomplete="off" placeholder="🦷 click to pick" style="min-width:120px"></label>
       <label>Doctor<select id="tfDoc">${docOpts(defDoc, '— Select —')}</select></label>
-      <label id="tfFeeWrap"${(cl.doctors.find(x => x.id === defDoc) || {}).type === 'consultant' ? '' : ' hidden'}>Consultant fee (₹)<input type="number" id="tfFee" min="0" step="50" placeholder="paid to consultant"></label>
-      <label>Cost (₹)<input type="number" id="tfCost" min="0" step="50" value="${types[0] ? +types[0].cost || 0 : ''}"></label>
-      <label>Discount (₹)<input type="number" id="tfDisc" min="0" step="50" value="0"></label>
+      <label id="tfFeeWrap"${(cl.doctors.find(x => x.id === defDoc) || {}).type === 'consultant' ? '' : ' hidden'}>Consultant fee (₹)<input type="text" inputmode="decimal" id="tfFee" placeholder="paid to consultant"></label>
+      <label>Cost (₹)<input type="text" inputmode="decimal" id="tfCost" value="${types[0] ? +types[0].cost || 0 : ''}"></label>
+      <label>Discount (₹)<input type="text" inputmode="decimal" id="tfDisc" value="0"></label>
       <label>Status<select id="tfStatus"><option value="planned">Planned</option><option value="progress">In progress</option><option value="completed" selected>Completed</option></select></label>
       <label class="grow">Notes<input id="tfNotes" placeholder="clinical notes"></label>
       <button class="primary" type="submit">Add</button>
@@ -169,7 +175,7 @@ function clTreatments(){
     if (!c) return '<span class="stat">—</span>';
     if (c.state === 'bill') return `<a href="#/clinic/patients/${esc(cl.pid)}/billing" data-gobill="${esc(c.bill.id)}">${esc(c.bill.billNo)}</a> ${billBadge(c.bill)}`;
     if (c.state === 'settled') return '<span class="upill on">Paid earlier</span>';
-    return `<span class="stat">Not billed${c.part > 0 ? ` · ${inr(c.part)} paid earlier` : ''}</span>`; };
+    return `<span class="stat">Not billed${c.part > 0 ? ` · ${inr2(c.part)} paid earlier` : ''}</span>`; };
   const cols = 7 + (wb ? 1 : 0) + (money ? 1 : 0), groups = [];
   T.forEach(t => { let g = groups.find(x => x.date === t.date); if (!g) groups.push(g = {date:t.date, items:[]}); g.items.push(t); });
   let html = '';
@@ -180,8 +186,8 @@ function clTreatments(){
       const lk = tLocked(t, cl.pB), wl = w && !lk && !isMed(t), c = cov[t.id], tick = wb && c && c.state === 'open' && c.due > 0;
       html += `<tr data-tid="${esc(t.id)}">${wb ? `<td>${tick ? `<input type="checkbox" data-gbt="${esc(t.id)}" data-day="${esc(t.date)}" data-amt="${c.due}" title="Tick to bill">` : ''}</td>` : ''}
         <td><b>${isMed(t) ? '💊 ' : ''}${esc(t.typeName)}</b>${isMed(t) && +t.qty ? `<span class="sub2">Qty ${+t.qty}</span>` : ''}${t.tooth ? `<span class="sub2">Tooth / area: ${esc(t.tooth)}</span>` : ''}${t.notes ? `<span class="sub2">${esc(t.notes)}</span>` : ''}${isMed(t) ? '' : asNamesFor(t.id)}</td>
-        <td>${esc(dName(t.doctorId) || t.doctorName || '—')}${+t.consultantFee && money ? `<span class="sub2">consultant fee ${inr(t.consultantFee)}</span>` : ''}</td>
-        ${money ? `<td class="num">${inr(t.cost)}</td><td class="num">${+t.discount ? inr(t.discount) : '—'}</td><td class="num"><b>${inr(net(t))}</b></td>` : '<td></td><td></td><td></td>'}
+        <td>${esc(dName(t.doctorId) || t.doctorName || '—')}${+t.consultantFee && money ? `<span class="sub2">consultant fee ${inr2(t.consultantFee)}</span>` : ''}</td>
+        ${money ? `<td class="num">${inr2(t.cost)}</td><td class="num">${+t.discount ? inr2(t.discount) : '—'}</td><td class="num"><b>${inr2(net(t))}</b></td>` : '<td></td><td></td><td></td>'}
         <td>${isMed(t) ? '<span class="stat">Medicine</span>' : wl ? `<select data-tst class="tst ${t.status}">${Object.entries(TSTATUS).map(([k, [l]]) => `<option value="${k}"${k === t.status ? ' selected' : ''}>${l}</option>`).join('')}</select>` : `<span class="upill ${TSTATUS[t.status][1]}">${TSTATUS[t.status][0]}</span>`}</td>
         ${money ? `<td>${billCell(t)}</td>` : ''}
         <td>${wl ? '<button class="danger" data-tdel title="Delete">✕</button>' : ''}</td></tr>`;
@@ -209,7 +215,7 @@ function clRx(){
       </form>${(cl.meds || []).filter(x => x.active !== false).length ? '' : '<p class="stat">Add your medicine price list in Clinic setup first.</p>'}</div>` : ''}
     ${cl.pT === null ? '<div class="empty">Loading…</div>' : groups.length ? groups.map(g => `<div class="box rxg"><div class="crow"><b>${esc(fmtLong(g.date))}</b><span class="stat">${esc(dName(g.doc) || '')}</span><span class="sp"></span><button data-rxprint="${esc(g.k)}">🖨 Print prescription</button></div>
       <div class="awrap" style="margin-top:6px"><table class="atbl"><thead><tr><th>Medicine</th><th>When</th><th class="num">Days</th><th class="num">Qty</th>${money ? '<th class="num">Price</th><th class="num">Amount</th>' : ''}${w ? '<th></th>' : ''}</tr></thead><tbody>
-      ${g.items.map(m => `<tr data-tid="${esc(m.id)}"><td><b>${esc(m.typeName)}</b></td><td>${medDose(m)}</td><td class="num">${+m.days || '—'}</td><td class="num">${+m.qty || 0}</td>${money ? `<td class="num">${inr(m.unitPrice)}</td><td class="num"><b>${inr(m.cost)}</b></td>` : ''}${w ? '<td><button class="danger" data-tdel title="Delete">✕</button></td>' : ''}</tr>`).join('')}
+      ${g.items.map(m => `<tr data-tid="${esc(m.id)}"><td><b>${esc(m.typeName)}</b></td><td>${medDose(m)}</td><td class="num">${+m.days || '—'}</td><td class="num">${+m.qty || 0}</td>${money ? `<td class="num">${inr2(m.unitPrice)}</td><td class="num"><b>${inr2(m.cost)}</b></td>` : ''}${w ? '<td><button class="danger" data-tdel title="Delete">✕</button></td>' : ''}</tr>`).join('')}
       </tbody></table></div></div>`).join('') : '<div class="empty">No tablets or medicines prescribed yet.</div>'}</div>`;
 }
 function printRx(k){
@@ -228,7 +234,7 @@ async function saveRx(){
   if (rows.some(m => !m.qty)) return info('For each medicine, tick when to take it and enter the number of days.');
   try {
     for (const m of rows){ const md = (cl.meds || []).find(x => x.id === m.medId) || {name:''};
-      await F.addDoc(cCol('treatments'), {kind:'medicine', patientId:cl.pid, patientName:pName(cl.p), appointmentId:'', date, medId:m.medId, typeId:'', typeName:md.name, unit:m.unit, dose:m.dose, days:m.days, qty:m.qty, unitPrice:m.price, cost:Math.round(m.qty * m.price), discount:0, status:'completed', doctorId, doctorName:dName(doctorId), consultantFee:0, tooth:'', notes:'', createdAt:now, by}); }
+      await F.addDoc(cCol('treatments'), {kind:'medicine', patientId:cl.pid, patientName:pName(cl.p), appointmentId:'', date, medId:m.medId, typeId:'', typeName:md.name, unit:m.unit, dose:m.dose, days:m.days, qty:m.qty, unitPrice:m.price, cost:r2(m.qty * m.price), discount:0, status:'completed', doctorId, doctorName:dName(doctorId), consultantFee:0, tooth:'', notes:'', createdAt:now, by}); }
     info(`${plural(rows.length, 'medicine')} added to the bill.`); cl.clear = true; document.activeElement.blur(); renderClinic();
   } catch(e){ info('Could not save: ' + errText(e)); }
 }
@@ -240,7 +246,7 @@ function printDoc(title, inner){
     .hd{display:flex;justify-content:space-between;border-bottom:2px solid ${esc(org.color || '#0D7D72')};padding-bottom:10px;margin-bottom:14px}
     table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd}td.n,th.n{text-align:right}
     .tot td{font-weight:700;border-top:2px solid #111}.muted{color:#666;font-size:12px}@media print{button{display:none}}</style></head><body>
-    <div class="hd"><div style="display:flex;gap:12px;align-items:center">${org.logo ? `<img src="${org.logo}" style="height:46px">` : ''}<div><h1>${esc(s.clinicName || org.name)}</h1><div class="muted">${esc([s.address, s.phone, s.gstin && 'GSTIN ' + s.gstin].filter(Boolean).join(' · '))}</div></div></div><div style="text-align:right"><b>${esc(title)}</b><div class="muted">Printed ${esc(new Date().toLocaleString())}</div></div></div>
+    <div class="hd"><div style="display:flex;gap:12px;align-items:center">${safeSrc(org.logo) ? `<img src="${esc(safeSrc(org.logo))}" style="height:46px">` : ''}<div><h1>${esc(s.clinicName || org.name)}</h1><div class="muted">${esc([s.address, s.phone, s.gstin && 'GSTIN ' + s.gstin].filter(Boolean).join(' · '))}</div></div></div><div style="text-align:right"><b>${esc(title)}</b><div class="muted">Printed ${esc(new Date().toLocaleString())}</div></div></div>
     ${inner}<p class="muted" style="margin-top:28px">Generated with Zenvora Loop</p><button onclick="print()">Print</button></body></html>`);
   w.document.close(); setTimeout(() => { try { w.print(); } catch(e){} }, 300);
 }
@@ -266,7 +272,7 @@ function clPhotos(){
   const tOpts = (cl.pT || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(t => `<option value="${esc(t.id)}">${esc(fmtDM(t.date))} · ${esc(t.typeName)}${t.tooth ? ' (' + esc(t.tooth) + ')' : ''}</option>`).join('');
   const byT = {};
   Ph.forEach(x => (byT[x.treatmentId || ''] = byT[x.treatmentId || ''] || []).push(x));
-  const card = x => `<figure class="ph" data-ph="${esc(x.id)}"><img src="${x.thumb}" alt=""><figcaption><span class="pst ${x.stage}">${esc((PSTAGES.find(s => s[0] === x.stage) || [0, x.stage])[1])}</span> ${esc(fmtDM(x.date))}${x.caption ? '<br>' + esc(x.caption) : ''}</figcaption>${w ? '<button class="phdel" data-phdel title="Delete">✕</button>' : ''}</figure>`;
+  const card = x => `<figure class="ph" data-ph="${esc(x.id)}"><img src="${esc(safeSrc(x.thumb))}" alt=""><figcaption><span class="pst ${esc(x.stage)}">${esc((PSTAGES.find(s => s[0] === x.stage) || [0, x.stage])[1])}</span> ${esc(fmtDM(x.date))}${x.caption ? '<br>' + esc(x.caption) : ''}</figcaption>${w ? '<button class="phdel" data-phdel title="Delete">✕</button>' : ''}</figure>`;
   const groups = Object.entries(byT).map(([tid, xs]) => {
     const t = (cl.pT || []).find(x => x.id === tid);
     return `<div class="box"><h3>${t ? `${esc(t.typeName)}${t.tooth ? ' · ' + esc(t.tooth) : ''} <span class="sub">${esc(fmtShort(t.date))} · ${esc(dName(t.doctorId))}</span>` : 'General'}</h3>
@@ -318,16 +324,16 @@ async function clUploadPhotos(){
 }
 async function clViewPhoto(id){
   const x = (cl.pPh || []).find(p => p.id === id); if (!x) return;
-  const ov = $('#clOv'); ov.classList.add('on');
-  $('#clOvBody').innerHTML = `<div class="ah"><b>${esc((PSTAGES.find(s => s[0] === x.stage) || [0, x.stage])[1])} · ${esc(fmtShort(x.date))}</b><span class="sp"></span><button data-ovclose>Close</button></div><img src="${x.thumb}" class="phbig" id="phBig"><p class="stat">${esc(x.caption || '')}</p>`;
+  const ov = $('#clOv'); ov.dataset.dirty = ''; ov.classList.add('on');
+  $('#clOvBody').innerHTML = `<div class="ah"><b>${esc((PSTAGES.find(s => s[0] === x.stage) || [0, x.stage])[1])} · ${esc(fmtShort(x.date))}</b><span class="sp"></span><button data-ovclose>Close</button></div><img src="${esc(safeSrc(x.thumb))}" class="phbig" id="phBig"><p class="stat">${esc(x.caption || '')}</p>`;
   try { const s = await cloud.F.getDoc(cDoc('patients', cl.pid, 'photoData', id)); if (s.exists() && $('#phBig')) $('#phBig').src = s.data().data; } catch(e){ info(errText(e)); }
 }
 /* history: one timeline of visits, treatments, payments, photos */
 function clHistory(){
   const ev = [];
   (cl.pA || []).forEach(a => ev.push({d:a.date, t:a.time || '', h:`📅 Appointment with ${esc(dName(a.doctorId) || '—')} · <span class="ast ${a.status}">${ASTATUS[a.status]}</span>${a.reason ? ' · ' + esc(a.reason) : ''}`}));
-  (cl.pT || []).forEach(t => ev.push({d:t.date, t:'~', h:`🦷 ${esc(t.typeName)}${t.tooth ? ' (' + esc(t.tooth) + ')' : ''} by ${esc(dName(t.doctorId) || t.doctorName || '—')} · ${TSTATUS[t.status][0]}${can('billing') || can('treatments') ? ' · ' + inr(net(t)) : ''}${t.notes ? `<div class="stat">${esc(t.notes)}</div>` : ''}`}));
-  (cl.pP || []).forEach(x => ev.push({d:x.date, t:'~~', h:`💳 Paid ${inr(x.amount)} (${esc((PMODES.find(m => m[0] === x.mode) || [0, x.mode])[1])})${x.receiptNo ? ' · ' + esc(x.receiptNo) : ''}`}));
+  (cl.pT || []).forEach(t => ev.push({d:t.date, t:'~', h:`🦷 ${esc(t.typeName)}${t.tooth ? ' (' + esc(t.tooth) + ')' : ''} by ${esc(dName(t.doctorId) || t.doctorName || '—')} · ${TSTATUS[t.status][0]}${can('billing') || can('treatments') ? ' · ' + inr2(net(t)) : ''}${t.notes ? `<div class="stat">${esc(t.notes)}</div>` : ''}`}));
+  (cl.pP || []).forEach(x => ev.push({d:x.date, t:'~~', h:`💳 Paid ${inr2(x.amount)} (${esc((PMODES.find(m => m[0] === x.mode) || [0, x.mode])[1])})${x.receiptNo ? ' · ' + esc(x.receiptNo) : ''}`}));
   (cl.pA || []).filter(a => a.summary).forEach(a => ev.push({d:a.date, t:(a.time || '') + '~', h:`📝 Visit summary: ${esc(a.summary.notes).replace(/\n/g, '<br>')}`}));
   (cl.pD || []).forEach(x => ev.push({d:x.date, t:'~~~~', h:`📄 ${esc(x.kind)}${x.title ? ' · ' + esc(x.title) : ''}`, img:x.thumb || '', did:x.id}));
   (cl.pPh || []).forEach(x => ev.push({d:x.date, t:'~~~', h:`📷 ${esc((PSTAGES.find(s => s[0] === x.stage) || [0, x.stage])[1])} photo${x.caption ? ' · ' + esc(x.caption) : ''}`, img:x.thumb, id:x.id}));
@@ -335,6 +341,6 @@ function clHistory(){
   ev.sort((a, b) => (b.d + b.t).localeCompare(a.d + a.t));
   let day = null;
   return `<div class="timeline">${ev.map(e => { const hd = e.d !== day ? `<div class="tday">${esc(fmtShort(e.d))}</div>` : ''; day = e.d;
-    return hd + `<div class="titem">${e.h}${e.img ? `<div><img src="${e.img}" class="tthumb" ${e.did ? `data-doc2="${esc(e.did)}"` : `data-ph="${esc(e.id)}"`}></div>` : ''}</div>`; }).join('') || '<div class="empty">Nothing yet.</div>'}</div>`;
+    return hd + `<div class="titem">${e.h}${safeSrc(e.img) ? `<div><img src="${esc(safeSrc(e.img))}" class="tthumb" ${e.did ? `data-doc2="${esc(e.did)}"` : `data-ph="${esc(e.id)}"`}></div>` : ''}</div>`; }).join('') || '<div class="empty">Nothing yet.</div>'}</div>`;
 }
 

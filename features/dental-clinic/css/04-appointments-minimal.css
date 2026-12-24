@@ -222,3 +222,17 @@ button.ap-hl{cursor:pointer}
 .vs-sw i{display:inline-block;flex:none}
 #clSumForm .nvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #clSumForm .nvrow > input{flex:1;min-width:120px}
+/* accent buttons stay accent under the pointer and after a tap (the theme's button:hover would turn them pale under white text) */
+.ap-main:not(.ghost):is(:hover,:active,:focus),.ap-go:not(.ghost):is(:hover,:active,:focus),.vb-cbtn .primary:is(:hover,:active,:focus){color:#fff;border-color:transparent;background:color-mix(in srgb,var(--accent) 88%,#000)}
+/* a selected chip looks the same before and after a tap */
+.bk-c.on:is(:hover,:active,:focus){background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);border-color:var(--accent)}
+/* timeline: the rest of a longer visit (busy, not bookable; a visit can still be dragged onto it) */
+.ap-free.ap-busy:not(.dropok){background:color-mix(in srgb,var(--dc) 6%,transparent);cursor:default;color:var(--muted)}
+.ap-busy em,.ap-part em{font-style:normal;font-size:11px;border-left:3px solid var(--dc);padding-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-busy,.ap-part{grid-template-columns:54px minmax(0,1fr)}
+@media (max-width:640px){.ap-busy,.ap-part{grid-template-columns:44px minmax(0,1fr)}
+  .ap-hr:has(> button.ap-hl){grid-template-columns:58px minmax(0,1fr)}
+  button.ap-hl{white-space:nowrap;padding-left:8px;padding-right:0}}
+/* week view: day label and the dash of an empty day share one line */
+button.ap-hl{display:flex;align-items:flex-start}
+.ap-hr > div > .ap-none{display:block;padding:10px 0}

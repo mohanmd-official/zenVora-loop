@@ -2,35 +2,51 @@
    Forgot to check in or out? The person (or a Proxy attendance person on their behalf) asks for the missing time;
    their immediate reporting manager approves it (the Account Manager if they report to no one). Only on approval
    is the entry added to their attendance, stamped with the requested time. */
-const regs = {list:null, key:'', busy:false};
+const regs = {list:null, leaves:null, key:'', unsub:[]};
 const RST = {pending:['Waiting for approval', 'pend'], approved:['Approved', 'on'], rejected:['Not approved', 'gone']};
 const regCol = () => cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'attRegs');
 const regRef = id => cloud.F.doc(cloud.fs, 'orgs', orgCtx().orgId, 'attRegs', id);
 const lvCol = () => cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'attLeaves');
 const lvRef = id => cloud.F.doc(cloud.fs, 'orgs', orgCtx().orgId, 'attLeaves', id);
-function regLoad(force){
-  const oc = orgCtx(); if (!oc || oc.support || !feat('attendance') || regs.busy) return;
-  const key = oc.orgId + '|' + cloud.uid; if (!force && regs.key === key && regs.list) return;
-  regs.key = key; regs.busy = true;
+// live, like the rest of the app: a new request or a decision shows without reloading
+function regStop(){ regs.unsub.forEach(u => u()); Object.assign(regs, {list:null, leaves:null, key:'', unsub:[]}); }
+function regLoad(){
+  const oc = orgCtx(); if (!oc || oc.support || !feat('attendance')) return;
+  const all = isAdminRole(oc.role) || isProxyMe(), key = [oc.orgId, cloud.uid, oc.role, all].join('|');
+  if (regs.key === key) return;
+  regStop(); regs.key = key;
   const {F} = cloud, W = F.where;
-  // the Account Manager and a Proxy attendance person see everyone's; others their own and those they approve
-  const both = col => { const ql = (...w) => F.getDocs(F.query(col, ...w)).then(docsOf).catch(() => []), own = () => Promise.all([ql(W('uid', '==', cloud.uid)), ql(W('by', '==', cloud.uid)), ql(W('approver', '==', cloud.uid))]);
-    return (isAdminRole(oc.role) || isProxyMe() ? F.getDocs(col).then(qs => [docsOf(qs)]).catch(own) : own())
-      .then(r => { const m = new Map(); r.flat().forEach(x => m.set(x.id, x)); return [...m.values()].sort((a, b) => (b.at || 0) - (a.at || 0)); }); };
-  Promise.all([both(regCol()), both(lvCol())]).then(([R, L]) => {
-    regs.list = R; regs.leaves = L; regs.busy = false;
-    const v = state.settings.view;
-    if (v === 'home') renderSoon('home', () => { if (state.settings.view === 'home') renderHome(); });
-    if (v === 'attendance') renderAttendance();
-  });
+  const watch = (col, everyone, prop) => {
+    const got = new Map(); let want = 1;
+    const emit = () => {
+      if (regs.key !== key || got.size < want) return;
+      const m = new Map(); got.forEach(L => L.forEach(x => m.set(x.id, x)));
+      regs[prop] = [...m.values()].sort((a, b) => (b.at || 0) - (a.at || 0));
+      if (!regs.list || !regs.leaves) return;
+      const v = state.settings.view;
+      if (v === 'home') renderSoon('home', () => { if (state.settings.view === 'home') renderHome(); });
+      if (v === 'attendance') renderAttendance();
+    };
+    const sub = (i, q, fail) => regs.unsub.push(F.onSnapshot(q, qs => { got.set(i, docsOf(qs)); emit(); }, fail || (() => { got.set(i, []); emit(); })));
+    const own = () => { want = 3; ['uid', 'by', 'approver'].forEach((f, i) => sub(i, F.query(col, W(f, '==', cloud.uid)))); };
+    if (everyone) sub(0, col, own); else own();
+  };
+  // the Account Manager and a Proxy attendance person see everyone's; others their own and those they approve.
+  // Managers also see everyone's leave, so an approved leave never reads as "Absent" for them.
+  watch(regCol(), all, 'list');
+  watch(lvCol(), all || oc.role === 'manager', 'leaves');
 }
 const lvPendingForMe = () => (regs.leaves || []).filter(r => r.status === 'pending' && r.uid !== cloud.uid && (r.approver === cloud.uid || (orgCtx() && isAdminRole(orgCtx().role))));
 const reqPendingN = () => regPendingForMe().length + lvPendingForMe().length;
 const regPendingForMe = () => (regs.list || []).filter(r => r.status === 'pending' && r.uid !== cloud.uid && (r.approver === cloud.uid || (orgCtx() && isAdminRole(orgCtx().role))));
 const regApprover = () => !!(orgCtx() && (isAdminRole(orgCtx().role) || (regs.list || []).concat(regs.leaves || []).some(r => r.approver === cloud.uid)));
 const lvDays = x => Math.round((parseDay(x.to) - parseDay(x.from)) / 864e5) + 1;
+const regT = r => { const at = +r.inAt || +r.outAt, date = at ? dayKey(at) : r.date;
+  const t = ms => ms ? hhmm(+ms) + (dayKey(+ms) !== date ? ' (' + fmtShort(dayKey(+ms)) + ')' : '') : '';
+  return {date, in:t(r.inAt), out:t(r.outAt)}; };
+const regTxt = r => { const t = regT(r), f = v => hm12(v.slice(0, 5)) + v.slice(5); return [t.in ? 'in ' + f(t.in) : '', t.out ? 'out ' + f(t.out) : ''].filter(Boolean).join(' · '); };
 const reqWhen = x => x.kind === 'leave' ? `${esc(fmtShort(x.from))}${x.to !== x.from ? ' – ' + esc(fmtShort(x.to)) : ''} <span class="stat">(${plural(lvDays(x), 'day')})</span>`
-  : `${esc(fmtShort(x.date))} <span class="stat">${[x.inTime ? 'in ' + hm12(x.inTime) : '', x.outTime ? 'out ' + hm12(x.outTime) : ''].filter(Boolean).join(' · ')}</span>`;
+  : `${esc(fmtShort(regT(x).date))} <span class="stat">${esc(regTxt(x))}</span>`;
 function reqTable(L, mode){
   if (!L.length) return '';
   const p = x => x.kind === 'leave' ? 'lv' : 'reg';
@@ -49,6 +65,24 @@ function attApprovals(){
   return (P.length ? reqTable(P, 'approve') : '<div class="empty">Nothing waiting for your approval. 👏</div>')
     + (D.length ? `<h3 style="font-size:13px;margin:16px 0 6px">Decided</h3>` + reqTable(D, 'done') : '');
 }
+// who approves: the reporting manager while still in the organization, else the Account Manager
+async function attApprover(m){
+  const oc = orgCtx(), {F, fs} = cloud, boss = m.reportsTo, am = oc.org.adminUid || '';
+  if (!boss) return am;
+  for (const c of ['members', 'dir']){      // staff can't read members/, but everyone reads the directory
+    try { const s = await F.getDoc(F.doc(fs, 'orgs', oc.orgId, c, boss)); if (s.exists()){ const d = s.data(); return d.removed || d.active === false ? am : boss; } } catch(e){}
+  }
+  return boss;
+}
+// save a request; if the rules say the manager is gone (we couldn't tell), it goes to the Account Manager
+async function reqSend(col, r, who){
+  try { await cloud.F.addDoc(col, r); }
+  catch(e){
+    const am = orgCtx().org.adminUid || '';
+    if (e.code !== 'permission-denied' || !am || am === r.approver || am === who) throw e;
+    Object.assign(r, {approver:am, approverName:'Account Manager'}); await cloud.F.addDoc(col, r);
+  }
+}
 async function regSubmit(){
   const fail = t => { const e = $('#reqErr'); if (e) e.textContent = t; else info(t); };
   const {F, fs} = cloud, oc = orgCtx(), who = att.req.uid, d = $('#rgDate').value, i = $('#rgIn').value, o = $('#rgOut').value, why = $('#rgWhy').value.trim();
@@ -58,11 +92,11 @@ async function regSubmit(){
   if (i && o && at(o) <= at(i)) return fail('Check-out must be after check-in.');
   try {
     const m = who === cloud.uid ? oc.me : (await F.getDoc(F.doc(fs, 'orgs', oc.orgId, 'members', who))).data() || {};
-    const approver = m.reportsTo || oc.org.adminUid || '';
+    const approver = await attApprover(m);
     if (!approver || approver === who) return fail('This person has no reporting manager to approve it. Ask the Account Manager to set "Reports to".');
-    const r = {uid:who, name:fullName(m) || '', by:cloud.uid, byName:fullName(oc.me) || '', date:d, inTime:i || '', outTime:o || '', inAt:i ? at(i) : 0, outAt:o ? at(o) : 0, reason:why, status:'pending', approver, approverName:m.reportsToName || 'Account Manager', at:Date.now()};
-    await F.addDoc(regCol(), r);
-    info(`Sent to ${r.approverName} for approval.`); att.tab = 'reg'; if (att.req) reqClose(); regLoad(true);
+    const r = {uid:who, name:fullName(m) || '', by:cloud.uid, byName:fullName(oc.me) || '', date:d, inTime:i || '', outTime:o || '', inAt:i ? at(i) : 0, outAt:o ? at(o) : 0, reason:why, status:'pending', approver, approverName:approver === m.reportsTo && m.reportsToName || 'Account Manager', at:Date.now()};
+    await reqSend(regCol(), r, who);
+    info(`Sent to ${r.approverName} for approval.`); att.tab = 'reg'; if (att.req) reqClose();
   } catch(e){ fail('Could not send: ' + errText(e)); }
 }
 async function lvSubmit(){
@@ -72,17 +106,17 @@ async function lvSubmit(){
   if ((regs.leaves || []).some(x => x.uid === who && x.status !== 'rejected' && x.from <= to && x.to >= from)) return fail('There is already a leave request for these dates.');
   try {
     const m = who === cloud.uid ? oc.me : (await F.getDoc(F.doc(fs, 'orgs', oc.orgId, 'members', who))).data() || {};
-    const approver = m.reportsTo || oc.org.adminUid || '';
+    const approver = await attApprover(m);
     if (!approver || approver === who) return fail('This person has no reporting manager to approve it. Ask the Account Manager to set "Reports to".');
-    const r = {uid:who, name:fullName(m) || '', by:cloud.uid, byName:fullName(oc.me) || '', from, to, reason:why, status:'pending', approver, approverName:m.reportsToName || 'Account Manager', at:Date.now()};
-    await F.addDoc(lvCol(), r);
-    info(`Leave request (${plural(lvDays(r), 'day')}) sent to ${r.approverName}.`); att.tab = 'leave'; if (att.req) reqClose(); regLoad(true);
+    const r = {uid:who, name:fullName(m) || '', by:cloud.uid, byName:fullName(oc.me) || '', from, to, reason:why, status:'pending', approver, approverName:approver === m.reportsTo && m.reportsToName || 'Account Manager', at:Date.now()};
+    await reqSend(lvCol(), r, who);
+    info(`Leave request (${plural(lvDays(r), 'day')}) sent to ${r.approverName}.`); att.tab = 'leave'; if (att.req) reqClose();
   } catch(e){ fail('Could not send: ' + errText(e)); }
 }
 async function lvDecide(id, ok){
   const r = (regs.leaves || []).find(x => x.id === id); if (!r) return;
   try { await cloud.F.updateDoc(lvRef(id), {status:ok ? 'approved' : 'rejected', decidedBy:cloud.uid, decidedName:fullName(orgCtx().me) || '', decidedAt:Date.now()});
-    info(ok ? `Leave approved for ${r.name}.` : 'Leave not approved.'); att.key = ''; regLoad(true); }
+    info(ok ? `Leave approved for ${r.name}.` : 'Leave not approved.'); }
   catch(e){ info('Could not save: ' + errText(e)); }
 }
 // an approved leave covering this day for this person (shown in the attendance table)
@@ -95,17 +129,17 @@ async function regDecide(id, ok){
     const ev = (type, ms) => b.set(F.doc(fs, 'orgs', oc.orgId, 'attendance', r.uid, 'events', id + '-' + type), {type, at:F.Timestamp.fromDate(new Date(ms)), src:'reg', reg:id, by:cloud.uid});
     if (r.inAt) ev('in', r.inAt); if (r.outAt) ev('out', r.outAt);
   }
-  try { await b.commit(); info(ok ? `Approved: ${r.name}'s attendance for ${fmtShort(r.date)} is updated.` : 'Request not approved.'); att.key = ''; attHome.px = null; regLoad(true); }
+  try { await b.commit(); info(ok ? `Approved: ${r.name}'s attendance for ${fmtShort(regT(r).date)} is updated.` : 'Request not approved.'); attHome.px = null; }
   catch(e){ info('Could not save: ' + errText(e)); }
 }
 document.addEventListener('click', async e => {
   const a = e.target.closest('[data-regok],[data-regno],[data-regdel],[data-lvok],[data-lvno],[data-lvdel]'); if (!a) return;
   if (a.dataset.lvok) return lvDecide(a.dataset.lvok, true);
   if (a.dataset.lvno) return lvDecide(a.dataset.lvno, false);
-  if (a.dataset.lvdel){ if (!confirm('Withdraw this leave request?')) return; try { await cloud.F.deleteDoc(lvRef(a.dataset.lvdel)); info('Withdrawn.'); regLoad(true); } catch(err){ info(errText(err)); } return; }
+  if (a.dataset.lvdel){ if (!confirm('Withdraw this leave request?')) return; try { await cloud.F.deleteDoc(lvRef(a.dataset.lvdel)); info('Withdrawn.'); } catch(err){ info(errText(err)); } return; }
   if (a.dataset.regok) return regDecide(a.dataset.regok, true);
   if (a.dataset.regno) return regDecide(a.dataset.regno, false);
-  if (a.dataset.regdel){ if (!confirm('Withdraw this request?')) return; try { await cloud.F.deleteDoc(regRef(a.dataset.regdel)); info('Withdrawn.'); regLoad(true); } catch(err){ info(errText(err)); } return; }
+  if (a.dataset.regdel){ if (!confirm('Withdraw this request?')) return; try { await cloud.F.deleteDoc(regRef(a.dataset.regdel)); info('Withdrawn.'); } catch(err){ info(errText(err)); } return; }
 });
 document.addEventListener('submit', async e => {
   const f = {attRegForm:regSubmit, attLvForm:lvSubmit}[e.target.id]; if (!f) return;

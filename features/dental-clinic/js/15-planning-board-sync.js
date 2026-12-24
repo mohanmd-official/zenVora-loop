@@ -49,7 +49,7 @@ async function clinicSyncNow(){
       ocats.add('close');
       if (!((am && am.closed) || {})[pm]) wpush('close', 'close-' + pm, 'Accounts', `Close the accounts for ${monthLabel(pm)}${+todayKey.slice(8) > 5 ? ' (was due by the 5th)' : ' by the 5th of this month'}`, {link:{sec:'accounts', tab:'overview', month:pm}});
       if (can('accounts') === true){
-        ['commit', 'vendor', 'lab', 'tally', 'pay', 'paysum', 'salpay', 'conspay'].forEach(c => ocats.add(c));
+        ['commit', 'vendor', 'lab', 'tally', 'pay', 'paysum', 'conspay'].concat(PAY() && PAY().canPayAtt() ? ['salpay'] : []).forEach(c => ocats.add(c));   // only who can see salaries opens or closes that reminder
         await payReminders(wpush, q, W);
         const days = [1, 2, 3].map(n => shiftDay(todayKey, -n));
         const [pays, tals] = await Promise.all([q('payments', W('date', '>=', days[2]), W('date', '<=', days[0])), q('tallies', W('date', '>=', days[2]), W('date', '<=', days[0]))]);
@@ -92,7 +92,8 @@ async function clinicSyncNow(){
 async function payReminders(wpush, q, W){
   const dd = dueDayOf(), pm = mShift(todayKey.slice(0, 7), -1), cm = todayKey.slice(0, 7), soon = shiftDay(todayKey, 3);
   const whenTxt = due => todayKey > due ? `OVERDUE since ${fmtDM(due)}` : todayKey === due ? 'due TODAY' : `due ${fmtDM(due)}`;
-  const [vens, unpaid, ledR] = await Promise.all([q('vendors'), q('ledger', W('kind', '==', 'expense'), W('paid', '==', false)), q('ledger', W('date', '>=', mShift(pm, -1) + '-01'), W('date', '<=', todayKey))]);
+  const [vens, unpaid, ledR] = await Promise.all([q('vendors'), ledQ([['kind', '==', 'expense'], ['paid', '==', false]]).then(xs => xs.filter(x => !isSalary(x))),     // shared reminders never quote a salary
+    ledQ([['date', '>=', mShift(pm, -1) + '-01'], ['date', '<=', todayKey]])]);
   // 1) every unpaid bill / expense: from 3 days before its due date until it is marked paid
   unpaid.forEach(x => { const due = xDue(x); if (due > soon) return; const v = vens.find(z => z.id === x.vendorId) || {}, src = expSource(Object.assign({}, x, {vendorId:x.vendorId && v.type ? x.vendorId : ''}));
     const tab = x.vendorId ? (v.type === 'Lab' ? 'lab' : v.type === 'Materials' ? 'materials' : 'expenses') : 'expenses';
@@ -103,16 +104,16 @@ async function payReminders(wpush, q, W){
     const missing = commitStatus(mk, ledR).filter(x => !x.done).map(x => x.c.name);
     if (missing.length) wpush('commit', 'acct-' + mk, 'Payments due', `Enter & pay ${monthLabel(mk)} commitments (${whenTxt(due)}): ${missing.join(', ')}`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'expenses', month:mk}}); });
   // 3) staff salary for last month (people with a salary and no salary payment recorded)
-  if (PAY() && feat('attendance') && PAY().payOn()){ const due = dueFor(pm);
-    if (due <= soon){ try { const mem = docsOf(await cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members'))).filter(m => !m.removed && m.active !== false && +((m.att || {}).salary) > 0);
+  if (PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()){ const due = dueFor(pm);
+    if (due <= soon){ try { await PAY().payLoad(); const mem = docsOf(await cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members'))).filter(m => !m.removed && m.active !== false && +PAY().attCfg(Object.assign({uid:m.id}, m)).salary > 0);
       const paidS = (await q('ledger', W('kind', '==', 'expense'), W('category', '==', 'Staff salary'))).filter(x => x.salMonth === pm);
       const left = mem.filter(m => !paidS.some(x => x.staffUid === m.id));
       if (left.length) wpush('salpay', 'sal-' + pm, 'Payments due', `Pay ${monthLabel(pm)} salary (${whenTxt(due)}): ${left.map(m => fullName(m)).join(', ')}`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'salary', month:pm}}); } catch(e){} } }
   // 4) consultants with fees not yet paid (up to the end of last month)
   { const due = dueFor(pm);
-    if (due <= soon){ const [fees, man, outs] = await Promise.all([q('treatments', W('consultantFee', '>', 0)), q('ledger', W('kind', '==', 'expense')), q('ledger', W('kind', '==', 'cpayout'))]);
+    if (due <= soon){ const [fees, man, outs] = await Promise.all([q('treatments', W('consultantFee', '>', 0)), ledQ([['kind', '==', 'expense']]), q('ledger', W('kind', '==', 'cpayout'))]);
       cl.doctors.filter(c => c.type === 'consultant').forEach(c => { const upto = mEnd(pm);
-        const owed = fees.filter(t => t.doctorId === c.id && t.date <= upto).reduce((s2, t) => s2 + (+t.consultantFee || 0), 0) + paidSum(man.filter(x => x.doctorId === c.id && !x.vendorId && (x.date || '') <= upto)) - paidSum(outs.filter(x => x.doctorId === c.id));
+        const owed = fees.filter(t => feeOwed(t) && t.doctorId === c.id && t.date <= upto).reduce((s2, t) => s2 + (+t.consultantFee || 0), 0) + paidSum(man.filter(x => x.doctorId === c.id && !x.vendorId && (x.date || '') <= upto)) - paidSum(outs.filter(x => x.doctorId === c.id));
         if (owed > 0) wpush('conspay', 'cons-' + c.id + '-' + pm, 'Payments due', `Pay ${c.name} ${inr(owed)} consultant fees up to ${monthLabel(pm)} (${whenTxt(due)})`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'consultants', month:pm}}); }); } }
   // 5) monthly outstanding summary for last month
   { const due = dueFor(pm), xs = unpaid.filter(x => svcMonth(x) === pm);
@@ -174,7 +175,7 @@ const otOpen = () => otList().filter(t => t.status === 'open' && (t.day || '') <
 const agoTxt = ms => { const h = Math.floor((Date.now() - ms) / 3600000); return h < 1 ? 'just now' : h < 24 ? h + 'h ago' : Math.floor(h / 24) + 'd ago'; };
 function otRow(t){
   const open = t.status === 'open';
-  return `<div class="otr${open ? '' : ' done'}${t.priority === 'high' && open ? ' hi' : ''}" data-ot="${esc(t.id)}" data-otsrc="${t.src}">
+  return `<div class="otr${open ? '' : ' done'}${t.priority === 'high' && open ? ' hi' : ''}" data-ot="${esc(t.id)}" data-otsrc="${esc(t.src)}">
     <div class="otm"><b>${esc(t.title)}</b><div class="otc"><span class="epic">${esc(t.epic)}</span>${t.owner ? '<span class="otown">Account Manager &amp; Chief only</span>' : ''}
       ${open ? `<span class="stat">open since ${esc(agoTxt(t.createdAt || Date.now()))}</span>` : `<span class="otby">✓ ${t.doneHow === 'auto' ? 'Done in the clinic' : 'Closed by ' + esc(t.doneName || '')} · ${esc(fmtTime(t.doneAt))}</span>`}</div></div>
     ${t.link ? '<button data-otopen>Open</button>' : ''}${open ? '<button class="primary" data-otdone>✓ Close</button>' : (t.doneHow === 'auto' ? '' : '<button data-otreopen title="Reopen for everyone">Reopen</button>')}</div>`;
@@ -197,7 +198,7 @@ let orgRemKind = '', orgRemShow = 'open';   // the selected kind, and Open or Cl
 /* one minimal row: a round tick to close it, the title, where it came from, and Open */
 function otLine(t){
   const open = t.status === 'open';
-  return `<div class="pbr${open ? '' : ' done'}${t.priority === 'high' && open ? ' hi' : ''}" data-ot="${esc(t.id)}" data-otsrc="${t.src}">
+  return `<div class="pbr${open ? '' : ' done'}${t.priority === 'high' && open ? ' hi' : ''}" data-ot="${esc(t.id)}" data-otsrc="${esc(t.src)}">
     ${open ? '<button class="pbck" data-otdone title="Close it for everyone" aria-label="Close it for everyone"></button>' : '<span class="pbck on" aria-hidden="true">✓</span>'}
     <span class="pbrt"><b>${esc(t.title)}</b><span class="stat">${[esc(t.epic || ''), t.owner ? 'Account Manager &amp; Chief only' : '', open ? 'open since ' + esc(agoTxt(t.createdAt || Date.now())) : (t.doneHow === 'auto' ? 'done in the clinic' : 'closed by ' + esc(t.doneName || '')) + ' · ' + esc(fmtTime(t.doneAt))].filter(Boolean).join(' · ')}</span></span>
     <span class="pbra">${t.link ? '<button class="ghost" data-otopen>Open</button>' : ''}${!open && t.doneHow !== 'auto' ? '<button class="ghost" data-otreopen title="Reopen for everyone">Reopen</button>' : ''}</span></div>`;

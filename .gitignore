@@ -1,2 +1,5 @@
 build/
 .DS_Store
+tools/rules-tests/node_modules/
+*-debug.log
+tools/rules-tests/*.jar

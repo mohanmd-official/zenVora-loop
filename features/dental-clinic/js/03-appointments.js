@@ -25,11 +25,21 @@ const plink = (id, name, cls = '') => `<a class="plink2 ${cls}" href="#/clinic/p
 const AP_NEXT = {scheduled:['waiting', 'Check in'], waiting:['engaged', 'In chair'], engaged:['completed', 'Summary'], billing:['bill', 'Bill'], missed:['scheduled', 'Re-open'], cancelled:['scheduled', 'Restore']};
 const AP_BACK = {waiting:'scheduled', engaged:'waiting', billing:'engaged', completed:'billing'};
 const AP_STEPS = [['scheduled', 'Booked'], ['waiting', 'Waiting'], ['engaged', 'In chair'], ['summary', 'Summary'], ['billing', 'Billing'], ['completed', 'Done']];
+/* a visit fills its whole length: apOver = does it cross start..start+dur minutes; apClash = the doctor's visit that does */
+const apOver = (a, start, dur) => toMin(a.time) < start + dur && toMin(a.time) + (+a.duration || 15) > start;
+const apClash = (list, doc, time, dur, skip) => (list || []).find(a => a.id !== skip && a.doctorId === doc && a.status !== 'cancelled' && apOver(a, toMin(time), +dur || 15));
+async function dayAppts(date){           // that day's visits, whichever day is on screen
+  try { return docsOf(await cloud.F.getDocs(cloud.F.query(cCol('appointments'), cloud.F.where('date', '==', date)))); }
+  catch(_){ return cl.bkDay && cl.bkDay.date === date ? cl.bkDay.list : (cl.appts || []).filter(a => a.date === date); }
+}
+// Account Managers (and Owners) may book a visit on a past day, e.g. a walk-in that was never booked
+const pastOk = () => { const oc = orgCtx(); return !!oc && !oc.support && isAdminRole(oc.role); };
+const apNext = a => a.status === 'scheduled' && a.date > todayKey ? null : AP_NEXT[a.status];     // check in only from the visit's day
 const apDocs = () => (cl.aDocs || []).filter(id => cl.doctors.some(d => d.id === id));
 const apT = t => hm12(t).replace(/ (AM|PM)$/, '');
 const apHour = h => `${(h + 11) % 12 + 1} ${h < 12 ? 'AM' : 'PM'}`;
 function apLine(a, opt = {}){
-  const w = canW('appointments'), n = AP_NEXT[a.status], drag = w && ['scheduled', 'missed'].includes(a.status);
+  const w = canW('appointments'), n = apNext(a), drag = w && ['scheduled', 'missed'].includes(a.status);
   return `<div class="ap-line ${a.status}" data-appt="${esc(a.id)}" data-apopen="${esc(a.id)}" style="--dc:${docColor(a.doctorId)}"${drag ? ' data-drag="1" title="Tap to open · drag to a free time to move it"' : ''}>
     <span class="ap-t">${esc(opt.day ? fmtShort(a.date) + ' ' + apT(a.time) : opt.full ? hm12(a.time) : apT(a.time))}</span><i class="ap-bar"></i>
     <span class="ap-n"><b>${esc(a.patientName)}</b>${a.reason ? `<span> · ${esc(a.reason)}</span>` : ''}</span>
@@ -69,7 +79,14 @@ function clAppointments(){
       let inner = '';
       for (let m = Math.max(h, open); m < Math.min(h + 60, close); m += 15){
         const at = live.filter(a => toMin(a.time) >= m && toMin(a.time) < m + 15);
-        inner += at.length ? at.map(a => apLine(a)).join('') : st ? '' : `<button type="button" class="ap-free"${w ? ` data-slot="${toHM(m)}" title="Book at ${esc(hm12(toHM(m)))}"` : ' disabled'}><span>${esc(apT(toHM(m)))}</span><i></i></button>`;
+        if (at.length){ inner += at.map(a => apLine(a)).join(''); continue; }
+        if (st) continue;
+        const cov = A.filter(a => a.status !== 'cancelled' && toMin(a.time) < m && apOver(a, m, 15)), past = cl.aDate < todayKey && !pastOk();     // inside an earlier visit
+        // busy (not bookable) only when every doctor on screen is in a visit; otherwise it stays free for the others
+        const allBusy = cov.length && cl.doctors.filter(d => d.active !== false && (!docs.length || docs.includes(d.id))).every(d => cov.some(c => c.doctorId === d.id));
+        const who = cov.length ? `<em>${esc(cov.map(a => a.patientName).join(', '))} · until ${esc(hm12(toHM(Math.max(...cov.map(a => toMin(a.time) + (+a.duration || 15))))))}</em>` : ''
+        inner += allBusy ? `<div class="ap-free ap-busy"${w && !past ? ` data-drop="${toHM(m)}"` : ''} style="--dc:${docColor(cov[0].doctorId)}"><span>${esc(apT(toHM(m)))}</span>${who}</div>`
+          : `<button type="button" class="ap-free${cov.length ? ' ap-part' : ''}"${cov.length ? ` style="--dc:${docColor(cov[0].doctorId)}"` : ''}${w && !past ? ` data-slot="${toHM(m)}" title="Book at ${esc(hm12(toHM(m)))}"` : ' disabled'}><span>${esc(apT(toHM(m)))}</span>${who || '<i></i>'}</button>`;
       }
       if (inner) rows += `<div class="ap-hr"><span class="ap-hl">${apHour(h / 60)}</span><div>${inner}</div></div>`;
     }
@@ -81,9 +98,9 @@ function clAppointments(){
 /* the visit pop-up: where the visit stands, the next step, a step back, and the rest */
 function apPop(){
   const a = (cl.appts || []).find(x => x.id === cl.aOpen); if (!a){ cl.aOpen = null; return ''; }
-  const w = canW('appointments'), s = a.status, idx = {scheduled:0, waiting:1, engaged:2, billing:4, completed:5}[s], n = AP_NEXT[s], back = AP_BACK[s];
+  const w = canW('appointments'), s = a.status, idx = {scheduled:0, waiting:1, engaged:2, billing:4, completed:5}[s], n = apNext(a), back = AP_BACK[s];
   const at = ms => ms ? new Date(ms).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : '';
-  const now = ({scheduled:`Booked for ${hm12(a.time)}. Check in when the patient arrives.`, waiting:`Checked in${a.checkedInAt ? ' at ' + at(a.checkedInAt) : ''}, waiting for the doctor.`, engaged:`In the chair${a.engagedAt ? ' since ' + at(a.engagedAt) : ''}.`,
+  const now = ({scheduled:a.date > todayKey ? `Booked for ${fmtShort(a.date)} ${hm12(a.time)}. Check in on the day of the visit.` : `Booked for ${hm12(a.time)}. Check in when the patient arrives.`, waiting:`Checked in${a.checkedInAt ? ' at ' + at(a.checkedInAt) : ''}, waiting for the doctor.`, engaged:`In the chair${a.engagedAt ? ' since ' + at(a.engagedAt) : ''}.`,
     billing:'Summary saved. Take payment to complete the visit.', completed:'Visit completed. Back a step reopens billing to correct it.', missed:'Marked missed. Re-open it to put the visit back on the schedule.', cancelled:'Cancelled. Restore it to put the visit back on the schedule.'})[s];
   const more = !w ? '' : (s === 'scheduled' ? '<button type="button" data-edit-appt>Reschedule</button><button type="button" data-ast="missed">Mark missed</button><button type="button" class="ap-danger" data-ast="cancelled">Cancel visit</button>' : '')
     + (back ? `<button type="button" class="aback" data-ast="${back}">↩ Back a step</button>` : '') + (['waiting', 'engaged', 'billing', 'completed'].includes(s) ? '<button type="button" data-adoc>Change doctor</button>' : '');
@@ -98,7 +115,7 @@ function apPop(){
    The hidden #bkDoc / #bkTime / #bkDur keep the ids clSaveBook reads; the chips only fill them. */
 function bkTaken(date, doc, skip){
   const day = cl.bkDay && cl.bkDay.date === date ? cl.bkDay.list : (cl.appts || []).filter(a => a.date === date);
-  return day.filter(a => a.id !== skip && a.doctorId === doc && a.status !== 'cancelled');
+  return day.filter(a => a.id !== skip && a.doctorId === doc && a.status !== 'cancelled');   // same test as apClash, per time chip
 }
 function bkTimesHtml(){
   const b = cl.book, doc = ($('#bkDoc') || {}).value || b.doctorId || '', date = ($('#bkDate') || {}).value || b.date || cl.aDate,
@@ -122,10 +139,12 @@ async function bkLoadDay(date){
 }
 function bkRefresh(){ const box = $('#bkTimes'); if (box) box.innerHTML = bkTimesHtml(); }
 function clBookForm(){
-  const b = cl.book, w = b.id ? (cl.appts || []).find(a => a.id === b.id) || b : b, v = k => b[k] !== undefined && b[k] !== '' ? b[k] : w[k];
+  const b = cl.book, w = b.id && !b.reopen ? (cl.appts || []).find(a => a.id === b.id) || b : b, v = k => b[k] !== undefined && b[k] !== '' ? b[k] : w[k];
   const doc = v('doctorId') || cl.aDoc || '', dur = +(v('duration') || 15), lens = [15, 30, 45, 60].concat([15, 30, 45, 60].includes(dur) ? [] : [dur]);
   const docs = cl.doctors.filter(d => d.active !== false || d.id === doc).sort((a, c) => (c.type === 'chief') - (a.type === 'chief'));
-  return `<div class="bk-h"><h2>${b.id ? 'Edit visit' : 'Book a visit'}</h2><button type="button" class="ghost" data-ovclose aria-label="Close">✕</button></div>
+  // no booking into the past; editing a past visit keeps its own day
+  const day = v('date') || (cl.aDate < todayKey && !pastOk() ? todayKey : cl.aDate), minDay = pastOk() ? '' : b.id && !b.reopen && w.date && w.date < todayKey ? w.date : todayKey;
+  return `<div class="bk-h"><h2>${b.reopen ? 'Re-open visit · pick a new day and time' : b.id ? 'Edit visit' : 'Book a visit'}</h2><button type="button" class="ghost" data-ovclose aria-label="Close">✕</button></div>
     <form class="bk" id="clBookForm" novalidate>
       ${b.patientId ? `<div class="bk-f"><span class="bk-l">Patient</span><div class="bk-pt">${esc(b.patientName)}</div></div>`
       : `<div class="bk-f"><span class="bk-l">Patient</span><div class="og-seg bkmode"><button type="button" data-bkmode="old" aria-pressed="${b.mode !== 'new'}">Existing</button><button type="button" data-bkmode="new" aria-pressed="${b.mode === 'new'}">+ New</button></div></div>
@@ -143,7 +162,7 @@ function clBookForm(){
         : `<div class="bk-q"><input id="bkQ" placeholder="Search name, phone or patient code…" autocomplete="off"><div id="bkRes" class="bkres"></div></div>`}`}
       <div class="bk-f"><span class="bk-l">Doctor</span><div class="bk-chips">${docs.map(d => `<button type="button" class="bk-c${d.id === doc ? ' on' : ''}" data-bkdoc="${esc(d.id)}"><i style="background:${docColor(d.id)}"></i>${esc(d.name)}</button>`).join('')}</div>
         <input type="hidden" id="bkDoc" value="${esc(doc)}"></div>
-      <div class="bk-f"><span class="bk-l">Day</span><input type="date" id="bkDate" value="${esc(v('date') || cl.aDate)}"></div>
+      <div class="bk-f"><span class="bk-l">Day</span><input type="date" id="bkDate" min="${minDay}" value="${esc(day)}"></div>
       <div class="bk-f"><span class="bk-l">Time</span><div class="bk-times" id="bkTimes"></div>
         <label class="bk-own">or type a time <input type="time" id="bkTime" step="300" value="${esc(v('time') || '')}"></label></div>
       <div class="bk-f"><span class="bk-l">Length</span><div class="bk-chips">${lens.map(n => `<button type="button" class="bk-c${n === dur ? ' on' : ''}" data-bkdur="${n}">${n === 60 ? '1 hr' : n === 90 ? '1½ hr' : n + ' min'}</button>`).join('')}</div>
@@ -158,13 +177,28 @@ async function newPatientCode(){          // same style as the clinic's existing
   if (st.codeFormat === 'compact') return nextNumber('patient', st.codePrefix || st.prefix || 'PT', 5);
   return nextNumber('patient', (st.prefix || 'PT') + '-', 6);
 }
-function clOpenBook(o){ cl.book = o; cl.bkDay = null; $('#clOv').classList.add('on'); $('#clOvBody').innerHTML = clBookForm(); bkLoadDay($('#bkDate').value); const q = $('#bkQ'); if (q) q.focus(); }
-async function clSaveBook(){
+function clOpenBook(o){ cl.book = o; cl.bkDay = null; $('#clOv').dataset.dirty = ''; $('#clOv').classList.add('on'); $('#clOvBody').innerHTML = clBookForm(); bkLoadDay($('#bkDate').value); const q = $('#bkQ'); if (q) q.focus(); }
+async function clSaveBook(){           // a double tap must not book twice while the day is being checked
+  if (cl.bkBusy) return; cl.bkBusy = true;
+  try { await clSaveBook1(); } finally { cl.bkBusy = false; }
+}
+async function clSaveBook1(){
   const {F} = cloud, b = cl.book;
   const d = {doctorId:$('#bkDoc').value, date:$('#bkDate').value, time:$('#bkTime').value, duration:+$('#bkDur').value || 15, reason:$('#bkReason').value.trim()};
   if (!d.doctorId) return info('Choose the doctor.');
   if (!d.date || !d.time) return info('Choose the date and time.');
+  const old = b.id ? (cl.appts || []).concat(cl.pA || []).find(a => a.id === b.id) : null;
+  const sameWhen = !!old && !b.reopen && old.date === d.date && old.time === d.time;
+  if (d.date < todayKey && !sameWhen && !pastOk()) return info('That day is over. Pick today or a later day.');
+  // a visit entered for a past day did happen: it starts "In chair" (next step: summary, bill); as "Scheduled" it would turn "Missed" at once
+  const happened = d.date < todayKey && !sameWhen && (!old || b.reopen || old.status === 'scheduled');
+  if (happened && old && !b.reopen && !confirm(`Move ${old.patientName || 'this visit'} to ${fmtShort(d.date)}? A past visit is saved as done (In chair), ready for its summary and bill.`)) return;
   try {
+    // clash check against that day's visits (any day, not only the one on screen), before a new patient is registered
+    if (!sameWhen || old.doctorId !== d.doctorId || (+old.duration || 15) !== d.duration){
+      const clash = apClash(await dayAppts(d.date), d.doctorId, d.time, d.duration, b.id);
+      if (clash && !confirm(`${dName(d.doctorId)} already has ${clash.patientName} at ${hm12(clash.time)}. Book anyway?`)) return;
+    }
     if (!b.patientId){
       if (b.mode !== 'new') return info('Search and pick the patient, or switch to "+ New patient".');
       const v = id => (($('#' + id) || {}).value || '').trim(), ph = v('npPhone').replace(/[^\d+]/g, '');
@@ -183,16 +217,16 @@ async function clSaveBook(){
       if (cl.allP) cl.allP.push(Object.assign({id:ref.id}, p));
       info(`${pName(p)} registered as ${p.code}.`);
     }
-    const clash = (cl.appts || []).find(a => a.id !== b.id && a.doctorId === d.doctorId && a.date === d.date && a.status !== 'cancelled' && Math.abs(toMin(a.time) - toMin(d.time)) < Math.max(+a.duration || 15, d.duration));
-    if (clash && !confirm(`${dName(d.doctorId)} already has ${clash.patientName} at ${hm12(clash.time)}. Book anyway?`)) return;
     // doctor transfer history: a change of doctor on an existing appointment is logged, never overwritten
-    const why = (($('#bkWhy') || {}).value || '').trim(), old = b.id ? (cl.appts || []).concat(cl.pA || []).find(a => a.id === b.id) : null;
+    const why = (($('#bkWhy') || {}).value || '').trim();
     if (why) d.transferReason = why;
     if (old && old.doctorId && old.doctorId !== d.doctorId) d.doctorLog = (old.doctorLog || []).concat([{from:old.doctorId, to:d.doctorId, at:Date.now(), by:cloud.user.email || '', reason:why}]);
+    if (b.reopen){ Object.assign(d, {status:'scheduled', autoMissed:false, movedFrom:(old || b).date + ' ' + (old || b).time, movedAt:Date.now()}); autoMissed.delete(b.id); }
+    if (happened) Object.assign(d, {status:'engaged', backEntry:true});
     if (b.id) await F.updateDoc(cDoc('appointments', b.id), d);
-    else await F.addDoc(cCol('appointments'), Object.assign(d, {patientId:b.patientId, patientName:b.patientName, status:'scheduled', createdAt:Date.now(), createdBy:cloud.user.email || ''}));
+    else await F.addDoc(cCol('appointments'), Object.assign({patientId:b.patientId, patientName:b.patientName, status:'scheduled', createdAt:Date.now(), createdBy:cloud.user.email || ''}, d));
     $('#clOv').classList.remove('on'); cl.book = null;
-    info(b.id ? 'Appointment updated.' : `Booked ${b.patientName} with ${dName(d.doctorId)} on ${fmtShort(d.date)} at ${hm12(d.time)}.`);
+    info(happened ? `${b.patientName}'s visit on ${fmtShort(d.date)} is entered as "In chair": add the summary, then the bill.` : b.id && !b.reopen ? 'Appointment updated.' : `Booked ${b.patientName} with ${dName(d.doctorId)} on ${fmtShort(d.date)} at ${hm12(d.time)}.`);
     if (cl.sec === 'appointments'){ cl.aDate = d.date; } renderClinic();
   } catch(e){ info('Could not save: ' + errText(e)); }
 }
@@ -202,7 +236,7 @@ async function clSaveBook(){
    The visit, its treatments, its bill, its payments and its pending assists all move to the new doctor in one write;
    the change is kept in the visit's doctorLog (shown in Patient → Doctor history). */
 function apptDocForm(a){
-  cl.docFix = a; $('#clOv').classList.add('on');
+  cl.docFix = a; $('#clOv').dataset.dirty = ''; $('#clOv').classList.add('on');
   $('#clOvBody').innerHTML = `<div class="ah"><h2 style="font-size:16px;margin:0">Change doctor · ${esc(a.patientName || '')}</h2><span class="sp"></span><button data-ovclose>Close</button></div>
     <p class="stat">Visit ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · now <b>${esc(dName(a.doctorId) || '—')}</b>. Its treatments, bill, payments and assist approvals move to the new doctor.</p>
     <form class="aform" id="clDocFix" novalidate><label>New doctor<select id="dfDoc">${docOpts('', '— Select —')}</select></label>

@@ -66,7 +66,7 @@ function mergeShared(key, qs, quiet, force){
     if (!force && synced.otasks.get(doc.id) === s) return;
     synced.otasks.set(doc.id, s);
     if (!Array.isArray(d.comments)) d.comments = [];
-    d.shared = true;
+    d.shared = true; d.id = doc.id; cleanTask(d);
     const i = state.items.findIndex(x => x.id === doc.id);
     if (i >= 0) state.items[i] = d;
     else { state.items.push(d); if (!quiet && d.assigneeUid === me && d.createdBy !== me && d.status !== 'done') fresh.push(d); }

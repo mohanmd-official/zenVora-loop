@@ -6,11 +6,12 @@ async function readFileData(file){
   return {data, mime:file.type || 'application/pdf', name:file.name};
 }
 async function accSubmit(id, form){
-  const {F} = cloud, by = cloud.user.email || '', a = cl.acc, num = s => Math.round(+($(s) || {}).value || 0), val = s => (($(s) || {}).value || '').trim();
+  const {F} = cloud, by = cloud.user.email || '', a = cl.acc, num = s => parseAmt(($(s) || {}).value) || 0, val = s => (($(s) || {}).value || '').trim();
   const add = x => F.addDoc(cCol('ledger'), Object.assign({at:Date.now(), by}, x));
   try {
     if (id === 'accExpForm'){
-      const vt = form.dataset.vt, raw = +(($('#exAmt') || {}).value || 0), amt = Math.round(raw); if (!(raw > 0)) return info('Enter an amount above ₹0.');
+      const vt = form.dataset.vt, amt = parseAmt(($('#exAmt') || {}).value); if (!(amt > 0)) return info('Enter an amount above ₹0, e.g. 6000 or 4500.50.');
+      if (isNaN(parseAmt(($('#exGst') || {}).value))) return info('Enter the GST as a number.');
       const vendorId = vt ? val('#exVendor') : ''; if (vt && !vendorId) return info(`Add a ${vt.toLowerCase()} vendor first.`);
       const mode = val('#exMode'), file = ($('#exFile').files || [])[0], date = val('#exDate') || todayKey, svc = val('#exSvc') || date.slice(0, 7), due = val('#exDue'), paidOn = val('#exPaidOn') || todayKey;
       if (date > todayKey) return info("The bill date can't be in the future.");
@@ -38,11 +39,15 @@ async function accSubmit(id, form){
       const rows = val('#bkRows').split(/\n+/).map(l => l.split(/\t|,/).map(s => s.trim())).filter(r => r.length >= 4 && !/^date$/i.test(r[0]));
       const toKey = s => /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : (m => m ? `${m[3]}-${pad2(m[2])}-${pad2(m[1])}` : '')(s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/));
       const ok = [], bad = [];
-      rows.forEach((r, i) => { const date = toKey(r[0]), kind = /^inc/i.test(r[1]) ? 'income' : /^exp/i.test(r[1]) ? 'expense' : '', amount = Math.round(+String(r[3]).replace(/[₹,\s]/g, ''));
+      rows.forEach((r, i) => { const date = toKey(r[0]), kind = /^inc/i.test(r[1]) ? 'income' : /^exp/i.test(r[1]) ? 'expense' : '', amount = parseAmt(r[3]);
         if (!date || !kind || !(amount > 0)) bad.push(i + 1); else ok.push({kind, date, category:r[2] || (kind === 'income' ? 'Past collections' : 'Other'), amount, note:r.slice(4).join(', '), mode:'cash', paid:true, at:Date.now(), by, imported:true}); });
+      let skipped = 0; if (!isOwner()) for (let i = ok.length; i--;) if (isSalary(ok[i])){ ok.splice(i, 1); skipped++; }
+      if (skipped && !ok.length) return info('Staff salary rows can only be imported by the Account Manager or Owner.');
       if (!ok.length) return info('No valid rows found. Use: date, income|expense, category, amount, note');
-      if (!confirm(`Import ${ok.length} rows${bad.length ? ` (skipping ${bad.length} invalid: line ${bad.slice(0, 5).join(', ')})` : ''}?`)) return;
-      for (let i = 0; i < ok.length; i += 400){ const b = F.writeBatch(cloud.fs); ok.slice(i, i + 400).forEach(x => b.set(F.doc(cCol('ledger')), x)); await b.commit(); }
+      if (!confirm(`Import ${ok.length} rows${bad.length ? ` (skipping ${bad.length} invalid: line ${bad.slice(0, 5).join(', ')})` : ''}${skipped ? ` (leaving out ${skipped} Staff salary: Account Manager / Owner only)` : ''}?`)) return;
+      const rest = ok.filter(x => !cashSalary(x));
+      for (let i = 0; i < rest.length; i += 400){ const b = F.writeBatch(cloud.fs); rest.slice(i, i + 400).forEach(x => b.set(F.doc(cCol('ledger')), x)); await b.commit(); }
+      for (const x of ok.filter(cashSalary)){ const b = F.writeBatch(cloud.fs), ref = F.doc(cCol('ledger')); b.set(ref, x); mirrorInto(b, ref.id, x); await b.commit(); }   // one each: the rules check every pair
       const m = ameta(), newCats = [...new Set(ok.filter(x => x.kind === 'expense').map(x => x.category))].filter(c => !expCats().includes(c));
       if (newCats.length){ m.cats = m.cats.concat(newCats); await saveAMeta(m); }
       info(`Imported ${ok.length} rows.`);

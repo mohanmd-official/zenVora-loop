@@ -84,7 +84,7 @@ function cardEl(it, opt = {}){
   const showRem = !ro && it.remindAt && it.status !== 'done';
   let tags = '';
   if (it._snap) tags += `<span class="carry">↪ moved to ${esc(fmtShort(it.carriedTo))}</span>`;
-  else if (!ro && it.carriedFrom && it.status !== 'done') tags += `<span class="carry" title="Not finished on ${esc(fmtShort(it.carriedFrom))}">↪ from ${esc(fmtDM(it.carriedFrom))}${it.carryCount > 1 ? ' ×' + it.carryCount : ''}</span>`;
+  else if (!ro && it.carriedFrom && it.status !== 'done') tags += `<span class="carry" title="Not finished on ${esc(fmtShort(it.carriedFrom))}">↪ from ${esc(fmtDM(it.carriedFrom))}${it.carryCount > 1 ? ' ×' + esc(it.carryCount) : ''}</span>`;
   if (od) tags += `<span class="badge" title="Not started by its due time, so it was raised to High">OVERDUE ${dur(now - it.remindAt)}</span>`;
   else if (late) tags += `<span class="badge late">LATE ${dur(now - it.remindAt)}</span>`;
   else if (soon) tags += `<span class="badge soon">Due in ${dur(it.remindAt - now)}</span>`;
@@ -95,7 +95,7 @@ function cardEl(it, opt = {}){
   const who = it.assignee ? avatar(it.assignee.name, 'sm') : '';
   // minimal card: title, notes, then one line of priority · tags · who it's for (◀ ▶ show on hover)
   c.innerHTML = `<div class="t">${esc(it.title)}</div>${it.desc ? `<div class="cdesc">${esc(it.desc)}</div>` : ''}
-    <div class="meta"><span class="pri p-${it.priority}"><i></i>${PRI_NAME[it.priority]}</span>${it.epic ? `<span class="epic" title="Added automatically by a feature (e.g. the clinic)">${esc(it.epic)}</span>` : ''}${from}${tags}<span class="sp"></span>${ro ? '' : `<span class="mv">
+    <div class="meta"><span class="pri p-${esc(it.priority)}"><i></i>${esc(PRI_NAME[it.priority])}</span>${it.epic ? `<span class="epic" title="Added automatically by a feature (e.g. the clinic)">${esc(it.epic)}</span>` : ''}${from}${tags}<span class="sp"></span>${ro ? '' : `<span class="mv">
       ${idx > 0 ? '<button class="ghost" data-mv="-1" title="Move back" aria-label="Move back">◀</button>' : ''}
       ${idx < 2 ? '<button class="ghost" data-mv="1" title="Move forward" aria-label="Move forward">▶</button>' : ''}</span>`}${who}</div>`;
   c.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', it.id); c.classList.add('dragging'); });
@@ -138,8 +138,8 @@ function renderCalendar(){
     const ratio = list.length && k <= todayKey ? `${dn}/${list.length} ✓` : list.length ? plural(list.length, 'task') : '';
     const chips = list.slice(0, max).map(it => {
       const od = isPastDue(it), drag = it.status !== 'done';
-      return `<div class="chip s-${it.status}${od ? ' od' : ''}" data-id="${it.id}" draggable="${drag}" title="${esc(it.title)} · ${colName(it.status)}${it.remindAt ? ' · due ' + esc(fmtTime(it.remindAt)) : ''}">
-        <i class="dot s-${od ? 'od' : it.status}"></i>${it.remindAt ? `<span class="tm">${esc(timeOnly(it.remindAt))}</span>` : ''}<span class="tt">${esc(it.title)}</span></div>`;
+      return `<div class="chip s-${esc(it.status)}${od ? ' od' : ''}" data-id="${esc(it.id)}" draggable="${drag}" title="${esc(it.title)} · ${colName(it.status)}${it.remindAt ? ' · due ' + esc(fmtTime(it.remindAt)) : ''}">
+        <i class="dot s-${od ? 'od' : esc(it.status)}"></i>${it.remindAt ? `<span class="tm">${esc(timeOnly(it.remindAt))}</span>` : ''}<span class="tt">${esc(it.title)}</span></div>`;
     }).join('');
     html += `<div class="cell${other ? ' other' : ''}${k === todayKey ? ' today' : ''}${k === calSel ? ' sel' : ''}" data-day="${k}">
       <div class="ch"><button class="dn" title="Open this day's board">${parseDay(k).getDate()}</button>${k >= todayKey ? '<button class="addh" title="Add a task on this day">+</button>' : ''}<span class="ratio">${ratio}</span></div>
@@ -231,13 +231,13 @@ function renderAll(){
   body.innerHTML = `<table class="tbl"><thead><tr>${th('status','Status')}${th('title','Task')}<th>Assignee</th>${th('pri','Priority')}${th('day','Scheduled')}${th('due','Due')}${th('doneAt','Completed')}</tr></thead><tbody>${
     list.map(it => {
       const nc = it.comments.filter(c => !c.sys).length;
-      const tags = (it.carryCount ? `<span class="tagi" title="Carried over ${it.carryCount}×">↪ ${it.carryCount}×</span>` : '')
+      const tags = (it.carryCount ? `<span class="tagi" title="Carried over ${esc(it.carryCount)}×">↪ ${esc(it.carryCount)}×</span>` : '')
         + (nc ? `<span class="tagi">💬 ${nc}</span>` : '') + (it.desc ? '<span class="tagi">📝</span>' : '');
-      return `<tr data-id="${it.id}" class="${isPastDue(it) ? 'od' : ''}${it.status === 'done' ? ' isdone' : ''}">
-        <td><select class="st s-${it.status}" data-id="${it.id}" aria-label="Status">${COLS.map(c => `<option value="${c.id}"${c.id === it.status ? ' selected' : ''}>${c.name}</option>`).join('')}</select></td>
+      return `<tr data-id="${esc(it.id)}" class="${isPastDue(it) ? 'od' : ''}${it.status === 'done' ? ' isdone' : ''}">
+        <td><select class="st s-${esc(it.status)}" data-id="${esc(it.id)}" aria-label="Status">${COLS.map(c => `<option value="${c.id}"${c.id === it.status ? ' selected' : ''}>${c.name}</option>`).join('')}</select></td>
         <td class="tt"><span class="ttl">${esc(it.title)}</span>${tags}</td>
         <td>${it.assignee ? `<span class="whoc">${avatar(it.assignee.name, 'sm')}${esc(it.assignee.name)}</span>` : '<span class="muted">Unassigned</span>'}</td>
-        <td><i class="pdot p-${it.priority}"></i>${PRI_NAME[it.priority]}</td>
+        <td><i class="pdot p-${esc(it.priority)}"></i>${esc(PRI_NAME[it.priority])}</td>
         <td>${esc(relDay(it.day))}</td>
         <td>${it.remindAt ? esc(fmtTime(it.remindAt)) + (isPastDue(it) ? ' ⚠' : '') : '<span class="muted">—</span>'}</td>
         <td>${it.status === 'done' && it.doneAt ? esc(fmt(it.doneAt)) : '<span class="muted">—</span>'}</td></tr>`;
@@ -332,7 +332,7 @@ function renderInsights(){
     if (timed.length){ const ok = timed.filter(i => i.doneAt <= i.remindAt + 60000).length; hl.push(`On time: <b>${ok}</b> of ${plural(timed.length, 'task')} with a due time were finished before it.`); }
     if (carried.length){
       const worst = carried.slice().sort((a, b) => b.carryCount - a.carryCount)[0];
-      hl.push(`${plural(carried.length, 'task')} slipped to a later day` + (worst.carryCount > 1 ? `. “${esc(worst.title)}” has been carried ${worst.carryCount}×.` : '.'));
+      hl.push(`${plural(carried.length, 'task')} slipped to a later day` + (worst.carryCount > 1 ? `. “${esc(worst.title)}” has been carried ${esc(worst.carryCount)}×.` : '.'));
     }
     if (overdue.length && !past) hl.push(`<b>${plural(overdue.length, 'task')}</b> past due. They're at the top of your To Do.`);
     const ahead = st.open.filter(i => i.day > todayKey).length;
@@ -341,7 +341,7 @@ function renderInsights(){
 
   // task lanes
   const lane = (title, dot, list) => `<div class="lane"><h4><i class="dot ${dot}"></i>${title}<span class="n">${list.length}</span></h4><div class="lrows">${
-    list.length ? list.map(it => `<div class="lrow${isPastDue(it) && !past ? ' od' : ''}" data-id="${it.id}"><i class="pdot p-${it.priority}"></i><span class="lt">${esc(it.title)}</span><span class="ld">${esc(it.status === 'done' && it.doneAt ? '✓ ' + fmtDM(dayKey(it.doneAt)) : relDay(it.day))}</span></div>`).join('')
+    list.length ? list.map(it => `<div class="lrow${isPastDue(it) && !past ? ' od' : ''}" data-id="${esc(it.id)}"><i class="pdot p-${esc(it.priority)}"></i><span class="lt">${esc(it.title)}</span><span class="ld">${esc(it.status === 'done' && it.doneAt ? '✓ ' + fmtDM(dayKey(it.doneAt)) : relDay(it.day))}</span></div>`).join('')
     : '<div class="stat" style="padding:4px 2px">None</div>'}</div></div>`;
   const byDue = l => l.slice().sort((a, b) => (+isPastDue(b) - +isPastDue(a)) || (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   const lanes = past

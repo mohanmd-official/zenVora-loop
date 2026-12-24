@@ -122,3 +122,11 @@ code in `js/`, hooks in `js/99-register.js`, rules in `rules.part` → `python3 
 - `isMine(it)` decides reminders, the overdue count and Home "My tasks": a task you gave to someone else doesn't nag you.
 - Reminder kinds: features list `remKinds:[[key, title, hint, group]]` in `ZL.add`; Organization → Planning Board shows a switch for each under *Organization reminders*, saved as `planner.remOff{key:true}`; `remKind(key)` (core) = reminders on and that kind not off. Clinic kinds: review, calls, notes, docs, billing, tally, money (`otLane` maps a reminder to its kind; the Accounts banners follow tally / money).
 - New org-wide switches go in `orgs/{id}.planner` (the Account Manager may only change the fields listed in the `orgs/{o}` update rule).
+
+## Security & money model (Dec 2026 audit)
+- Salary / OT rate live in `orgs/{o}/pay/{uid}` (Owner / Account Manager only); moved out of `members/{uid}.att` on the first admin sign-in. Managers edit shift timing only, never their own record.
+- A cash salary also writes a nameless ledger entry `co-<salary id>` (kind `cashout`, "Salary (cash)") in the same batch, so the Daily tally works for tally-only staff without seeing names. Salary ledger rows and their audit copies are Owner / Account Manager only.
+- Ledger deletes write the audit copy in the same batch (`del-<collection>-<id>-<at>`); rules require it. Money amounts are rounded to paise (`r2`), inputs parsed with `parseAmt`, image/file sources go through `safeSrc`, CSV cells through `csvCell` (BOM + formula guard).
+- Super Admin needs the org's approved support access to change its Account Manager and can never name itself.
+- **Rules tests:** `cd tools/rules-tests && npm install && npx -y firebase-tools@13 emulators:exec --only firestore --project demo-zenvora "node test.mjs"` (Java 11+). Must say 0 failed before publishing. Rules have a 1000-expression budget per request: read org/member docs once (`liveIn`/`permIn` helpers take them as arguments), never call `perm()` repeatedly in one branch.
+- **Release order:** publish rules and push the app back to back (after clinic hours), reload devices, then an Owner / Account Manager signs in and opens Clinic → Accounts once (pay migration + cash-out backfill).

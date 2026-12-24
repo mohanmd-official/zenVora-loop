@@ -56,7 +56,7 @@ function atsDays(uid, m, evs){
   D.forEach(k => by[k].ss.forEach(s => { a = Math.min(a, mins(s.in)); z = Math.max(z, s.out ? dayKey(s.out) > k ? 1440 : mins(s.out) : 0); }));
   const L = atsReqs(uid, 'leave'), G = atsReqs(uid, 'reg'), old = shiftDay(todayKey, -31), ask = atsCanReq(uid);
   return `<div class="ats-days">${D.map(k => {
-    const r = by[k], ss = r.ss, e = ss[ss.length - 1], lv = L.find(x => x.status === 'approved' && x.from <= k && x.to >= k), lp = L.find(x => x.status === 'pending' && x.from <= k && x.to >= k), gp = G.find(x => x.status === 'pending' && x.date === k);
+    const r = by[k], ss = r.ss, e = ss[ss.length - 1], lv = L.find(x => x.status === 'approved' && x.from <= k && x.to >= k), lp = L.find(x => x.status === 'pending' && x.from <= k && x.to >= k), gp = G.find(x => x.status === 'pending' && regT(x).date === k);
     const fix = t => ask && k >= old ? `<button class="ats-fix" data-atreq="reg" data-d="${k}">${t ? t + ' · ' : ''}Regularise</button>` : t ? `<span class="ats-tag">${t}</span>` : '';
     const tag = !ss.length && lv ? '<span class="ats-tag lv">Leave</span>' : !ss.length && lp ? '<span class="ats-tag lv">Leave · pending</span>' : gp ? '<span class="ats-tag">Regularisation · pending</span>'
       : r.st === 'missed' ? fix('Missed check-out') : r.st === 'leave' ? '<span class="ats-tag">Absent</span>' + fix('') : '';
@@ -67,8 +67,8 @@ function atsDays(uid, m, evs){
 }
 function atsList(uid, kind){
   const L = atsReqs(uid, kind).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30), p = kind === 'leave' ? 'lv' : 'reg';
-  return `<div class="ats-list">${regs.list ? L.map(x => `<div><b>${esc(fmtShort(kind === 'leave' ? x.from : x.date))}${kind === 'leave' && x.to !== x.from ? ' – ' + esc(fmtShort(x.to)) : ''}</b>
-      <span>${kind === 'leave' ? plural(lvDays(x), 'day') : [x.inTime ? 'In ' + hm12(x.inTime) : '', x.outTime ? 'Out ' + hm12(x.outTime) : ''].filter(Boolean).join(' · ')}</span>
+  return `<div class="ats-list">${regs.list ? L.map(x => `<div><b>${esc(fmtShort(kind === 'leave' ? x.from : regT(x).date))}${kind === 'leave' && x.to !== x.from ? ' – ' + esc(fmtShort(x.to)) : ''}</b>
+      <span>${kind === 'leave' ? plural(lvDays(x), 'day') : esc(regTxt(x))}</span>
       <span class="why">${esc(x.reason || '')}</span>
       <span class="st"><span class="upill ${RST[x.status][1]}">${x.status === 'pending' ? 'Pending' : RST[x.status][0]}</span>${x.status === 'pending' && x.by === cloud.uid ? ` <button class="linkb" data-${p}del="${esc(x.id)}">Withdraw</button>` : ''}</span></div>`).join('') || '<p class="stat">No requests yet.</p>' : '<p class="stat">Loading…</p>'}
     ${atsCanReq(uid) ? `<button class="ats-fix" data-atreq="${kind}">+ ${kind === 'leave' ? 'Leave' : 'Regularisation'} request</button>` : ''}</div>`;

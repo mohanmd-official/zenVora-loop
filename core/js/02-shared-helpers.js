@@ -10,7 +10,7 @@ function tbl(head, rows, foot, cls = ''){
   return `<div class="awrap" style="margin-top:0"><table class="atbl ${cls}"><thead><tr>${head.map(h => `<th${/^#|₹/.test(h) ? ' class="num"' : ''}>${esc(h.replace(/^#/, ''))}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.attr || ''}>${r.c.map((c, i) => `<td${/^#|₹/.test(head[i]) ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${head.length}" class="stat">Nothing in this period.</td></tr>`}${foot ? `<tr class="tot">${foot.map((c, i) => `<td${/^#|₹/.test(head[i]) ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>` : ''}</tbody></table></div>`;
 }
 const docsOf = qs => qs.docs.map(d => Object.assign({id:d.id}, d.data()));
-const paidSum = ps => (ps || []).reduce((a, x) => a + (+x.amount || 0), 0);
+const paidSum = ps => Math.round((ps || []).reduce((a, x) => a + (+x.amount || 0), 0) * 100) / 100;
 // serial numbers (No. column) in every table
 function numberTables(root){
   (root || document).querySelectorAll('table.atbl:not([data-num])').forEach(t => {
@@ -26,10 +26,22 @@ function numberTables(root){
     });
   });
 }
+// an image / file source from stored data: only a base64 data: image or PDF is ever put into a page (else '')
+const safeSrc = v => typeof v === 'string' && /^data:(image\/(png|jpe?g|gif|webp|svg\+xml)|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
+// one CSV cell: quoted; text starting = + - @ gets a ' so a spreadsheet never runs it as a formula (numbers are left alone)
+const csvCell = v => { let s = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+const csvText = rows => '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\n');   // BOM: Excel reads ₹ and Tamil correctly
 const tsMs = v => v == null ? null : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds != null ? v.seconds * 1000 + Math.floor((v.nanoseconds || 0) / 1e6) : +new Date(v);
 const hm = ms => { const m = Math.round((ms || 0) / 60000); return `${Math.floor(m / 60)}h ${pad2(m % 60)}m`; };
 const hms = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`; };
 const inr = n => '₹' + Math.round(n || 0).toLocaleString('en-IN');
+const r2 = n => Math.round((+n || 0) * 100) / 100;                  // money is compared and saved in paise
+const inr2 = n => { const v = r2(n); return Number.isInteger(v) ? inr(v) : '₹' + v.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); };   // shows paise only when there are some
+// what someone typed as money: "6,000", "₹ 4500.50" → number; empty → 0; anything else → NaN
+const parseAmt = v => { const s = String(v ?? '').replace(/₹|,|\s/g, ''); if (s === '') return 0; return /^(\d+(\.\d*)?|\.\d+)$/.test(s) ? r2(s) : NaN; };
+// a save that is running ignores further taps (its button is disabled until it ends, also after an error)
+const BUSY = new Set();
+async function once(key, fn, btn){ if (BUSY.has(key)) return; BUSY.add(key); if (btn) btn.disabled = true; try { return await fn(); } finally { BUSY.delete(key); if (btn && btn.isConnected) btn.disabled = false; } }
 const monthBounds = mk => { const [y, m] = mk.split('-').map(Number); return {s:dayKey(new Date(y, m - 1, 1)), e:dayKey(new Date(y, m, 0)), days:new Date(y, m, 0).getDate()}; };
 const toMin = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return h * 60 + m; };
 const titleOf = a => a && a.title && a.title !== ROLE_LABEL[a.role] ? a.title : '';

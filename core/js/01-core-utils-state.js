@@ -32,6 +32,14 @@ let todayKey = dayKey();
 const relDay = k => k === todayKey ? 'Today' : k === shiftDay(todayKey, 1) ? 'Tomorrow' : k === shiftDay(todayKey, -1) ? 'Yesterday' : fmtShort(k);
 
 /* ================= state ================= */
+// tasks can be written by other people: only known priority / status values, numbers where numbers are shown
+function cleanTask(i){
+  if (!['high', 'med', 'low'].includes(i.priority)) i.priority = 'med';
+  if (!ORDER.includes(i.status)) i.status = 'todo';
+  if (i.prevPriority && !['high', 'med', 'low'].includes(i.prevPriority)) delete i.prevPriority;
+  if (i.carryCount !== undefined) i.carryCount = +i.carryCount || 0;
+  return i;
+}
 function normalize(s){
   s.items = Array.isArray(s.items) ? s.items : [];
   s.history = s.history || {};
@@ -41,8 +49,9 @@ function normalize(s){
     if (!i.day) i.day = dayKey(i.created || Date.now());
     if (!i.plannedDay) i.plannedDay = i.carriedFrom || i.day;
     if (!Array.isArray(i.comments)) i.comments = [];
-    if (!i.priority) i.priority = 'med';
+    cleanTask(i);
   });
+  Object.values(s.history).forEach(h => ((h && h.items) || []).forEach(cleanTask));
   // v1 kept finished tasks of past days only inside the day snapshots → bring them back for stats/calendar
   const ids = new Set(s.items.map(i => i.id));
   Object.entries(s.history).forEach(([d, h]) => (h.items || []).forEach(x => {

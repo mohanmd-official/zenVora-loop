@@ -42,7 +42,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--mint);box-shadow:0 0 
 .tabs :is(button,a){border-radius:999px;padding:8px 15px;color:var(--ink);font-weight:500}
 .tabs :is(button,a):hover{background:var(--paper2)}
 .tabs :is(button,a).on{background:var(--accent);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 30%,transparent)}
-.tabs :is(button,a).on svg{stroke:#fff;fill:none}
+.tabs :is(button,a).on svg{stroke:#fff;fill:#fff}
 #themeBtn{border-radius:50%}
 .seg{border-radius:999px;background:var(--panel);border:0;padding:4px}
 .seg button{border-radius:999px!important;padding:6px 14px;font-weight:500}

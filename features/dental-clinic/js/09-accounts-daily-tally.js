@@ -8,7 +8,7 @@ const tCollected = t => (+t.counted || 0) - (+t.opening || 0) - (+t.change || 0)
 const tOk = t => t && !t.diff && !t.digitalDiff && t.manual !== false;
 /* a saved tally checked against the payments as they are NOW (payments added or changed later turn a "Tallied" day into a mismatch) */
 function tFig(t, ps){
-  const rc = paidSum(ps.filter(x => x.mode === 'cash')), ru = paidSum(ps.filter(x => x.mode === 'upi')), ro = paidSum(ps.filter(x => x.mode !== 'cash' && x.mode !== 'upi'));
+  const rc = Math.round(paidSum(ps.filter(x => x.mode === 'cash'))), ru = paidSum(ps.filter(x => x.mode === 'upi')), ro = paidSum(ps.filter(x => x.mode !== 'cash' && x.mode !== 'upi'));
   const g = (t && t.digital) || {}, ap = k => g[k] ? +g[k].app || 0 : 0, tc = t ? tCollected(t) : 0, tu = ap('upi'), to = ap('card') + ap('ccard') + ap('other') + ap('bank');
   return {rc, ru, ro, tc, tu, to, dc:tc - rc, dd:(tu - ru) + (to - ro), ok:!!t && tc === rc && tu === ru && to === ro && t.manual !== false};
 }
@@ -23,8 +23,10 @@ function tallyBase(){
   const withDen = pays.filter(x => x.cash && !x.reversedBy), denIn = {}, denOut = {};
   withDen.forEach(x => DENOMS.forEach(v => { denIn[v] = (denIn[v] || 0) + (+(x.cash.in || {})[v] || 0); denOut[v] = (denOut[v] || 0) + (+(x.cash.out || {})[v] || 0); }));
   const chPetty = withDen.reduce((s, x) => s + (+x.cash.petty || 0), 0), chOther = withDen.reduce((s, x) => s + (+x.cash.other || 0), 0);
+  const kept = done && day < todayKey ? done : null;                       // a past day's saved tally keeps what was paid out as saved
   const first = !prev && (!done || !!done.start);                                // first tally: what is counted now is the starting point
-  return {day, tallies:all, done, prev, first, pays, dig, pet, withDen, denIn, denOut, noDen:pays.filter(x => !x.cash && x.amount > 0 && !x.reversedBy).length, chPetty, chOther, toPetty:paidSum(pet), cashIn:paidSum(pays), cashExp:paidSum((d.tExp || []).filter(x => x.mode === 'cash' && x.paid !== false && (x.paidDate || x.date) === day))};
+  return {day, tallies:all, done, prev, first, pays, dig, pet, withDen, denIn, denOut, noDen:pays.filter(x => !x.cash && x.amount > 0 && !x.reversedBy).length, chPetty, chOther, toPetty:kept ? +kept.toPetty || 0 : Math.round(paidSum(pet)), cashIn:Math.round(paidSum(pays)), cashExp:kept ? +kept.cashExp || 0 : Math.round(paidSum((d.tExp || []).filter(x => x.mode === 'cash' && x.paid !== false && (x.paidDate || x.date) === day && !(x.doctorId && !x.vendorId))   // a consultant fee is owed, not paid out
+      .concat((d.tCons || []).concat(d.tOut || []).filter(x => x.mode === 'cash'))))};
 }
 const denGrid = (L, pre, counts, w) => `<div class="denoms">${L.map(n => `<label><span>₹${n} ×</span><input type="number" min="0" id="${pre}${n}" data-den="${pre}" value="${+(counts || {})[n] || ''}" placeholder="0"${w ? '' : ' disabled'}><b id="${pre}T${n}">₹0</b></label>`).join('')}</div>`;
 function accTally(){
@@ -36,7 +38,7 @@ function accTally(){
   // not tallied yet: fill the purse count with what should be in it (opening notes + notes received at billing − change given from the purse)
   const exp = {}; DENOMS.forEach(v => { exp[v] = Math.max(0, (+(openCounts || {})[v] || 0) + (B.denIn[v] || 0) - (B.denOut[v] || 0)); });
   const prefill = !done && !first && openCounts ? exp : null;
-  const F0 = done ? tFig(done, cl.acc.d.tPay || []) : null;
+  const F0 = done ? tFig(Object.assign({}, done, {cashExp:B.cashExp, toPetty:B.toPetty}), cl.acc.d.tPay || []) : null;
   const status = done ? (F0.ok ? `<span class="upill on">Tallied ✓ · ${esc((done.by || '').split('@')[0])}</span>` : `<span class="upill gone">Not tallied · ${[F0.dc ? 'cash ' + (F0.dc > 0 ? '+' : '−') + inr(Math.abs(F0.dc)) : '', F0.dd ? 'online ' + (F0.dd > 0 ? '+' : '−') + inr(Math.abs(F0.dd)) : ''].filter(Boolean).join(', ') || 'not counted by hand'} against today's report</span>`)
     + (canW('accounts') ? ` <button class="linkb danger" data-tldel="${esc(day)}" title="Delete this saved tally (e.g. test entries), then count again">🗑 Delete this tally</button>` : '') : '<span class="upill pend">Not tallied yet</span>';
   const more = fix || (done && (+done.change || +done.added || +done.out)) || B.cashExp || B.toPetty;
@@ -50,7 +52,7 @@ function accTally(){
         ${prefill ? `<div class="nag soft">Filled in from the opening cash${B.withDen.length ? ` and ${plural(B.withDen.length, 'cash bill')}'s notes` : ''}. Count the purse and change only what differs.${B.noDen ? ` ${plural(B.noDen, 'cash payment')} had no notes counted, so ${B.noDen === 1 ? "it isn't" : "they aren't"} included.` : ''}${B.cashExp || B.toPetty ? " Cash paid out for expenses / petty cash isn't taken off note by note: take those notes out too." : ''}</div>` : ''}
         ${denGrid(DENOMS, 'den', done ? done.counts : prefill, w)}
         <div class="ttot"><span>Cash in the purse</span><b id="tlCounted">₹0</b></div>
-        ${w ? `<label class="tlalt">Not counting notes? Type the total <input type="number" class="tin" id="tlTotal" min="0" value="${done && !done.counts ? +done.counted || '' : ''}" placeholder="₹ total"></label>
+        ${w ? `<label class="tlalt">Not counting notes? Type the total <input type="text" inputmode="decimal" class="tin" id="tlTotal" value="${done && !done.counts ? +done.counted || '' : ''}" placeholder="₹ total"></label>
         <label class="ack tick" id="tlAckL"><input type="checkbox" id="tlAck"${done && done.manual ? ' checked' : ''}> I counted the cash by hand</label>` : ''}</div>
       <div class="box tcash"><h3>Does it match?</h3>
         ${first ? row('Opening cash <span class="stat">worked out: what you counted − today\'s cash</span>', '—', 'tlOpenR') : row(`Opening cash <span class="stat">${prev && !done ? 'closing count of ' + esc(fmtDM(prev.date)) : 'as tallied'}${done && done.openingFix ? ' · corrected' : ''}</span>`, inr(opening), 'tlOpenR')}
@@ -74,16 +76,16 @@ function accTally(){
         <div><h3 class="tmh">Change brought in</h3>${denGrid(CHG, 'ch', done && done.changeCounts, w)}
           <div class="payrow tsum"><span>Change brought in</span><b id="tlChangeV">₹0</b></div></div>
         <div><h3 class="tmh">Bank, expenses &amp; petty cash</h3>
-          <div class="payrow"><span>+ Cash withdrawn from the bank / added</span><span>${w ? `<input type="number" class="tin" id="tlAdd" min="0" value="${done && +done.added || ''}" placeholder="0">` : inr(done && done.added)}</span></div>
+          <div class="payrow"><span>+ Cash withdrawn from the bank / added</span><span>${w ? `<input type="text" inputmode="decimal" class="tin" id="tlAdd" value="${done && +done.added || ''}" placeholder="0">` : inr(done && done.added)}</span></div>
           ${row('− Cash expenses paid from the purse <span class="stat">from Accounts</span>', inr(B.cashExp))}
           ${row(`− Moved to petty cash <span class="stat">${B.pet.length ? 'petty top-ups from the purse' : 'none today'}</span>`, inr(B.toPetty))}
-          <div class="payrow"><span>− Cash deposited into the bank / handed over</span><span>${w ? `<input type="number" class="tin" id="tlOut" min="0" value="${done && +done.out || ''}" placeholder="0">` : inr(done && done.out)}</span></div></div>
+          <div class="payrow"><span>− Cash deposited into the bank / handed over</span><span>${w ? `<input type="text" inputmode="decimal" class="tin" id="tlOut" value="${done && +done.out || ''}" placeholder="0">` : inr(done && done.out)}</span></div></div>
       </div></details>
     <div class="box"><h3>GPay / UPI, cards &amp; others</h3>
       <table class="dtbl"><thead><tr><th></th><th class="num">Report</th><th class="num">App / slip</th><th></th></tr></thead><tbody>
       ${B.dig.map(m => { const dm = (done && done.digital && done.digital[m.k]) || {};
         return `<tr><td><b>${esc(m.l)}</b>${m.ps.length ? `<details class="stat"><summary>${plural(m.ps.length, 'payment')}</summary>${m.ps.map(x => `<div>${esc(x.patientName || '')} · ${inr(x.amount)}${m.ms.length > 1 ? ' · ' + esc(x.mode) : ''}</div>`).join('')}</details>` : ''}</td>
-          <td class="num">${inr(m.sys)}</td><td class="num">${w ? `<input type="number" class="tin" id="dg_${m.k}" data-dapp="${m.k}" value="${done && dm.app != null ? dm.app : ''}" placeholder="${m.sys ? 'enter' : '0'}">` : inr(dm.app)}</td><td id="dgDiff_${m.k}" class="dstat"></td></tr>`; }).join('')}
+          <td class="num">${inr2(m.sys)}</td><td class="num">${w ? `<input type="text" inputmode="decimal" class="tin" id="dg_${m.k}" data-dapp="${m.k}" value="${done && dm.app != null ? dm.app : ''}" placeholder="${m.sys ? 'enter' : '0'}">` : inr(dm.app)}</td><td id="dgDiff_${m.k}" class="dstat"></td></tr>`; }).join('')}
       </tbody></table>
       <div class="tdiff" id="tlDigDiff"></div>
       ${w ? `<label class="ack tick" id="tlAckDL"><input type="checkbox" id="tlAckD"${done && done.manual ? ' checked' : ''}> I checked each amount in the app / slip</label>` : ''}</div>
@@ -94,7 +96,7 @@ function tallyMonth(B){
   const d = cl.acc.d, mk = B.day.slice(0, 7), mp = d.mPay || [], last = mEnd(mk) < todayKey ? mEnd(mk) : todayKey, byT = Object.fromEntries(B.tallies.map(t => [t.date, t]));
   const T = {rc:0, tc:0, ru:0, tu:0, ro:0, to:0, xc:0, xu:0, xo:0}, rows = [];
   for (let k = last; k >= mk + '-01'; k = shiftDay(k, -1)){
-    const ps = mp.filter(x => x.date === k), t = byT[k];
+    const ps = mp.filter(x => x.date === k), t = k === B.day && B.done ? Object.assign({}, B.done, {cashExp:B.cashExp, toPetty:B.toPetty}) : byT[k];
     if (!ps.length && !t) continue;
     const {rc, ru, ro, tc, tu, to, ok:tok} = tFig(t, ps);
     T.rc += rc; T.ru += ru; T.ro += ro; if (t){ T.tc += tc; T.tu += tu; T.to += to; T.xc += rc; T.xu += ru; T.xo += ro; }
@@ -110,7 +112,7 @@ function tallyMonth(B){
 }
 function tallyCalc(){
   if (!$('#tlColl')) return null;
-  const B = tallyBase(), n = id => { const e = $('#' + id); return e ? +e.value || 0 : 0; }, w = !!$('#tlSave'), set = (id, t) => { const e = $('#' + id); if (e) e.textContent = t; };
+  const B = tallyBase(), n = id => { const e = $('#' + id); return e ? Math.round(parseAmt(e.value) || 0) : 0; }, w = !!$('#tlSave'), set = (id, t) => { const e = $('#' + id); if (e) e.textContent = t; };
   const cnt = (pre, L) => Object.fromEntries(L.map(v => [v, Math.max(0, n(pre + v))]));
   const showT = (pre, L, c) => L.forEach(v => { const b = $('#' + pre + 'T' + v); if (b) b.textContent = inr(v * c[v]); });
   const openFix = !!$('#op500'), openCounts = openFix ? cnt('op', DENOMS) : B.first ? null : (B.done ? B.done.openCounts || null : B.prev ? B.prev.counts || null : null);
@@ -118,7 +120,7 @@ function tallyCalc(){
   const changeCounts = cnt('ch', CHG), change = denSum(changeCounts, CHG), gridCounts = cnt('den', DENOMS), gridSum = denSum(gridCounts);
   showT('ch', CHG, changeCounts); showT('den', DENOMS, gridCounts);
   const tot = $('#tlTotal'); if (tot){ tot.disabled = gridSum > 0; if (gridSum) tot.value = ''; }
-  const byTotal = !gridSum && tot && +tot.value > 0, counted = byTotal ? Math.round(+tot.value) : gridSum, counts = byTotal ? null : gridCounts;   // notes counted, or just the total typed
+  const byTotal = !gridSum && tot && parseAmt(tot.value) > 0, counted = byTotal ? Math.round(parseAmt(tot.value)) : gridSum, counts = byTotal ? null : gridCounts;   // notes counted, or just the total typed
   const out = Math.max(0, $('#tlOut') ? n('tlOut') : B.done ? +B.done.out || 0 : 0), added = Math.max(0, $('#tlAdd') ? n('tlAdd') : B.done ? +B.done.added || 0 : 0);
   const flow = B.cashIn + change + added + B.chPetty + B.chOther - B.cashExp - B.toPetty - out;            // today's cash in − out
   const opening = openFix ? denSum(openCounts) : B.first ? Math.max(0, counted - flow) : (B.done ? +B.done.opening || 0 : B.prev ? +B.prev.counted || 0 : 0);
@@ -132,9 +134,9 @@ function tallyCalc(){
   dEl.textContent = startNow && !counted ? 'Count the cash in the purse now (or type the total).' : startNow && !diff ? (ack ? `✓ Starting point: opening ${inr(opening)} + today's cash = ${inr(counted)} in the purse` : `Starting point: ${inr(counted)} in the purse · tick "counted by hand" to save`) : diff ? (diff > 0 ? `Excess ${inr(diff)}: counted is more than expected (against the report)` : `Short ${inr(-diff)}: counted is less than expected (against the report)`) : ack ? '✓ Cash tallied' : 'Matches the report · tick "counted by hand" to tally';
   const digital = {}; let digitalDiff = 0, blank = 0;
   B.dig.forEach(m => {
-    const e = $('#dg_' + m.k), raw = e ? e.value.trim() : '', app = e ? (raw === '' ? (m.sys ? null : 0) : +raw || 0) : (((B.done || {}).digital || {})[m.k] || {}).app || 0;
+    const e = $('#dg_' + m.k), raw = e ? e.value.trim() : '', app = e ? (raw === '' ? (m.sys ? null : 0) : parseAmt(raw) || 0) : (((B.done || {}).digital || {})[m.k] || {}).app || 0;
     if (app == null) blank++;
-    const dd = app == null ? 0 : app - m.sys; digitalDiff += dd;
+    const dd = app == null ? 0 : r2(app - m.sys); digitalDiff = r2(digitalDiff + dd);
     digital[m.k] = {system:m.sys, app:app == null ? 0 : app, diff:dd, count:m.ps.length, seen:[]};
     const de = $('#dgDiff_' + m.k); if (de){ de.className = 'dstat ' + (app == null ? '' : dd ? 'neg' : 'okc'); de.textContent = app == null ? '' : dd ? (dd > 0 ? '+' : '−') + inr(Math.abs(dd)) : '✓'; }
   });
@@ -160,7 +162,7 @@ async function saveTally(){
       counts:T.counts, counted:T.counted, start:!!T.B.first && !T.openFix, diff:T.diff, digital:T.digital, digitalDiff:T.digitalDiff, unseen:0, manual:true, note, by, at:now, createdBy:(D0 && (D0.createdBy || D0.by)) || by, createdAt:(D0 && (D0.createdAt || D0.at)) || now};
     if (T.openFix && T.opening !== oldOpen) x.openingFix = {from:oldOpen, to:T.opening, reason:why, by, at:now};
     else if (D0 && D0.openingFix) x.openingFix = D0.openingFix;
-    if (D0){ const {history, ...prevV} = D0; delete prevV.id; x.history = (D0.history || []).concat([{at:now, by, prev:prevV}]).slice(-20); }      // keep what it was before this change
+    if (D0){ const {history, ...prevV} = D0; delete prevV.id; x.history = (D0.history || []).concat([{at:now, by, prev:prevV}]); }      // keep what it was before this change
     await cloud.F.setDoc(cDoc('tallies', T.B.day), x);
   } catch(e){ cl.acc.tSaving = false; return info('Could not save: ' + errText(e)); }
   cl.acc.tSaving = false; cl.acc.tOpenFix = '';

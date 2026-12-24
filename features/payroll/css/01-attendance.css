@@ -25,9 +25,6 @@
 .astat.leave{color:var(--prog);border-color:color-mix(in srgb,var(--prog) 50%,transparent)}
 .astat.missed{color:var(--high);border-color:color-mix(in srgb,var(--high) 45%,transparent)}
 .astat.notyet,.astat.out{color:var(--muted)}
-.sesx{display:inline-flex;gap:4px;align-items:center;font-size:12px;margin-right:6px;padding:1px 6px;border-radius:6px;background:var(--panel)}
-.sesx.m{outline:1px dashed var(--muted)}
-.sesx button{border:none;background:none;color:var(--high);padding:0 2px;font-size:12px}
 .wtrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.wtrow label{display:flex;flex-direction:column}.wtrow .fhead{align-self:center}
 /* Pay card: label · detail · amount, total at the bottom */
 .paytbl{width:100%;border-collapse:collapse;font-size:14px}
@@ -116,3 +113,6 @@
   .at-card{padding:4px 14px 8px}.at-strip{padding:14px 16px}
   #attBar #attMode{width:100%}
 }
+/* who changed a day: one quiet line in the person pop-up, details on tap */
+.at-edits{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}.at-edits summary{cursor:pointer}
+.at-edits div{margin-top:8px}.at-edits b{color:var(--ink,inherit);font-weight:600}.at-edits .stat{display:block;font-size:12px}

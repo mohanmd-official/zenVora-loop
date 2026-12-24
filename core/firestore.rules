@@ -5,6 +5,8 @@ rules_version = '2';
 //  Super Admin (email below)  → onboards / offboards organizations, sets features, theme & billing.
 //                               Can NOT read an organization's people or attendance unless that
 //                               organization's Account Manager approves a time-limited support request.
+//                               Without one it also cannot change who an organization's Account Manager is,
+//                               and it can never make itself a member of an organization.
 //  Account Manager (orgadmin) → admin of their own organization only: people, roles, hierarchy,
 //                               approves support access, sees their billing.
 //  Manager                    → sees and corrects their organization's attendance.
@@ -24,29 +26,48 @@ service cloud.firestore {
     }
     function orgDoc(o) { return get(/databases/$(database)/documents/orgs/$(o)).data; }
     function mem(o) { return get(/databases/$(database)/documents/orgs/$(o)/members/$(request.auth.uid)).data; }
-    function isMember(o) {
-      return signedIn() && orgDoc(o).status == 'active'
-        && mem(o).active == true && mem(o).get('removed', false) != true;
-    }
+    // d = the organization document, m = the signed-in person's member document: each read once and passed on,
+    // because Firestore counts every expression of a request (at most 1000) and a get() path costs several
+    function liveIn(d, m) { return d.status == 'active' && m.active == true && m.get('removed', false) != true; }
+    function isMember(o) { return signedIn() && liveIn(orgDoc(o), mem(o)); }
     // Owner and Account Manager (orgadmin) are both organization admins; only an Owner may change another Owner
     function isAdminRole(r) { return r in ['owner', 'orgadmin']; }
-    function isOrgAdmin(o) { return isMember(o) && isAdminRole(mem(o).role); }
-    function isOrgOwner(o) { return isMember(o) && mem(o).role == 'owner'; }
-    function isOrgManager(o) { return isMember(o) && mem(o).role in ['owner', 'orgadmin', 'manager']; }
+    function adminIn(d, m) { return liveIn(d, m) && isAdminRole(m.role); }
+    function isOrgAdmin(o) { return signedIn() && adminIn(orgDoc(o), mem(o)); }
+    function ownerIn(d, m) { return liveIn(d, m) && m.role == 'owner'; }
+    function isOrgOwner(o) { return signedIn() && ownerIn(orgDoc(o), mem(o)); }
+    function managerIn(d, m) { return liveIn(d, m) && m.role in ['owner', 'orgadmin', 'manager']; }
+    function isOrgManager(o) { return signedIn() && managerIn(orgDoc(o), mem(o)); }
     function hasFeature(o, f) { return orgDoc(o).features.get(f, false) == true; }
     function supportOpen(o) { return isSuper() && orgDoc(o).get('supportUntil', 0) > request.time.toMillis(); }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // organization logo: empty, or a small raster image kept as a data: URL (anything else could run as markup)
+    function logoOk(v) { return v is string && (v == '' || (v.size() < 409600 && v.matches('^data:image/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$'))); }
     function clinicOn(o) { return hasFeature(o, 'clinic'); }
-    function clinicMember(o) { return isMember(o) && clinicOn(o); }
+    function clinicIn(d, m) { return liveIn(d, m) && d.features.get('clinic', false) == true; }
+    function clinicMember(o) { return signedIn() && clinicIn(orgDoc(o), mem(o)); }
     // Proxy attendance: people the Account Manager ticks (members/{uid}.attProxy) may check others in and out
-    function isProxy(o) { return isMember(o) && hasFeature(o, 'attendance') && mem(o).get('attProxy', false) == true; }
+    function proxyIn(d, m) { return liveIn(d, m) && d.features.get('attendance', false) == true && m.get('attProxy', false) == true; }
+    function isProxy(o) { return signedIn() && proxyIn(orgDoc(o), mem(o)); }
     function regAfter(o, id) { return getAfter(/databases/$(database)/documents/orgs/$(o)/attRegs/$(id)).data; }
     function memberOf(o, uid) { return get(/databases/$(database)/documents/orgs/$(o)/members/$(uid)).data; }
-    function approverOf(o, uid) {
-      return memberOf(o, uid).get('reportsTo', '') != '' ? memberOf(o, uid).reportsTo : orgDoc(o).get('adminUid', '');
+    // a manager who has been removed or disabled approves nothing: requests go to the Account Manager
+    function stillHere(o, b) {
+      return b != '' && exists(/databases/$(database)/documents/orgs/$(o)/members/$(b))
+        && memberOf(o, b).get('removed', false) != true && memberOf(o, b).get('active', true) != false;
     }
-    function isOwner(o) { return clinicMember(o) && (isAdminRole(mem(o).role) || mem(o).get('isChief', false) == true); }
-    function perm(o, p) { return clinicMember(o) && (isAdminRole(mem(o).role) || mem(o).get('perms', {}).get(p, false) == true); }
+    function approverOf(o, uid) {
+      return stillHere(o, memberOf(o, uid).get('reportsTo', '')) ? memberOf(o, uid).reportsTo : orgDoc(o).get('adminUid', '');
+    }
+    function chiefIn(d, m) { return clinicIn(d, m) && (isAdminRole(m.role) || m.get('isChief', false) == true); }
+    function isOwner(o) { return signedIn() && chiefIn(orgDoc(o), mem(o)); }
+    // clinic permission p (admins have them all); permAny: any of the listed permissions, with one read of each document
+    function permIn(d, m, p) { return clinicIn(d, m) && (isAdminRole(m.role) || m.get('perms', {}).get(p, false) == true); }
+    function perm(o, p) { return signedIn() && permIn(orgDoc(o), mem(o), p); }
+    function anyOf(ps, l) { return l.size() > 0 && (ps.get(l[0], false) == true || (l.size() > 1 && (ps.get(l[1], false) == true
+      || (l.size() > 2 && (ps.get(l[2], false) == true || (l.size() > 3 && (ps.get(l[3], false) == true || (l.size() > 4 && ps.get(l[4], false) == true)))))))); }
+    function permAnyIn(d, m, l) { return clinicIn(d, m) && (isAdminRole(m.role) || anyOf(m.get('perms', {}), l)); }
+    function permAny(o, l) { return signedIn() && permAnyIn(orgDoc(o), mem(o), l); }
 
     // Login directory: which organization a user belongs to
     match /accounts/{uid} {
@@ -63,6 +84,7 @@ service cloud.firestore {
     match /brand/{b} {
       allow read: if true;
       allow create, update: if request.resource.data.keys().hasOnly(['orgId', 'name', 'color', 'logo', 'active', 'at'])
+        && logoOk(request.resource.data.get('logo', ''))
         && (isSuper()
             || (isOrgAdmin(request.resource.data.orgId)
                 && (b == request.resource.data.orgId || b == orgDoc(request.resource.data.orgId).get('link', ''))
@@ -71,25 +93,32 @@ service cloud.firestore {
 
     match /orgs/{o} {
       allow read: if isSuper() || isMember(o);
-      allow create: if isSuper() && request.resource.data.get('supportUntil', 0) == 0;
+      allow create: if isSuper() && request.resource.data.get('supportUntil', 0) == 0 && logoOk(request.resource.data.get('logo', ''))
+        && request.resource.data.get('adminUid', '') != request.auth.uid;
       // Super Admin manages plan/features/status but can't grant itself support access;
       // the Account Manager can only approve/revoke support access and keep the seat count.
-      allow update: if (isSuper() && !changed().hasAny(['supportUntil', 'supportBy']))
+      // the Account Manager is named at onboarding; changing it later needs the organization's approved support access
+      allow update: if ((isSuper() && !changed().hasAny(['supportUntil', 'supportBy'])
+            && (!changed().hasAny(['adminUid', 'adminEmail']) || supportOpen(o))
+            && request.resource.data.get('adminUid', '') != request.auth.uid)
         || (isOrgAdmin(o) && changed().hasOnly(['supportUntil', 'supportBy', 'seats', 'logo', 'homeDefault', 'planner', 'hasOwner'])
-            && (!changed().hasAny(['hasOwner']) || request.resource.data.hasOwner == true));    // once an Owner exists, only Owners name Owners
+            && (!changed().hasAny(['hasOwner']) || request.resource.data.hasOwner == true)))    // once an Owner exists, only Owners name Owners
+        && (!changed().hasAny(['logo']) || logoOk(request.resource.data.get('logo', '')));
 
       // Planning Board, shared tasks: a task given to a colleague. Only its reporter (createdBy), its assignee
       // and the Account Manager can see it. Who may give tasks is the Account Manager's switch: orgs/{o}.planner.assign
       function planOn() { return isMember(o) && hasFeature(o, 'agenda'); }
       function assignMode() { return orgDoc(o).get('planner', {}).get('assign', 'all'); }
       function canAssign() { return assignMode() == 'all' || (assignMode() == 'mgr' && isOrgManager(o)); }
+      function taskOk() { return request.resource.data.get('priority', 'med') in ['high', 'med', 'low']
+        && request.resource.data.get('status', 'todo') in ['todo', 'prog', 'done']; }
       match /tasks/{t} {
         allow read: if planOn() && (resource.data.createdBy == request.auth.uid
           || resource.data.assigneeUid == request.auth.uid || isOrgAdmin(o));
-        allow create: if planOn() && canAssign() && request.resource.data.createdBy == request.auth.uid;
+        allow create: if planOn() && canAssign() && request.resource.data.createdBy == request.auth.uid && taskOk();
         allow update: if planOn()
           && (resource.data.createdBy == request.auth.uid || resource.data.assigneeUid == request.auth.uid || isOrgAdmin(o))
-          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdBy == resource.data.createdBy && taskOk()
           && (request.resource.data.get('assigneeUid', '') == resource.data.get('assigneeUid', '') || canAssign()
               || resource.data.createdBy == request.auth.uid);
         allow delete: if planOn() && (resource.data.createdBy == request.auth.uid || isOrgAdmin(o));
@@ -107,11 +136,14 @@ service cloud.firestore {
         allow read: if (signedIn() && request.auth.uid == uid) || isOrgManager(o) || supportOpen(o) || isProxy(o);
         // Super Admin may only create the Account Manager it has just assigned on the org
         allow create: if (isOrgAdmin(o) && (request.resource.data.role != 'owner' || isOrgOwner(o) || !orgDoc(o).get('hasOwner', false)))
-          || (isSuper() && request.resource.data.role == 'orgadmin' && orgDoc(o).get('adminUid', '') == uid);
+          || (isSuper() && uid != request.auth.uid && request.resource.data.role == 'orgadmin' && orgDoc(o).get('adminUid', '') == uid);
         // only an Owner may change an Owner or make someone Owner (the first Owner may be named by the Account Manager)
         allow update: if (isOrgAdmin(o) && (isOrgOwner(o) || (resource.data.role != 'owner'
               && (request.resource.data.role != 'owner' || !orgDoc(o).get('hasOwner', false)))))
-          || (isOrgManager(o) && changed().hasOnly(['att']))
+          // work timing & pay (att): admins change all of it; a Manager only the timing keys, and never on their own record
+          || (isOrgAdmin(o) && changed().hasOnly(['att']))
+          || (isOrgManager(o) && request.auth.uid != uid && changed().hasOnly(['att'])
+              && request.resource.data.att.diff(resource.data.get('att', {})).affectedKeys().hasOnly(['shiftStart', 'shiftEnd', 'brkS', 'brkE', 'brk']))
           || (signedIn() && request.auth.uid == uid && changed().hasOnly(['mustChangePassword', 'lastLogin'])
               && request.resource.data.mustChangePassword == false);
       }

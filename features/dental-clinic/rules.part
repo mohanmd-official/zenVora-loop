@@ -23,13 +23,20 @@ match /patients/{pid} {
 }
 match /appointments/{a} {
   allow read: if perm(o, 'appointments') || perm(o, 'treatments') || perm(o, 'reports') || perm(o, 'doctorReports') || supportOpen(o);
-  allow write: if perm(o, 'appointments') || perm(o, 'treatments');
+  allow create: if perm(o, 'appointments') || perm(o, 'treatments');
+  // once a visit points at a bill (billId) it stays there, unless that bill is (being) cancelled: one live bill per visit
+  allow update: if permAny(o, ['appointments', 'treatments'])
+    && (resource.data.get('billId', '') == '' || request.resource.data.get('billId', '') == resource.data.billId
+      || billAfter(resource.data.billId).status == 'cancelled');
+  // only deleting a whole patient removes visits
+  allow delete: if isOrgAdmin(o) && clinicOn(o);
 }
 // Treatments: once on a live, issued bill (billId) they are locked until that bill is cancelled (only the visit date may move)
 function billDoc(b) { return get(/databases/$(database)/documents/orgs/$(o)/bills/$(b)).data; }
 function billAfter(b) { return getAfter(/databases/$(database)/documents/orgs/$(o)/bills/$(b)).data; }
 // edits of issued bills and payments: Owner, Account Manager, or the 'Edit / cancel bills' permission, always with a reason in history
-function moneyEditor() { return isOrgAdmin(o) || (perm(o, 'billing') && perm(o, 'cancelBills')); }
+function editorIn(d, m) { return adminIn(d, m) || (permIn(d, m, 'billing') && permIn(d, m, 'cancelBills')); }
+function moneyEditor() { return signedIn() && editorIn(orgDoc(o), mem(o)); }
 function reasonAdded() { return request.resource.data.history.size() == resource.data.get('history', []).size() + 1
   && request.resource.data.history[request.resource.data.history.size() - 1].reason.size() > 0; }
 function tFree() { return resource.data.get('billId', '') == '' || billDoc(resource.data.billId).status in ['cancelled', 'draft']; }
@@ -37,61 +44,93 @@ match /treatments/{t} {
   allow read: if perm(o, 'treatments') || perm(o, 'billing') || perm(o, 'reports') || perm(o, 'doctorReports') || perm(o, 'accounts') || supportOpen(o);
   allow create: if perm(o, 'treatments');
   allow delete: if perm(o, 'treatments') && tFree();
-  allow update: if (perm(o, 'treatments') && tFree())
-    || (perm(o, 'patients') && changed().hasOnly(['docAttached']))
-    || ((perm(o, 'treatments') || perm(o, 'billing')) && changed().hasOnly(['date']))
-    // a visit's doctor corrected: its treatments follow (even when billed)
-    || ((perm(o, 'appointments') || perm(o, 'treatments') || perm(o, 'billing')) && changed().hasOnly(['doctorId', 'doctorName']))
-    // billing may set a medicine's quantity / price before it is on a bill
-    || (perm(o, 'billing') && tFree() && resource.data.get('kind', '') == 'medicine' && changed().hasOnly(['qty', 'unitPrice', 'cost']))
-    // an edit of its (issued) bill changes the charge / discount, in the same write as the bill
-    || ((moneyEditor() || perm(o, 'billing')) && changed().hasOnly(['cost', 'discount']) && billDoc(resource.data.billId).paid == 0 && billAfter(resource.data.billId).history.size() > billDoc(resource.data.billId).get('history', []).size())
-    // issuing a bill puts the treatment on it (the bill must exist after the write and list this bill's id)
-    || ((perm(o, 'billing') || perm(o, 'treatments')) && changed().hasOnly(['billId']) && tFree()
-        && billAfter(request.resource.data.billId).status in ['pending', 'ack', 'partly', 'paid']);
+  // one function, so the organization, the member document and the changed keys are read once (Firestore's 1000-expression limit)
+  function trtUpdate() {
+    let d = orgDoc(o);
+    let m = mem(o);
+    let ch = changed();
+    let pT = permIn(d, m, 'treatments');
+    let pB = permIn(d, m, 'billing');
+    return (pT && tFree())
+      || (ch.hasOnly(['docAttached']) && permIn(d, m, 'patients'))
+      || (ch.hasOnly(['date']) && (pT || pB))
+      // a visit's doctor corrected: its treatments follow (even when billed)
+      || (ch.hasOnly(['doctorId', 'doctorName']) && (pT || pB || permIn(d, m, 'appointments')))
+      // billing may set a medicine's quantity / price before it is on a bill
+      || (pB && resource.data.get('kind', '') == 'medicine' && ch.hasOnly(['qty', 'unitPrice', 'cost']) && tFree())
+      // an edit of its (issued) bill changes the charge / discount, in the same write as the bill
+      || (ch.hasOnly(['cost', 'discount']) && editorIn(d, m) && billDoc(resource.data.billId).paid == 0
+          && billAfter(resource.data.billId).history.size() > billDoc(resource.data.billId).get('history', []).size())
+      // issuing a bill puts the treatment on it (the bill must exist after the write and list this bill's id)
+      || ((pB || pT) && ch.hasOnly(['billId']) && tFree()
+          && billAfter(request.resource.data.billId).status in ['pending', 'ack', 'partly', 'paid']);
+  }
+  allow update: if signedIn() && trtUpdate();
 }
 // Bills: never deleted. A draft may change; an issued bill's items and total never change; `paid` moves only together with a new
 // payment record (lastPay) and never above the total; cancelling needs a reason (with payments: an admin or "Cancel bills").
-// One live bill per visit: the appointment points at it, and a new one is refused while the old one is not cancelled.
+// The appointment points at the visit's first live bill; a new bill either takes that place (none, or the old one cancelled) or is an
+// additional bill for the same visit and patient, leaving the live one in place (items added after the first bill).
 match /bills/{b} {
   function nb() { return request.resource.data; }
   function ob() { return resource.data; }
   function apptAfter() { return getAfter(/databases/$(database)/documents/orgs/$(o)/appointments/$(nb().appointmentId)).data; }
   function apptBefore() { return get(/databases/$(database)/documents/orgs/$(o)/appointments/$(nb().appointmentId)).data; }
   function payAfter() { return getAfter(/databases/$(database)/documents/orgs/$(o)/payments/$(nb().lastPay)).data; }
-  allow read: if perm(o, 'billing') || perm(o, 'treatments') || perm(o, 'reports') || perm(o, 'accounts') || supportOpen(o);
-  allow create: if perm(o, 'billing') && nb().status in ['draft', 'ack'] && nb().total == nb().subtotal - nb().discount && nb().total >= 0 && nb().paid >= 0
-    && (nb().paid == 0 || (nb().get('replaces', '') != '' && billAfter(nb().replaces).status == 'cancelled'
-          && billAfter(nb().replaces).get('replacedBy', '') == b && billDoc(nb().replaces).paid == nb().paid))
-    && (nb().get('appointmentId', '') == '' || (apptAfter().get('billId', '') == b
-          && (apptBefore().get('billId', '') == '' || billAfter(apptBefore().billId).status == 'cancelled')));
-  allow update: if perm(o, 'billing') && ob().status != 'cancelled'
-    && !changed().hasAny(['billNo', 'patientId', 'appointmentId', 'createdAt', 'createdBy', 'replaces']) && (
+  allow read: if permAny(o, ['billing', 'treatments', 'reports', 'accounts']) || supportOpen(o);
+  // create and update are functions with let bindings: each document is read once (Firestore's 1000-expression limit per request)
+  function billCreate() {
+    let n = request.resource.data;
+    let aId = n.get('appointmentId', '');
+    return n.status in ['draft', 'ack'] && n.total == n.subtotal - n.discount && n.total >= 0 && n.paid >= 0 && n.get('lastPay', '') == ''
+      && (n.paid == 0 || (n.get('replaces', '') != '' && billAfter(n.replaces).status == 'cancelled'
+            && billAfter(n.replaces).get('replacedBy', '') == b && billDoc(n.replaces).paid == n.paid))
+      && (aId == '' || visitOk(n, apptBefore(), apptAfter()));
+  }
+  // the visit points at this bill (none before, or its bill cancelled), or an additional bill: the visit keeps its live bill, which is this patient's
+  function visitOk(n, aB, aA) {
+    let liveB = aB.get('billId', '');
+    return (aA.get('billId', '') == b && (liveB == '' || billAfter(liveB).status == 'cancelled'))
+      || (liveB != '' && aA.get('billId', '') == liveB && aB.patientId == n.patientId
+          && billAfter(liveB).patientId == n.patientId && billAfter(liveB).status != 'cancelled');
+  }
+  allow create: if perm(o, 'billing') && billCreate();
+  function billUpdate() {
+    let n = request.resource.data;
+    let ob = resource.data;
+    let ch = n.diff(ob).affectedKeys();
+    let d = orgDoc(o);
+    let m = mem(o);
+    let editor = editorIn(d, m);
+    return ob.status != 'cancelled'
+      // the history is never shortened
+      && n.get('history', []).size() >= ob.get('history', []).size()
+      && !ch.hasAny(['billNo', 'patientId', 'appointmentId', 'createdAt', 'createdBy', 'replaces']) && (
       // a draft is edited or issued
-      (ob().status == 'draft' && nb().paid == ob().paid && nb().total == nb().subtotal - nb().discount && nb().total >= nb().paid
-          && (nb().status in ['draft', 'ack'] || (nb().paid > 0 && ((nb().paid == nb().total && nb().status == 'paid') || (nb().paid < nb().total && nb().status == 'partly')))))
+      (ob.status == 'draft' && n.get('lastPay', '') == ob.get('lastPay', '') && n.paid == ob.paid && n.total == n.subtotal - n.discount && n.total >= n.paid
+          && (n.status in ['draft', 'ack'] || (n.paid > 0 && ((n.paid == n.total && n.status == 'paid') || (n.paid < n.total && n.status == 'partly')))))
       // acknowledged by the patient
-      || (ob().status == 'pending' && nb().status == 'ack' && changed().hasOnly(['status', 'ackBy', 'ackAt', 'history']))
-      // a payment: paid rises by exactly the new payment's amount, never above the total
+      || (ob.status == 'pending' && n.status == 'ack' && ch.hasOnly(['status', 'ackBy', 'ackAt', 'history']))
       // a payment (or the reversal of a cancelled one): paid moves by exactly that record's amount, never above the total
-      || (ob().status in ['pending', 'ack', 'partly', 'paid'] && changed().hasOnly(['paid', 'status', 'lastPay', 'ackBy', 'ackAt', 'history'])
-          && nb().lastPay != ob().get('lastPay', '') && !exists(/databases/$(database)/documents/orgs/$(o)/payments/$(nb().lastPay))
-          && payAfter().billId == b && nb().paid == ob().paid + payAfter().amount && nb().paid <= ob().total
-          && nb().paid >= 0 && ((nb().paid == ob().total && nb().status == 'paid') || (nb().paid > 0 && nb().paid < ob().total && nb().status == 'partly') || (nb().paid == 0 && nb().status == 'ack')))
-      // reopen an issued bill with no payment back to draft
-      || (ob().status in ['pending', 'ack'] && ob().paid == 0 && nb().status == 'draft' && changed().hasOnly(['status', 'history']))
-      // an edit with a reason: date / charges / discounts (status follows paid vs total), or a payment's new amount (editPay)
-      // an edit with a reason, only while nothing is paid on it (cancel its payments first)
-      || (perm(o, 'billing') && ob().status != 'draft' && ob().paid == 0 && reasonAdded() && nb().total == nb().subtotal - nb().discount && nb().total >= 0
-          && changed().hasOnly(['items', 'subtotal', 'discount', 'total', 'date', 'status', 'history']) && nb().paid == ob().paid
-          && ((nb().paid > 0 && nb().paid >= nb().total && nb().status == 'paid') || (nb().paid > 0 && nb().paid < nb().total && nb().status == 'partly') || (nb().paid == 0 && nb().status in ['ack', 'pending'])))
+      || (ob.status in ['pending', 'ack', 'partly', 'paid'] && ch.hasOnly(['paid', 'status', 'lastPay', 'ackBy', 'ackAt', 'history'])
+          && n.lastPay != ob.get('lastPay', '') && !exists(/databases/$(database)/documents/orgs/$(o)/payments/$(n.lastPay))
+          && payAfter().billId == b && math.abs(n.paid - (ob.paid + payAfter().amount)) < 0.01 && n.paid <= ob.total
+          && n.paid >= 0 && ((n.paid == ob.total && n.status == 'paid') || (n.paid > 0 && n.paid < ob.total && n.status == 'partly') || (n.paid == 0 && n.status == 'ack')))
+      // reopen an issued bill with no payment back to draft: a money editor, with a reason
+      || (editor && ob.status in ['pending', 'ack'] && ob.paid == 0 && n.status == 'draft' && ch.hasOnly(['status', 'history']) && reasonAdded())
+      // an edit with a reason: date / charges / discounts, only while nothing is paid on it (cancel its payments first)
+      || (editor && ob.status != 'draft' && ob.paid == 0 && n.total == n.subtotal - n.discount && n.total >= 0
+          && ch.hasOnly(['items', 'subtotal', 'discount', 'total', 'date', 'status', 'history']) && n.paid == ob.paid && reasonAdded()
+          && ((n.paid > 0 && n.paid >= n.total && n.status == 'paid') || (n.paid > 0 && n.paid < n.total && n.status == 'partly') || (n.paid == 0 && n.status in ['ack', 'pending'])))
       // admins keep the number of teeth (qty) in step with the treatment
-    || (isOrgAdmin(o) && changed().hasOnly(['qty']))
-    // the visit's doctor corrected
-      || changed().hasOnly(['doctorId'])
+      || (ch.hasOnly(['qty']) && adminIn(d, m))
+      // the visit's doctor corrected
+      || ch.hasOnly(['doctorId'])
       // cancel, with a reason
-      || (nb().status == 'cancelled' && changed().hasOnly(['status', 'cancel', 'replacedBy', 'history']) && nb().cancel.reason.size() > 0
-          && (ob().paid == 0 || isOrgAdmin(o) || perm(o, 'cancelBills'))));
+      || (n.status == 'cancelled' && ch.hasOnly(['status', 'cancel', 'replacedBy', 'history']) && n.cancel.reason.size() > 0
+          && (ob.paid == 0 || adminIn(d, m) || permIn(d, m, 'cancelBills'))));
+  }
+  allow update: if perm(o, 'billing') && billUpdate();
   allow delete: if false;
 }
 // Payments: never edited or deleted. A payment names its bill, which records it as lastPay in the same write.
@@ -100,7 +139,8 @@ match /payments/{p} {
   allow read: if perm(o, 'billing') || perm(o, 'reports') || perm(o, 'accounts') || perm(o, 'tally') || supportOpen(o);
   allow create: if perm(o, 'billing') && (
     (request.resource.data.get('kind', 'payment') == 'payment' && request.resource.data.amount > 0 && request.resource.data.get('billId', '') != ''
-      && billAfter(request.resource.data.billId).get('lastPay', '') == p)
+      && billAfter(request.resource.data.billId).get('lastPay', '') == p
+      && math.abs(billAfter(request.resource.data.billId).paid - (billDoc(request.resource.data.billId).paid + request.resource.data.amount)) < 0.01)
     || (request.resource.data.get('kind', '') == 'refund' && request.resource.data.amount < 0
       && billAfter(request.resource.data.billId).status == 'cancelled' && billAfter(request.resource.data.billId).cancel.payments == 'refunded'
       && request.resource.data.amount == 0 - billDoc(request.resource.data.billId).paid)
@@ -126,24 +166,71 @@ match /payments/{p} {
 match /ledger/{l} {
   function isPetty(d) { return d.get('kind', '') in ['petty', 'pettyspend']; }
   function pettyAdmin() { return isOrgAdmin(o) && clinicOn(o); }
-  allow read: if perm(o, 'accounts') || perm(o, 'reports') || supportOpen(o) || isOwner(o)
+  // a deleted entry leaves its audit copy, written in the same batch: auditLog/del-ledger-<id>-<at> (change spends: del-ledger-chg-<paymentId>)
+  function delAudit() { return 'del-ledger-' + l + (l.matches('^chg-.*') ? '' : '-' + string(resource.data.get('at', 0))); }
+  function audited() { return !exists(/databases/$(database)/documents/orgs/$(o)/auditLog/$(delAudit()))
+    && existsAfter(/databases/$(database)/documents/orgs/$(o)/auditLog/$(delAudit())); }
+  // A salary paid in cash has a nameless copy (ledger co-<salary entry id>, kind 'cashout') so the daily tally can count the money
+  // without showing who was paid. The Owner / Account Manager writes it, and it must agree with its salary entry.
+  function isCashOut(d) { return d.get('kind', '') == 'cashout'; }
+  function salaryAfter(id) { return getAfter(/databases/$(database)/documents/orgs/$(o)/ledger/$(id)).data; }
+  function mirrorOk() {
+    let m = request.resource.data;
+    return isOrgAdmin(o) && clinicOn(o) && l == 'co-' + m.link
+      && m.keys().hasOnly(['kind', 'category', 'amount', 'date', 'mode', 'paid', 'link', 'at'])
+      && m.category == 'Salary (cash)' && m.mode == 'cash' && m.paid == true
+      && salaryAfter(m.link).kind == 'expense' && salaryAfter(m.link).category == 'Staff salary'
+      && salaryAfter(m.link).mode == 'cash' && salaryAfter(m.link).get('paid', true) != false
+      && m.amount == salaryAfter(m.link).amount && m.date == salaryAfter(m.link).get('paidDate', salaryAfter(m.link).date);
+  }
+  // it goes only with its salary entry (or when that is no longer a cash payment)
+  function mirrorGone() { return !existsAfter(/databases/$(database)/documents/orgs/$(o)/ledger/$(resource.data.link))
+    || salaryAfter(resource.data.link).mode != 'cash' || salaryAfter(resource.data.link).get('paid', true) == false; }
+  // salary payment entries (staff name + amount): read and written by the Owner / Account Manager only
+  function isSalaryRow(d) { return d.get('kind', '') == 'expense' && d.get('category', '') == 'Staff salary'; }
+  function ledgerReader() { return perm(o, 'accounts') || isOwner(o) || supportOpen(o); }
+  allow read: if isOrgAdmin(o) && clinicOn(o);
+  allow get: if resource == null && ledgerReader();
+  // everyone else: two separate conditions, so a query by kind, or by expense category, can be proven free of salaries
+  allow read: if ledgerReader() && resource.data.kind != 'expense';
+  allow read: if ledgerReader() && resource.data.category != 'Staff salary';
+  allow read: if (perm(o, 'reports') && resource.data.get('category', '') != 'Staff salary')
     || (perm(o, 'petty') && resource.data.kind in ['petty', 'pettyspend'])
-    || (perm(o, 'tally') && resource.data.kind == 'expense');
+    // the daily tally: expenses other than salary, petty cash top-ups and consultant payments taken from the drawer
+    || (perm(o, 'tally') && ((resource.data.kind == 'expense' && resource.data.category != 'Staff salary') || resource.data.kind in ['petty', 'cpayout', 'cashout']));
   // the Chief doctor (owner) may enter the per-patient cost of a consultant's visit (ledger id cf-<appointmentId>)
-  allow create: if pettyAdmin() || (perm(o, 'accounts') && request.resource.data.get('fix', false) != true)
+  allow create: if (isCashOut(request.resource.data) && mirrorOk()) || (!isCashOut(request.resource.data) && (
+    pettyAdmin() || (!isSalaryRow(request.resource.data) && (
+    (perm(o, 'accounts') && request.resource.data.get('fix', false) != true)
     || (perm(o, 'petty') && isPetty(request.resource.data) && request.resource.data.get('fix', false) != true)
     || (isOwner(o) && l == 'cf-' + request.resource.data.appointmentId && request.resource.data.kind == 'expense')
     // billing: a patient's change taken from the petty box (ledger chg-<paymentId>, written with the payment)
-    || (perm(o, 'billing') && l == 'chg-' + request.resource.data.paymentId && request.resource.data.kind == 'pettyspend' && request.resource.data.change == true);
-  allow update: if pettyAdmin() || (perm(o, 'accounts') && !isPetty(resource.data) && !isPetty(request.resource.data))
-    || (isOwner(o) && l == 'cf-' + request.resource.data.appointmentId && request.resource.data.kind == 'expense' && resource.data.appointmentId == request.resource.data.appointmentId);
-  allow delete: if pettyAdmin() || (perm(o, 'accounts') && !isPetty(resource.data)) || (isOwner(o) && l == 'cf-' + resource.data.appointmentId)
-    || (perm(o, 'billing') && l == 'chg-' + resource.data.paymentId && resource.data.get('change', false) == true);    // deleting the payment gives the change back
+    || (perm(o, 'billing') && l == 'chg-' + request.resource.data.paymentId && request.resource.data.kind == 'pettyspend' && request.resource.data.change == true
+      && existsAfter(/databases/$(database)/documents/orgs/$(o)/payments/$(request.resource.data.paymentId)))))));
+  allow update: if (isCashOut(resource.data) && isCashOut(request.resource.data) && mirrorOk())
+    || (!isCashOut(resource.data) && !isCashOut(request.resource.data) && (
+      pettyAdmin() || (!isSalaryRow(resource.data) && !isSalaryRow(request.resource.data) && (
+        (perm(o, 'accounts') && !isPetty(resource.data) && !isPetty(request.resource.data))
+        || (isOwner(o) && l == 'cf-' + request.resource.data.appointmentId && request.resource.data.kind == 'expense' && resource.data.appointmentId == request.resource.data.appointmentId)))));
+  allow delete: if (isCashOut(resource.data) && pettyAdmin() && mirrorGone())
+    || (!isCashOut(resource.data)
+      && (pettyAdmin() || (perm(o, 'accounts') && !isPetty(resource.data)) || (isOwner(o) && l == 'cf-' + resource.data.appointmentId)
+        || (perm(o, 'billing') && l == 'chg-' + resource.data.paymentId && resource.data.get('change', false) == true))   // deleting the payment gives the change back
+      && audited()
+      && (!isSalaryRow(resource.data) || pettyAdmin())
+      // a salary entry takes its cash-out copy with it
+      && (resource.data.get('category', '') != 'Staff salary' || !existsAfter(/databases/$(database)/documents/orgs/$(o)/ledger/$('co-' + l))));
 }
 // Audit log: a copy of every deleted money record (ledger entries, tallies). Write-once: nobody can change or remove it.
 match /auditLog/{x} {
-  allow read: if perm(o, 'accounts') || isOwner(o) || supportOpen(o);
-  allow create: if (perm(o, 'accounts') || perm(o, 'tally') || perm(o, 'petty') || isOwner(o)) && request.resource.data.by == request.auth.token.email;
+  // copies of deleted salary entries are the Owner / Account Manager's only (same shape of conditions as the ledger)
+  function auditReader() { return perm(o, 'accounts') || isOwner(o) || supportOpen(o); }
+  allow read: if isOrgAdmin(o) && clinicOn(o);
+  allow read: if auditReader() && resource.data.coll != 'ledger';
+  allow read: if auditReader() && resource.data.data.kind != 'expense';
+  allow read: if auditReader() && resource.data.data.category != 'Staff salary';
+  allow create: if (perm(o, 'accounts') || perm(o, 'tally') || perm(o, 'petty') || isOwner(o)
+    || (perm(o, 'billing') && x.matches('^del-ledger-chg-.*'))) && request.resource.data.by == request.auth.token.email;
   allow update, delete: if false;
 }
 match /ledgerDocs/{l} {
@@ -151,7 +238,11 @@ match /ledgerDocs/{l} {
 }
 match /tallies/{d} {
   allow read: if perm(o, 'accounts') || perm(o, 'tally') || perm(o, 'reports') || supportOpen(o);
-  allow write: if perm(o, 'accounts') || perm(o, 'tally');
+  // a saved tally changes only by adding to its history (what it was before); deleting is for Accounts
+  allow create: if perm(o, 'accounts') || perm(o, 'tally');
+  allow update: if (perm(o, 'accounts') || perm(o, 'tally'))
+    && request.resource.data.get('history', []).size() > resource.data.get('history', []).size();
+  allow delete: if perm(o, 'accounts');
 }
 match /vendors/{v} {
   allow read: if perm(o, 'accounts') || perm(o, 'reports') || supportOpen(o);

@@ -133,7 +133,7 @@ function asApprove(d){
   const tip = x => [x.addedByName && x.addedByName !== x.name ? 'Added by ' + x.addedByName : ''].concat((x.history || []).map(h => `${fmt(h.at)} ${h.by}: ${h.change}${h.reason ? ' (' + h.reason + ')' : ''}`)).filter(Boolean).join('\n');
   const amount = x => { if (!money || x.status === 'rejected' || x.status === 'void') return '';
     const m = asMoney(x, d.pay);
-    if (asOwner() && A.incEdit === x.id) return `<label class="asinc">₹ per tooth <input type="number" data-asunit data-q="${m.qty}" min="0" step="10" value="${m.unit}" autofocus></label>`;
+    if (asOwner() && A.incEdit === x.id) return `<label class="asinc">₹ per tooth <input type="text" inputmode="decimal" data-asunit data-q="${m.qty}" value="${m.unit}" autofocus></label>`;
     return `<${asOwner() ? 'button class="asamt" data-asincedit title="Change the ₹ per tooth"' : 'span class="asamt"'}><b>${inr(m.total)}</b>${m.qty > 1 ? `<small>${inr(m.unit)} × ${m.qty}</small>` : ''}</${asOwner() ? 'button' : 'span'}>`; };
   const card = x => { const t = asTrOf(x, d.tr), tn = t ? teethIn(t.tooth) : [], others = all.filter(y => y.id !== x.id && x.patientId && y.patientId === x.patientId), hist = (x.history || []).length;
     return `<div class="ascard" data-as="${esc(x.id)}" title="${esc(tip(x))}">
@@ -186,14 +186,14 @@ function asIncentives(d){
     const p = people[A.person] || {name:'', m:[], all:[]}, M = p.m.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
     return `${asChips(d.dir, A.person, 'data-asperson')}<div class="as-card as-tot"><div><span class="stat">${esc(p.name || (asChipList(d.dir).find(x => x.uid === A.person) || {}).name || '')} · ${esc(monthLabel(A.month))}</span><b>${inr(sum(M))}</b></div><div><b class="as-mid">${M.length}</b><span class="stat">approved assists</span></div><div><b class="as-mid">${inr(sum(p.all))}</b><span class="stat">earned so far</span></div></div>
       <div class="awrap"><table class="atbl"><thead><tr><th>Date</th><th>Patient</th><th>Treatment</th><th>Doctor</th><th>Note</th><th class="num">Incentive (₹ per tooth)</th></tr></thead><tbody>
-      ${M.map(x => `<tr data-as="${esc(x.id)}">${asRow(x, `<td class="num">${(m => asOwner() ? `<span class="asinc"><input type="number" data-asunit data-q="${m.qty}" min="0" step="10" value="${m.unit}" title="₹ per tooth">${m.qty > 1 ? ` × ${m.qty} = <b>${inr(m.total)}</b>` : ''}</span>` : inr(m.total))(asMoney(x, d.pay))}</td>`)}</tr>`).join('') || '<tr><td colspan="6" class="stat">No approved assists this month.</td></tr>'}
+      ${M.map(x => `<tr data-as="${esc(x.id)}">${asRow(x, `<td class="num">${(m => asOwner() ? `<span class="asinc"><input type="text" inputmode="decimal" data-asunit data-q="${m.qty}" value="${m.unit}" title="₹ per tooth">${m.qty > 1 ? ` × ${m.qty} = <b>${inr(m.total)}</b>` : ''}</span>` : inr(m.total))(asMoney(x, d.pay))}</td>`)}</tr>`).join('') || '<tr><td colspan="6" class="stat">No approved assists this month.</td></tr>'}
       </tbody></table></div>`;
   }
   return `${asChips(d.dir, '', 'data-asperson')}<div class="as-card as-tot"><div><span class="stat">Total incentive · ${esc(monthLabel(A.month))}</span><b>${inr(P.reduce((s, p) => s + sum(p.m), 0))}</b></div><div><b class="as-mid">${P.reduce((s, p) => s + p.m.length, 0)}</b><span class="stat">approved assists</span></div><div><b class="as-mid">${inr(P.reduce((s, p) => s + sum(p.all), 0))}</b><span class="stat">earned so far</span></div></div>
     <div class="awrap"><table class="atbl"><thead><tr><th>Staff</th><th class="num">Approved (month)</th><th class="num">Incentive (month)</th><th class="num">Approved so far</th><th class="num">Earned so far</th></tr></thead><tbody>
       ${P.map(p => `<tr class="clk" data-asperson="${esc(p.uid)}"><td><b>${esc(p.name)}</b></td><td class="num">${p.m.length}</td><td class="num"><b>${inr(sum(p.m))}</b></td><td class="num">${p.all.length}</td><td class="num">${inr(sum(p.all))}</td></tr>`).join('') || '<tr><td colspan="5" class="stat">No approved assists yet.</td></tr>'}
     </tbody></table></div>
-    <p class="stat" style="margin-top:10px">₹ per tooth for each treatment: Clinic setup → Patient assist incentives.</p>`;
+    <p class="stat" style="margin-top:10px">₹ per tooth for each treatment: Clinic setup → Treatment incentives.</p>`;
 }
 async function asSubmit(){
   const {F} = cloud, oc = orgCtx(), ty = $('#asType').value, pat = $('#asPat').value.trim();

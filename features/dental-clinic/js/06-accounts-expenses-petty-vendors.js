@@ -9,9 +9,9 @@ function expForm(pre, vendorType){
       : `<label>Category<select id="exCat">${cats.map(c => `<option${c === pre.category ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
          <label class="grow">Description *<input id="exDesc" value="${esc(pre.desc || '')}" placeholder="e.g. October rent, EB bill Sep–Oct"></label>`}
     <label>For month<input type="month" id="exSvc" value="${esc(sm)}" title="The month this expense belongs to (service month)"></label>
-    <label>Amount (₹) *<input type="number" id="exAmt" min="1" value="${pre.amount || ''}"></label>
+    <label>Amount (₹) *<input type="text" inputmode="decimal" id="exAmt" value="${pre.amount || ''}"></label>
     <label>Bill / invoice no.<input id="exBill" placeholder="optional"></label>
-    <label>GST in bill (₹)<input type="number" id="exGst" min="0" placeholder="0"></label>
+    <label>GST in bill (₹)<input type="text" inputmode="decimal" id="exGst" placeholder="0"></label>
     <label>Payment<select id="exMode"><option value="unpaid">Not paid yet</option>${PMODES.map(([m, l]) => `<option value="${m}"${!vendorType && m === 'cash' && pre.paid !== false ? ' selected' : ''}>Paid · ${l}</option>`).join('')}</select></label>
     <label>Paid on<input type="date" id="exPaidOn" value="${todayKey}" max="${todayKey}" title="Date the money was paid"></label>
     <label>Due date<input type="date" id="exDue" value="${esc(pre.dueDate || dueFor(sm))}" title="When it must be paid by (default: the ${dueDayOf()}th of the next month)"></label>
@@ -25,13 +25,16 @@ const EXP_COL = {lab:'#0EA5E9', materials:'#8B5CF6', consult:'#F59E0B', salary:'
 function accExpenses(d){
   const a = cl.acc, w = canW('accounts'), f = a.ef = a.ef || {}, led = (d.led || []), fees = d.fees || [];
   // every source in one list, by the month each expense is for (or by date when a date range is picked)
-  const months = f.from && f.to ? [...new Set(days(f.from, f.to).map(k => k.slice(0, 7)))] : [a.month];
-  let all = months.flatMap(m => expensesOf(led, fees, m, {petty:true}));
-  if (f.from && f.to) all = all.filter(x => (x.date || '') >= f.from && (x.date || '') <= f.to);
+  // a date range looks at every expense, fee and top-up on record (not only the months loaded for the page)
+  const range = !!(f.from && f.to), byId = xs => [...new Map(xs.map(x => [x.id, x])).values()];
+  const src = range ? byId(led.concat(d.expAll || [], d.pin || [])) : led, srcFees = range ? d.cfeesAll || fees : fees;
+  const months = range ? [...new Set(src.concat(srcFees).map(svcMonth))] : [a.month];
+  let all = months.flatMap(m => expensesOf(src, srcFees, m, {petty:true}));
+  if (range) all = all.filter(x => (x.date || '') >= f.from && (x.date || '') <= f.to);
   const rows = all.filter(x => (!f.src || x.source === f.src) && (!f.cat || x.category === f.cat) && (!f.mode || (x.mode || '') === f.mode)
     && (!f.st || (f.st === 'paid' ? x.src === 'ledger' && x.paid !== false : f.st === 'unpaid' ? x.paid === false : f.st === 'overdue' ? payState(x) === 'overdue' : true)))
     .sort((x, y) => String(y.date).localeCompare(String(x.date)));
-  const total = paidSum(all), bySrc = Object.keys(EXP_SRC).map(k => [k, paidSum(all.filter(x => x.source === k))]);
+  const total = paidSum(all), bySrc = Object.keys(EXP_SRC).filter(k => k !== 'salary' || isOwner()).map(k => [k, paidSum(all.filter(x => x.source === k))]);
   // outstanding: unpaid bills (any month), consultant balances, salary still to pay for a finished month
   const unpaid = (d.expAll || []).filter(x => x.paid === false).sort((x, y) => xDue(x).localeCompare(xDue(y))), overdue = unpaid.filter(x => payState(x) === 'overdue');
   const cons = cl.doctors.filter(x => x.type === 'consultant').map(c => { const fe = (d.cfeesAll || []).filter(t => t.doctorId === c.id).reduce((s2, t) => s2 + (+t.consultantFee || 0), 0) + paidSum((d.cfeeManual || []).filter(x => x.doctorId === c.id));
@@ -63,7 +66,7 @@ function accExpenses(d){
       return `<tr${x.src === 'ledger' ? ` data-led="${esc(x.id)}"` : ''} class="${a.hl && a.hl === x.id ? 'hlrow' : ''}"><td class="nowrap">${esc(fmtDM(x.date))}${svcMonth(x) !== (x.date || '').slice(0, 7) ? `<span class="sub2">for ${esc(monthLabel(svcMonth(x)).split(' ')[0])}</span>` : ''}</td>
         <td><b>${esc(x.category || '')}</b>${detail(x) ? `<span class="sub2">${esc(detail(x))}</span>` : ''}</td>
         <td><a class="srcl0" data-at="${EXP_SRC[x.source][1]}" href="#/clinic/accounts/${EXP_SRC[x.source][1]}" title="Open ${EXP_SRC[x.source][0]}">${tag(x.source)}</a></td>
-        <td>${esc((PMODES.find(m => m[0] === x.mode) || [0, ''])[1])}</td><td>${x.src === 'fee' ? '<span class="stat">see Consultants</span>' : payPill(x)}</td><td class="num"><b>${inr(x.amount)}</b></td>
+        <td>${esc((PMODES.find(m => m[0] === x.mode) || [0, ''])[1])}</td><td>${x.src === 'fee' || (x.doctorId && !x.vendorId) ? '<span class="stat">see Consultants</span>' : payPill(x)}</td><td class="num"><b>${inr(x.amount)}</b></td>
         <td class="nowrap">${x.src === 'ledger' ? billCell(x) : ''}${w && x.src === 'ledger' && x.paid === false ? ' <button class="primary sm" data-billpay>Mark paid</button>' : ''}${w && own ? ' <button class="ghost xdel" data-ldel title="Delete (a copy is kept in the audit log)">✕</button>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="stat">No expenses for this selection.</td></tr>'}
     </tbody></table></div>
     `;

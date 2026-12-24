@@ -88,3 +88,5 @@
   .og-row{grid-template-columns:34px minmax(0,1fr) auto auto}.og-row .og-acc{display:none}
   .og-two{grid-template-columns:1fr}.og-line{grid-template-columns:1fr}.og-line select{min-width:0;width:100%}.og-acts{justify-content:flex-start}
 }
+
+.og-2adm{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}.og-2adm .stat{flex:1}.og-2adm button{flex:none;width:auto}

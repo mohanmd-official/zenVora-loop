@@ -1,9 +1,15 @@
+// Salary and overtime rate: the Owner / Account Manager only (not in members/, which Managers and Proxy staff read)
+match /pay/{uid} {
+  allow read, write: if isOrgAdmin(o);
+}
+
 // Attendance (feature: attendance). Staff check-ins are stamped with server time.
 match /attendance/{uid}/events/{eventId} {
   allow read: if (hasFeature(o, 'attendance')
                   && (isOrgManager(o) || isProxy(o) || (signedIn() && request.auth.uid == uid && isMember(o))))
     || supportOpen(o);
-  allow create: if hasFeature(o, 'attendance') && (isOrgManager(o)
+  // a Manager adds punches for others; on their own record only a check-in / out stamped by the server, like anyone else
+  allow create: if hasFeature(o, 'attendance') && (isOrgAdmin(o) || (isOrgManager(o) && request.auth.uid != uid)
     || (signedIn() && request.auth.uid == uid && isMember(o)
         && request.resource.data.keys().hasOnly(['type', 'at', 'src'])
         && request.resource.data.type in ['in', 'out']
@@ -26,7 +32,18 @@ match /attendance/{uid}/events/{eventId} {
         && regAfter(o, request.resource.data.reg).status == 'approved'
         && regAfter(o, request.resource.data.reg).decidedBy == request.auth.uid
         && request.resource.data.at.toMillis() == regAfter(o, request.resource.data.reg).get(request.resource.data.type == 'in' ? 'inAt' : 'outAt', -1)));
-  allow update, delete: if hasFeature(o, 'attendance') && isOrgManager(o);
+  // a Manager corrects other people's punches, never their own (their pay follows from them)
+  allow update, delete: if hasFeature(o, 'attendance') && (isOrgAdmin(o) || (isOrgManager(o) && request.auth.uid != uid));
+}
+
+// Trace of manager corrections: the day's times before and after, written with the change. Nobody can alter or delete it.
+match /attendance/{uid}/edits/{editId} {
+  allow read: if (hasFeature(o, 'attendance')
+                  && (isOrgManager(o) || isProxy(o) || (signedIn() && request.auth.uid == uid && isMember(o))))
+    || supportOpen(o);
+  allow create: if hasFeature(o, 'attendance') && (isOrgAdmin(o) || (isOrgManager(o) && request.auth.uid != uid))
+    && request.resource.data.by == request.auth.token.email;
+  allow update, delete: if false;
 }
 
 // Attendance regularization requests: the person (or a Proxy attendance person for them) asks;
@@ -54,7 +71,7 @@ match /attRegs/{r} {
 match /attLeaves/{r} {
   allow read: if hasFeature(o, 'attendance') && isMember(o)
     && (resource.data.uid == request.auth.uid || resource.data.by == request.auth.uid
-        || resource.data.approver == request.auth.uid || isOrgAdmin(o) || isProxy(o));
+        || resource.data.approver == request.auth.uid || isOrgManager(o) || isProxy(o));     // Managers: so leave never reads as absent
   allow create: if hasFeature(o, 'attendance') && isMember(o)
     && request.resource.data.status == 'pending'
     && request.resource.data.by == request.auth.uid

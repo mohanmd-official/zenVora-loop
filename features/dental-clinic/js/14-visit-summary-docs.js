@@ -14,7 +14,7 @@ const doseTxt = d => DOSE.map(([k]) => d && d[k] ? 1 : 0).join('-');
 const medDose = t => DOSE.some(([k]) => t.dose && t.dose[k]) ? `${doseTxt(t.dose)} <span class="stat">${esc(DOSE.filter(([k]) => t.dose[k]).map(d => d[1]).join(', '))}</span>` : '<span class="stat">—</span>';
 async function clOpenSummary(appt, completing, back){
   cl.sum = {appt, completing, back:back || '', T:null};
-  $('#clOv').classList.add('on'); $('#clOvBody').innerHTML = '<div class="empty">Loading…</div>';
+  $('#clOv').dataset.dirty = ''; $('#clOv').classList.add('on'); $('#clOvBody').innerHTML = '<div class="empty">Loading…</div>';
   try { cl.sum.T = (can('treatments') || can('billing')) ? docsOf(await cloud.F.getDocs(cloud.F.query(cCol('treatments'), cloud.F.where('appointmentId', '==', appt.id)))) : []; }
   catch(e){ if (cl.sum) cl.sum.T = []; }
   if (cl.sum && appt.billId){ try { const bs = await cloud.F.getDoc(cDoc('bills', appt.billId)); const bb = bs.exists() ? Object.assign({id:bs.id}, bs.data()) : null; if (cl.sum && bb && billLive(bb) && bb.status !== 'draft') cl.sum.locked = bb; } catch(e){} }
@@ -23,23 +23,23 @@ async function clOpenSummary(appt, completing, back){
 }
 function sumRow(i, a, t){
   const types = cl.types.filter(x => x.active !== false || (t && x.id === t.typeId));
-  const doc = t ? t.doctorId : a.doctorId, cons = (cl.doctors.find(x => x.id === doc) || {}).type === 'consultant', pct = !!(t && t.discPct);
+  const doc = t ? t.doctorId : a.doctorId, cons = (cl.doctors.find(x => x.id === doc) || {}).type === 'consultant', pct = !!(t && t.discPct) && Math.round((+t.cost || 0) * t.discPct / 100) === Math.round(+t.discount || 0);   // a % that no longer matches (bill edited) is dropped
   const det = t ? [t.tooth ? 'Tooth ' + t.tooth : '', dName(doc), {completed:'Completed', progress:'In progress', planned:'Planned'}[t.status] || ''].filter(Boolean).join(' · ') : '';
   return `<div class="srowf" data-sr="${i}"${t ? ` data-tid="${esc(t.id)}"` : ''}>
     <div class="sr-main"><select data-sf="type" class="srch">${t ? '' : '<option value="">— Treatment * —</option>'}${types.map(x => `<option value="${esc(x.id)}" data-cost="${+x.cost || 0}"${t && x.id === t.typeId ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-    <input type="number" data-sf="cost" min="0" step="50" value="${t ? +t.cost || 0 : ''}" placeholder="Cost ₹ *">
+    <input type="text" inputmode="decimal" data-sf="cost" value="${t ? +t.cost || 0 : ''}" placeholder="Cost ₹ *">
     <button type="button" class="danger" data-srdel title="Remove">✕</button></div><div class="snet" data-sf="net"></div>
     <details class="sr-more"><summary>${esc(det || 'Tooth, doctor, discount, status')}</summary><div class="sr-det">
     <input data-sf="tooth" data-teeth placeholder="Tooth" autocomplete="off" value="${t ? esc(t.tooth || '') : ''}">
     <select data-sf="doc">${docOpts(doc, '— Doctor —')}</select>
     ${asPicker(t)}
-    <span class="dsc"><input type="number" data-sf="disc" min="0" step="1" value="${t ? (pct ? +t.discPct : +t.discount || '') : ''}" placeholder="Disc."><select data-sf="dtype" title="Discount in ₹ or %"><option value="flat"${pct ? '' : ' selected'}>₹</option><option value="pct"${pct ? ' selected' : ''}>%</option></select></span>
+    <span class="dsc"><input type="text" inputmode="decimal" data-sf="disc" value="${t ? (pct ? +t.discPct : +t.discount || '') : ''}" placeholder="Disc."><select data-sf="dtype" title="Discount in ₹ or %"><option value="flat"${pct ? '' : ' selected'}>₹</option><option value="pct"${pct ? ' selected' : ''}>%</option></select></span>
     <select data-sf="status">${[['completed', 'Completed'], ['progress', 'In progress'], ['planned', 'Planned']].map(([k, l]) => `<option value="${k}"${t && t.status === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
-    <input type="number" data-sf="fee" min="0" step="50" placeholder="Consultant fee" value="${t && +t.consultantFee ? +t.consultantFee : ''}"${cons ? '' : ' hidden'}>
+    <input type="text" inputmode="decimal" data-sf="fee" placeholder="Consultant fee" value="${t && +t.consultantFee ? +t.consultantFee : ''}"${cons ? '' : ' hidden'}>
     </div></details></div>`;
 }
 // a row's discount in ₹ (a % is of the cost)
-const rowDisc = r => { const g = k => r.querySelector(`[data-sf="${k}"]`), cost = +g('cost').value || 0, v = Math.max(0, +g('disc').value || 0); return Math.min(cost, Math.round(g('dtype').value === 'pct' ? cost * Math.min(100, v) / 100 : v)); };
+const rowDisc = r => { const g = k => r.querySelector(`[data-sf="${k}"]`), cost = parseAmt(g('cost').value) || 0, v = parseAmt(g('disc').value) || 0; return Math.min(cost, g('dtype').value === 'pct' ? Math.round(cost * Math.min(100, v) / 100) : v); };
 /* "Assisted by" for one treatment: a select like the doctor's (None or a name); "+" adds another assistant */
 const asSel = uid => `<select data-asel><option value="">— Assistant —</option>${(cl.dir || []).filter(p => p.uid === uid || asIsElig(p.uid)).map(p => `<option value="${esc(p.uid)}"${p.uid === uid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
 function asPicker(t){
@@ -49,9 +49,10 @@ function asPicker(t){
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-asplus]'); if (b) b.insertAdjacentHTML('beforebegin', asSel('')); });
 function medRow(i, m){
-  const meds = (cl.meds || []).filter(x => x.active !== false || (m && x.id === m.medId)), d = (m && m.dose) || {};
+  // a saved medicine keeps its own price (it may have been changed on the bill screen): the list price applies only to a new choice
+  const meds = (cl.meds || []).filter(x => x.active !== false || (m && x.id === m.medId)).map(x => m && x.id === m.medId && m.unitPrice != null ? Object.assign({}, x, {price:+m.unitPrice || 0}) : x), d = (m && m.dose) || {};
   return `<div class="mrow" data-mr="${i}"${m ? ` data-tid="${esc(m.id)}"` : ''}>
-    <div class="sr-main"><select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select><b data-mf="cost" class="num">${m ? inr(m.cost) : '₹0'}</b><button type="button" class="danger" data-mrdel title="Remove">✕</button></div>
+    <div class="sr-main"><select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr2(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select><b data-mf="cost" class="num">${m ? inr2(m.cost) : '₹0'}</b><button type="button" class="danger" data-mrdel title="Remove">✕</button></div>
     <details class="sr-more"${m ? '' : ' open'}><summary>${m ? esc([DOSE.filter(([k]) => d[k]).map(([, l]) => l).join('-'), m.days ? m.days + ' days' : '', m.qty ? 'qty ' + m.qty : ''].filter(Boolean).join(' · ') || 'Dose, days, quantity') : 'Dose, days, quantity'}</summary><div class="sr-det">
     <span class="dose">${DOSE.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-mf="${k}"${d[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}</span>
     <input type="number" data-mf="days" min="1" max="120" value="${m ? +m.days || '' : ''}" placeholder="Days" title="How many days">
@@ -63,7 +64,7 @@ function medCalc(row){
   const ticks = DOSE.filter(([k]) => g(k).checked).length, days = +g('days').value || 0;
   if (/tablet|capsule/i.test(unit)){ if (ticks && days) g('qty').value = ticks * days; }
   else if (unit && !g('qty').value) g('qty').value = 1;
-  g('cost').textContent = inr((+g('qty').value || 0) * price);
+  g('cost').textContent = inr2((+g('qty').value || 0) * price);
 }
 const medTotal = () => [...document.querySelectorAll('#smMeds [data-mr]')].reduce((s, r) => { const o = r.querySelector('[data-mf="med"]').selectedOptions[0]; return s + (o && o.value ? (+r.querySelector('[data-mf="qty"]').value || 0) * (+o.dataset.price || 0) : 0); }, 0);
 function clSummaryForm(){
@@ -79,7 +80,7 @@ function clSummaryForm(){
         <button type="button" id="smAdd" style="margin-top:4px">+ Add treatment</button></div>
         <div class="fhead" style="margin:16px 0 4px">Medicines<span class="sp"></span><label class="ckl nox"><input type="checkbox" id="smNoMed"${noMed ? ' checked' : ''}> No medicine</label></div>
         <div id="smMedArea"${noMed ? ' hidden' : ''}><div id="smMeds">${MM.map((m, i) => medRow(i, m)).join('')}</div>
-        <div class="btnrow"><button type="button" id="smMedAdd">+ Add medicine</button>${(cl.meds || []).filter(x => x.active !== false).length ? '' : ''}<span class="sp"></span><span class="stat">Medicines total <b id="smMedTot">${inr(MM.reduce((s, m) => s + (+m.cost || 0), 0))}</b></span></div></div>`
+        <div class="btnrow"><button type="button" id="smMedAdd">+ Add medicine</button>${(cl.meds || []).filter(x => x.active !== false).length ? '' : ''}<span class="sp"></span><span class="stat">Medicines total <b id="smMedTot">${inr2(MM.reduce((s, m) => s + (+m.cost || 0), 0))}</b></span></div></div>`
       : locked ? `<p class="stat">🔒 The treatments are on bill <b>${esc(locked.billNo)}</b> (${BST[locked.status][0]}). To change them, cancel that bill in the patient's Bills tab, then issue a fresh one.</p>` : '<p class="stat">Treatments and medicines are added by a doctor (you don\'t have Treatments access).</p>'}
       ${w ? `<div class="smtot" id="smTotals"><div><span>Cost</span><b data-tt="cost">₹0</b></div><i>−</i><div><span>Discount</span><b data-tt="disc">₹0</b></div><i>+</i><div><span>Medicines</span><b data-tt="md">₹0</b></div><i>=</i><div class="all"><span>Total</span><b data-tt="all">₹0</b></div></div>` : ''}
       <label class="stat" style="display:block;margin-top:14px">Notes<textarea id="smNotes" rows="3" style="width:100%" placeholder="Findings, what was done, plan…">${esc(notes)}</textarea></label>
@@ -94,15 +95,26 @@ async function clSaveSummary(){
   const noTr = !!($('#smNoTr') && $('#smNoTr').checked), noMed = !!($('#smNoMed') && $('#smNoMed').checked), noCost = noTr && noMed;
   const notes = ($('#smNotes') || {}).value.trim(), skipDesc = !noCost && !!($('#smSkipDesc') && $('#smSkipDesc').checked);
   if (noCost && !notes) return info('No treatment and no medicine: write the description of what was done.');
-  const rows = w && !noTr ? [...document.querySelectorAll('#smRows [data-sr]')].map(r => { const v = k => r.querySelector(`[data-sf="${k}"]`).value; return {tid:r.dataset.tid || '', uids:[...new Set([...r.querySelectorAll('[data-asel]')].map(c => c.value).filter(Boolean))], typeId:v('type'), tooth:v('tooth').trim(), doctorId:v('doc'), costRaw:v('cost').trim(), cost:Math.max(0, +v('cost') || 0), discount:rowDisc(r), discPct:v('dtype') === 'pct' ? Math.min(100, Math.max(0, +v('disc') || 0)) : 0, status:v('status'), fee:Math.max(0, +v('fee') || 0)}; }) : [];
+  const rows = w && !noTr ? [...document.querySelectorAll('#smRows [data-sr]')].map(r => { const v = k => r.querySelector(`[data-sf="${k}"]`).value; return {tid:r.dataset.tid || '', uids:[...new Set([...r.querySelectorAll('[data-asel]')].map(c => c.value).filter(Boolean))], typeId:v('type'), tooth:v('tooth').trim(), doctorId:v('doc'), costRaw:v('cost').trim(), cost:parseAmt(v('cost')) || 0, bad:['cost', 'disc', 'fee'].some(k => isNaN(parseAmt(v(k)))), discount:rowDisc(r), discPct:v('dtype') === 'pct' ? Math.min(100, parseAmt(v('disc')) || 0) : 0, status:v('status'), fee:parseAmt(v('fee')) || 0}; }) : [];
   const filled = rows.filter(r => r.typeId);
   if (w && toBill && !noTr && !filled.length) return info('Add the treatment done with its cost, or tick "No treatment".');
   if (filled.some(r => r.costRaw === '')) return info('Enter the cost for each treatment.');
+  if (filled.some(r => r.bad)) return info('Enter cost, discount and fee as numbers, e.g. 6000 or 4500.50.');
   if (filled.some(r => !r.doctorId)) return info('Choose the doctor for each treatment.');
   const meds = w && !noMed ? [...document.querySelectorAll('#smMeds [data-mr]')].map(r => { const g = k => r.querySelector(`[data-mf="${k}"]`), o = g('med').selectedOptions[0];
     return {tid:r.dataset.tid || '', medId:g('med').value, dose:Object.fromEntries(DOSE.map(([k]) => [k, g(k).checked])), days:Math.max(0, +g('days').value || 0), qty:Math.max(0, +g('qty').value || 0), price:o && o.value ? +o.dataset.price || 0 : 0, unit:o && o.value ? o.dataset.unit || '' : ''}; }).filter(m => m.medId) : [];
   if (meds.some(m => !m.qty)) return info('For each medicine, tick when to take it and enter the number of days.');
   if (!notes && !skipDesc) return info('Write the notes, or tick "Add notes later".');
+  // "Book the next visit": same rules as booking (not in the past, ask on a clash), checked before anything is saved
+  if ($('#smNext') && $('#smNext').checked){
+    const nd = $('#smNDate').value, nt = $('#smNTime').value;
+    if (!nd || !nt) return info('Choose the date and time of the next visit, or switch it off.');
+    if (nd < todayKey) return info('The next visit can\'t be on a past day.');
+    if (S.checking) return; S.checking = true;
+    const clash = apClash(await dayAppts(nd), a.doctorId, nt, a.duration, a.id); S.checking = false;
+    if (cl.sum !== S) return;
+    if (clash && !confirm(`${dName(a.doctorId)} already has ${clash.patientName} on ${fmtShort(nd)} at ${hm12(clash.time)}. Book anyway?`)) return;
+  }
   try {
     if (w){
       const keep = new Set(filled.map(r => r.tid).concat(meds.map(m => m.tid)).filter(Boolean));   // ticking "No treatment" / "No medicine" removes this visit's entries of that kind
@@ -117,7 +129,7 @@ async function clSaveSummary(){
       }
       for (const m of meds){
         const md = (cl.meds || []).find(x => x.id === m.medId) || {name:''};
-        const d = {kind:'medicine', medId:m.medId, typeId:'', typeName:md.name, unit:m.unit, dose:m.dose, days:m.days, qty:m.qty, unitPrice:m.price, cost:Math.round(m.qty * m.price), discount:0, status:'completed', doctorId:a.doctorId, doctorName:dName(a.doctorId), consultantFee:0};
+        const d = {kind:'medicine', medId:m.medId, typeId:'', typeName:md.name, unit:m.unit, dose:m.dose, days:m.days, qty:m.qty, unitPrice:m.price, cost:r2(m.qty * m.price), discount:0, status:'completed', doctorId:a.doctorId, doctorName:dName(a.doctorId), consultantFee:0};
         if (m.tid) await F.updateDoc(cDoc('treatments', m.tid), d); else await F.addDoc(cCol('treatments'), Object.assign({}, base, d, {tooth:'', notes:'', createdAt:now, by}));
       }
     }
@@ -154,7 +166,7 @@ function clDocs(){
       <button class="primary" type="submit" id="dkBtn">Upload</button>
     </form></div>` : ''}
     ${cl.pD === null ? '<div class="empty">Loading…</div>' : D.length ? `<div class="docgrid">${D.map(x => `<div class="docc" data-doc2="${esc(x.id)}">
-        ${x.thumb ? `<img src="${x.thumb}" alt="">` : '<div class="pdfic">PDF</div>'}
+        ${safeSrc(x.thumb) ? `<img src="${esc(safeSrc(x.thumb))}" alt="">` : '<div class="pdfic">PDF</div>'}
         <div class="docm"><b>${esc(x.kind)}</b><span>${esc(fmtShort(x.date))}${x.title ? ' · ' + esc(x.title) : ''}</span>${x.treatmentId ? `<span class="stat">${esc(((T.find(t => t.id === x.treatmentId) || {}).typeName) || '')}</span>` : ''}</div>
         ${w ? '<button class="phdel" data-docdel title="Delete">✕</button>' : ''}</div>`).join('')}</div>` : '<div class="empty">No documents yet.</div>'}</div>`;
 }
@@ -178,10 +190,16 @@ async function clUploadDocs(){
 async function openStoredFile(ref, title){
   try {
     const s = await cloud.F.getDoc(ref); if (!s.exists()) return info('File not found.');
-    const d = s.data(), w = window.open('', '_blank'); if (!w) return info('Allow pop-ups to view files.');
-    if ((d.mime || '').includes('pdf')){ w.document.write(`<title>${esc(title)}</title><iframe src="${d.data}" style="border:0;position:fixed;inset:0;width:100%;height:100%"></iframe>`); }
-    else w.document.write(`<title>${esc(title)}</title><body style="margin:0;background:#111;display:grid;place-items:center;min-height:100vh"><img src="${d.data}" style="max-width:100%;max-height:100vh"></body>`);
-    w.document.close();
+    const d = s.data(), pdf = (d.mime || '').includes('pdf');
+    // only a base64 image / PDF is shown, built with DOM calls so nothing stored can become markup
+    const src = safeSrc(pdf ? String(d.data || '').replace(/^data:(application\/octet-stream)?;/, 'data:application/pdf;') : d.data);
+    if (!src || pdf !== src.startsWith('data:application/pdf')) return info("This file can't be shown.");
+    const w = window.open('', '_blank'); if (!w) return info('Allow pop-ups to view files.');
+    const doc = w.document, el = doc.createElement(pdf ? 'iframe' : 'img');
+    doc.title = title || ''; el.src = src;
+    el.style.cssText = pdf ? 'border:0;position:fixed;inset:0;width:100%;height:100%' : 'max-width:100%;max-height:100vh';
+    if (!pdf) doc.body.style.cssText = 'margin:0;background:#111;display:grid;place-items:center;min-height:100vh';
+    doc.body.appendChild(el);
   } catch(e){ info(errText(e)); }
 }
 

@@ -4,12 +4,13 @@ ZL.add({
   flags:[['attendance', 'Attendance', 'check-in / check-out'], ['payroll', 'Payroll', 'salary & payable (needs Attendance)', 'attendance']],
   views:{attendance:{render:renderAttendance, tab:'#attTab', on:() => feat('attendance'), key:'5'}},
   onView(v, from){ if (v === 'attendance' && from !== 'attendance') { att.key = ''; att.acctsOrg = ''; att.wk = null; } },
-  reset(){ attReset(); },
+  reset(){ attReset(); payBook.org = ''; payBook.map = {}; },
+  start(){ payLoad(); },                          // Owner / Account Manager: moves old pay keys out of member documents
   roleChanged(){ attReset(); },
   supportView(){ if (!feat('attendance')) return null; att.mode = 'team'; return 'attendance'; },
   expose(z){ Object.defineProperty(z, 'att', {get:() => att}); Object.assign(z, {attSummary, sessionsOf}); },
   // what other features may use (Clinic → Accounts → Staff salary works from attendance)
-  api:{attSummary, sessionsOf, attCol, attCfg, canManageAtt, payOn, titleOf, OFFS_PER_MONTH, SHORT_GRACE_MIN},
+  api:{attSummary, sessionsOf, attCol, attCfg, canManageAtt, canPayAtt, payLoad, payOn, titleOf, OFFS_PER_MONTH, SHORT_GRACE_MIN},
   home:{
     load:attHomeLoad, reset:attHomeReset, after(){ attTick(); },
     defaults:() => ['checkin', 'mark'],
@@ -31,7 +32,7 @@ ZL.add({
       const o = {}; if ($('#peAttReq')) o.attRequired = $('#peAttReq').checked; if ($('#peProxy')) o.attProxy = $('#peProxy').checked; if ($('#peWS')) o.att = wtRead('peW', (m || {}).att); return o;
     },
     titleTags:m => (m.attProxy && feat('attendance') ? ' <em class="rtag">Proxy attendance</em>' : '') + (feat('attendance') ? attRequired(m) ? `<span class="sub2">⏰ ${esc(shiftTxt(attCfg(m)))}</span>` : '<span class="sub2">Attendance not required</span>' : ''),
-    managerHint:() => feat('attendance') ? `sees and corrects everyone's attendance${feat('payroll') ? ' and pay' : ''}` : '',
+    managerHint:() => feat('attendance') ? "sees and corrects everyone's attendance" : '',
     employeeHint:() => feat('attendance') ? 'check-in' : '',
   },
 });

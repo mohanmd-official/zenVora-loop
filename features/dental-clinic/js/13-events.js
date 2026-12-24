@@ -65,7 +65,7 @@ function drawTooth(){
 function closeTooth(){ const pop = $('#toothPop'); if (pop) pop.classList.remove('on'); toothFor = null; }
 document.addEventListener('focusin', e => { if (toothFor && e.target !== toothFor && !(e.target.closest && e.target.closest('#toothPop'))) closeTooth(); });
 document.addEventListener('click', e => { if (e.target.matches && e.target.matches('input[data-teeth]')){ if (toothFor !== e.target) toothPop(e.target); return; } if (toothFor && !e.target.closest('#toothPop')) closeTooth(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && toothFor) closeTooth(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && toothFor){ closeTooth(); e.stopImmediatePropagation(); } });     // Esc on the tooth chart closes only the chart
 addEventListener('scroll', () => { if (!toothFor) return; const pop = $('#toothPop'), r = toothFor.getBoundingClientRect(); pop.style.top = (r.bottom + 6 + scrollY) + 'px'; }, true);
 function toothCost(el){                 // price of the chosen treatment × number of teeth
   const row = el.closest('.srowf');
@@ -78,7 +78,7 @@ document.addEventListener('change', e => { if (e.target.matches && e.target.matc
 
 /* reschedule by dragging an appointment tile (mouse, pen or touch) to another time slot (day view) or another day (week view) */
 { let D = null;
-  const clb = $('#clBody'), target = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('#clBody [data-slot], #clBody [data-dday]'); };
+  const clb = $('#clBody'), target = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('#clBody [data-slot], #clBody [data-drop], #clBody [data-dday]'); };
   const clear = () => document.querySelectorAll('.dropok,.achip.dragging,.ap-line.dragging').forEach(x => x.classList.remove('dropok', 'dragging'));
   clb.addEventListener('pointerdown', e => { if (e.button !== 0) return; const c = e.target.closest('.achip[data-drag], .ap-line[data-drag]'); if (!c) return; D = {id:c.dataset.appt, c, x:e.clientX, y:e.clientY, on:false}; });
   document.addEventListener('pointermove', e => {
@@ -98,12 +98,12 @@ document.addEventListener('change', e => { if (e.target.matches && e.target.matc
     const blockClick = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', blockClick, {capture:true, once:true}); setTimeout(() => document.removeEventListener('click', blockClick, true), 300);
     const t = e.type === 'pointerup' ? target(e.clientX, e.clientY) : null; clear();
     const a = (cl.appts || []).find(x => x.id === d.id); if (!t || !a) return renderClinic();
-    const time = t.dataset.slot || a.time, date = t.dataset.dday || a.date;
+    const time = t.dataset.slot || t.dataset.drop || a.time, date = t.dataset.dday || a.date;
     if (time === a.time && date === a.date) return renderClinic();
     if (date < todayKey) { info("Appointments can't be moved into the past."); return renderClinic(); }
-    const clash = (cl.appts || []).find(x => x.id !== d.id && x.doctorId === a.doctorId && x.date === date && x.time === time && x.status !== 'cancelled');
+    const clash = apClash((cl.appts || []).filter(x => x.date === date), a.doctorId, time, a.duration, d.id);     // by length, like booking
     if (clash && !confirm(`${dName(a.doctorId)} already has ${clash.patientName} at ${hm12(time)}. Move anyway?`)) return renderClinic();
-    const upd = {date, time, movedFrom:a.date + ' ' + a.time, movedAt:Date.now()}; if (a.status === 'missed') upd.status = 'scheduled';
+    const upd = {date, time, movedFrom:a.date + ' ' + a.time, movedAt:Date.now()}; if (a.status === 'missed'){ Object.assign(upd, {status:'scheduled', autoMissed:false}); autoMissed.delete(a.id); }
     try { await cloud.F.updateDoc(cDoc('appointments', d.id), upd); Object.assign(a, upd); info(`${a.patientName} moved to ${date === todayKey ? 'today' : fmtShort(date)} ${hm12(time)}.`); }
     catch(err){ info('Could not move: ' + errText(err)); }
     renderClinic();
@@ -148,14 +148,15 @@ $('#clBody').addEventListener('change', async e => {
   if (t.matches('[data-rpmode]')){ cl.rep.mode = t.value; document.activeElement.blur(); return renderClinic(); }
   if (t.matches('[data-rpdoc]')){ cl.rep.dfil = t.value; document.activeElement.blur(); return renderClinic(); }
   try {
+    if (t.matches('[data-cmamt],[data-asrate],[data-asunit],[data-medprice],[data-tycost]') && isNaN(parseAmt(t.value))) return info('Enter a number, e.g. 6000 or 4500.50.');
     if (t.matches('[data-tst]')){ await F.updateDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid), {status:t.value}); }
     if (t.id === 'stDueDay'){ const v = Math.round(+t.value || 0); if (v < 1 || v > 28) return info('Pick a day from 1 to 28.'); const m = ameta(); m.dueDay = v; await saveAMeta(m); cl.ameta = Object.assign({}, cl.ameta || {}, {dueDay:v}); info(`Payments are now due by day ${v} of the next month.`); clinicSync(true); return renderClinic(); }
-    if (t.matches('[data-cmamt]')){ const m = ameta(), c = m.commitments.find(x => x.id === t.closest('[data-cm]').dataset.cm); c.amount = Math.max(0, +t.value || 0); await saveAMeta(m); info('Saved.'); }
-    if (t.matches('[data-asrate]')){ const rates = Object.assign({}, cl.asRates || {}, {[t.closest('[data-asr]').dataset.asr]:Math.max(0, +t.value || 0)});
+    if (t.matches('[data-cmamt]')){ const m = ameta(), c = m.commitments.find(x => x.id === t.closest('[data-cm]').dataset.cm); c.amount = parseAmt(t.value); await saveAMeta(m); info('Saved.'); }
+    if (t.matches('[data-asrate]')){ const rates = Object.assign({}, cl.asRates || {}, {[t.closest('[data-asr]').dataset.asr]:parseAmt(t.value)});
       await F.setDoc(cDoc('assistPay', 'rates'), {rates}); cl.asRates = rates; cl.asKey = ''; info('Saved.'); document.activeElement.blur(); return renderClinic(); }
-    if (t.matches('[data-asunit]')){ const d = cl.asst.d, id = 'e-' + t.closest('[data-as]').dataset.as, unit = Math.max(0, +t.value || 0), x = {unit, amount:unit * Math.max(1, +t.dataset.q || 1), at:Date.now()};   // ₹ per tooth × teeth
+    if (t.matches('[data-asunit]')){ const d = cl.asst.d, id = 'e-' + t.closest('[data-as]').dataset.as, unit = parseAmt(t.value), x = {unit, amount:r2(unit * Math.max(1, +t.dataset.q || 1)), at:Date.now()};   // ₹ per tooth × teeth
       await F.setDoc(cDoc('assistPay', id), x); const r = (d.pay || []).find(p => p.id === id); if (r) Object.assign(r, x); else (d.pay = d.pay || []).push(Object.assign({id}, x)); cl.asst.incEdit = null; info('Saved.'); document.activeElement.blur(); return renderClinic(); }
-    if (t.matches('[data-medprice]')){ await F.updateDoc(cDoc('medicines', t.closest('[data-med]').dataset.med), {price:Math.max(0, +t.value || 0)}); info('Saved.'); }
+    if (t.matches('[data-medprice]')){ await F.updateDoc(cDoc('medicines', t.closest('[data-med]').dataset.med), {price:parseAmt(t.value)}); info('Saved.'); }
     if (t.matches('[data-medunit]')){ await F.updateDoc(cDoc('medicines', t.closest('[data-med]').dataset.med), {unit:t.value}); info('Saved.'); }
     if (t.matches('[data-tyneed]')){ await F.updateDoc(cDoc('treatmentTypes', t.closest('[data-ty]').dataset.ty), {needsDoc:t.value}); info('Saved.'); clinicSync(true); }
     if (t.matches('[data-doclogin]')){ const dd = cl.doctors.find(x => x.id === t.closest('[data-doc]').dataset.doc); await F.updateDoc(cDoc('doctors', dd.id), {memberUid:t.value});
@@ -163,25 +164,26 @@ $('#clBody').addEventListener('change', async e => {
       if (m && (dd.type === 'chief') && isOwner() && !(m.perms || {}).assistApprove){ await F.updateDoc(cloud.F.doc(cloud.fs, 'orgs', orgCtx().orgId, 'members', m.id), {perms:Object.assign({}, m.perms || {}, {assistApprove:true})}); m.perms = Object.assign({}, m.perms, {assistApprove:true}); info(`Saved. ${fullName(m)} can now approve patient assists.`); }
       else info('Saved.'); }
     if (t.matches('[data-dtype]')){ await F.updateDoc(cDoc('doctors', t.closest('[data-doc]').dataset.doc), {type:t.value}); info('Saved.'); }
-    if (t.matches('[data-tycost]')){ await F.updateDoc(cDoc('treatmentTypes', t.closest('[data-ty]').dataset.ty), {cost:Math.max(0, +t.value || 0)}); info('Saved.'); }
+    if (t.matches('[data-tycost]')){ await F.updateDoc(cDoc('treatmentTypes', t.closest('[data-ty]').dataset.ty), {cost:parseAmt(t.value)}); info('Saved.'); }
   } catch(err){ info('Could not save: ' + errText(err)); }
 });
-$('#clBody').addEventListener('submit', async e => {
-  e.preventDefault();
+$('#clBody').addEventListener('submit', e => { e.preventDefault(); once('form:' + e.target.id, () => clBodySubmit(e), e.submitter); });
+async function clBodySubmit(e){
   const {F} = cloud, id = e.target.id, by = cloud.user.email || '';
   try {
     if (id === 'clPForm') return clSavePatient();
     if (id === 'clTForm'){
       const ty = cl.types.find(t => t.id === $('#tfType').value); if (!ty) return info('Choose a treatment.');
       const doctorId = $('#tfDoc').value; if (!doctorId) return info('Choose the doctor who did this treatment.');
-      const cost = Math.max(0, +$('#tfCost').value || 0), discount = Math.min(cost, Math.max(0, +$('#tfDisc').value || 0));
+      if (['#tfCost', '#tfDisc', '#tfFee'].some(k => isNaN(parseAmt(($(k) || {}).value)))) return info('Enter cost, discount and fee as numbers, e.g. 6000 or 4500.50.');
+      const cost = parseAmt($('#tfCost').value), discount = Math.min(cost, parseAmt($('#tfDisc').value));
       await F.addDoc(cCol('treatments'), {patientId:cl.pid, patientName:pName(cl.p), date:$('#tfDate').value || todayKey, typeId:ty.id, typeName:ty.name, tooth:$('#tfTooth').value.trim(),
-        doctorId, doctorName:dName(doctorId), cost, discount, consultantFee:(cl.doctors.find(x => x.id === doctorId) || {}).type === 'consultant' ? Math.max(0, +$('#tfFee').value || 0) : 0, status:$('#tfStatus').value, notes:$('#tfNotes').value.trim(), createdAt:Date.now(), by});
+        doctorId, doctorName:dName(doctorId), cost, discount, consultantFee:(cl.doctors.find(x => x.id === doctorId) || {}).type === 'consultant' ? parseAmt($('#tfFee').value) : 0, status:$('#tfStatus').value, notes:$('#tfNotes').value.trim(), createdAt:Date.now(), by});
       info(`${ty.name} added for ${dName(doctorId)}.`);
     }
     if (id === 'clPayForm'){
       const xs = await payBills('py', {p:cl.p, T:cl.pT, P:cl.pP, B:cl.pB}); cl.clear = true; cl.payPick = null;
-      info(xs.map(x => `${inr(x.amount)} on ${x.billNo} · ${x.receiptNo}`).join(' · ')); if (xs[0]) printReceipt(xs[0]);
+      info(xs.map(x => `${inr2(x.amount)} on ${x.billNo} · ${x.receiptNo}`).join(' · ')); if (xs[0]) printReceipt(xs[0], {P:(cl.pP || []).filter(y => !xs.some(z => z.id === y.id)).concat(xs)});
     }
     if (id === 'clBillEdit'){ const b = (cl.pB || []).find(x => x.id === e.target.dataset.bill); if (!b) return; const d = await saveBillEdit(b); cl.billEdit = null; info(`${b.billNo} changed: ${d}`); return renderClinic(); }
     if (id === 'clPayEdit'){ const x = (cl.pP || []).find(y => y.id === e.target.dataset.pay); if (!x) return; const d = await savePayEdit(x); cl.payEdit = null; info(`${x.receiptNo} changed: ${d}`); return renderClinic(); }
@@ -200,13 +202,13 @@ $('#clBody').addEventListener('submit', async e => {
     if (id === 'clMedForm'){
       const name = $('#mdName').value.trim(); if (!name) return info('Enter the medicine name.');
       if ((cl.meds || []).some(m => m.name.toLowerCase() === name.toLowerCase())) return info('That medicine is already in the list.');
-      await F.addDoc(cCol('medicines'), {name, price:Math.max(0, +$('#mdPrice').value || 0), unit:$('#mdUnit').value, active:true, createdAt:Date.now()});
+      await F.addDoc(cCol('medicines'), {name, price:parseAmt($('#mdPrice').value) || 0, unit:$('#mdUnit').value, active:true, createdAt:Date.now()});
       info(`${name} added.`); cl.clear = true; document.activeElement.blur(); return renderClinic();
     }
     if (id === 'clTypeForm'){
       const name = $('#tyName').value.trim(); if (!name) return info('Enter the treatment name.');
       if (cl.types.some(t => t.name.toLowerCase() === name.toLowerCase())) return info('That treatment is already in the list.');
-      await F.addDoc(cCol('treatmentTypes'), {name, cost:Math.max(0, +$('#tyCost').value || 0), active:true});
+      await F.addDoc(cCol('treatmentTypes'), {name, cost:parseAmt($('#tyCost').value) || 0, active:true});
     }
     if (id === 'clSetForm'){
       await F.setDoc(cDoc('clinicMeta', 'settings'), {clinicName:$('#stName').value.trim(), address:$('#stAddr').value.trim(), phone:$('#stPhone').value.trim(), gstin:$('#stGst').value.trim(),
@@ -215,7 +217,7 @@ $('#clBody').addEventListener('submit', async e => {
     }
     cl.clear = true; document.activeElement.blur(); renderClinic();
   } catch(err){ info('Could not save: ' + errText(err)); }
-});
+}
 $('#clBody').addEventListener('click', async e => {
   const {F} = cloud, t = e.target;
   if (cl.aPick && !t.closest('.ap-docs')){ cl.aPick = false; renderClinic(); }
@@ -259,7 +261,7 @@ $('#clBody').addEventListener('click', async e => {
   const vb = t.closest('[data-vbill]'); if (vb){ const v = cl.acc.d.vendors.find(x => x.id === vb.closest('[data-ven]').dataset.ven); cl.acc.tab = 'expenses'; cl.acc.pre = {vendorId:v.id, category:v.type === 'Other' ? (expCats()[0] || '') : v.type, note:v.name + ' bill'}; return renderClinic(); }
   const rk = t.closest('[data-rk]'); if (rk){ cl.rep.kind = rk.dataset.rk; cl.rep.doc = ''; return renderClinic(); }
   const rd = t.closest('[data-repdoc]'); if (rd){ cl.rep.doc = rd.dataset.repdoc; const el = $('#repOut'); if (el){ el.innerHTML = clReportHtml(); numberTables(el); } return; }
-  if (t.closest('[data-repcsv]') && repCsv){ download(new Blob([repCsv.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')], {type:'text/csv'}), `${slugify(orgCtx().org.name)}-${cl.rep.kind}-${cl.rep.from}-to-${cl.rep.to}.csv`); return; }
+  if (t.closest('[data-repcsv]') && repCsv){ download(new Blob([csvText(repCsv)], {type:'text/csv'}), `${slugify(orgCtx().org.name)}-${cl.rep.kind}-${cl.rep.from}-to-${cl.rep.to}.csv`); return; }
   if (t.closest('[data-repprint]')){ const el = $('#repOut').cloneNode(true); el.querySelectorAll('button,.rbar').forEach(b => b.remove()); return printDoc(el.querySelector('strong') ? el.querySelector('strong').textContent : 'Report', `<p>${esc(el.querySelector('.stat') ? el.querySelector('.stat').textContent : '')}</p>` + el.innerHTML.replace(/class="[^"]*"/g, '')); }
   const ph = t.closest('[data-ph]');
   if (ph && !t.closest('[data-phdel]')) return clViewPhoto(ph.dataset.ph);
@@ -281,34 +283,39 @@ $('#clBody').addEventListener('click', async e => {
     const ass = t.closest('[data-asst]'); if (ass){ cl.asst.f.st = ass.dataset.asst; return renderClinic(); }
     if (t.closest('[data-asincedit]')){ cl.asst.incEdit = t.closest('[data-as]').dataset.as; renderClinic(); const i = $('#clBody [data-asunit]'); if (i){ i.focus(); i.select(); } return; }
     if (t.closest('[data-tdel]')){ if (!confirm('Delete this treatment?')) return; await F.deleteDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid)); }
-    if (t.closest('#gbGo')) return genBillSubmit();
+    if (t.closest('#gbGo')) return once('genbill', genBillSubmit, t.closest('#gbGo'));
     if (t.closest('[data-bshowx]')){ cl.billShowX = !cl.billShowX; return renderClinic(); }
     if (t.closest('[data-gobill]')){ cl.billOpen = t.closest('[data-gobill]').dataset.gobill; }
     if (cl.ptab === 'billing' && await billAction(e)) return;
-    if (t.closest('[data-pcancel]')){ const x = (cl.pP || []).find(y => y.id === t.closest('[data-pay]').dataset.pay); if (!x) return; const r = await cancelPayment(x, {B:cl.pB}); if (r) info(`${x.receiptNo} cancelled: ${inr(x.amount)} reversed.`); return renderClinic(); }
+    if (t.closest('[data-pcancel]')){ const x = (cl.pP || []).find(y => y.id === t.closest('[data-pay]').dataset.pay); if (!x) return; return once('paycancel', async () => { const r = await cancelPayment(x, {B:cl.pB}); if (r) info(`${x.receiptNo} cancelled: ${inr2(x.amount)} reversed.`); renderClinic(); }, t.closest('button')); }
     if (t.closest('[data-rcpt]')){ const x = (cl.pP || []).find(p => p.id === t.closest('[data-pay]').dataset.pay); if (x) printReceipt(x); }
-    if (t.closest('[data-ldel]')){ if (!confirm('Delete this entry? A copy is kept in the audit log.')) return; const id = t.closest('[data-led]').dataset.led, d = cl.acc.d;
-      let x = ((d.expAll || []).concat(d.led || [], d.pin || [], d.pout || [], d.cpay || [])).find(y => y.id === id); if (!x){ const sn = await F.getDoc(cDoc('ledger', id)); x = sn.exists() ? sn.data() : {}; }
-      await auditDelete('ledger', id, x); await F.deleteDoc(cDoc('ledger', id)); cl.acc.key = ''; renderClinic(); clinicSync(true); }
+    if (t.closest('[data-ldel]')){ if (!confirm('Delete this entry? A copy is kept in the audit log.')) return; const id = t.closest('[data-led]').dataset.led;
+      await auditDelete('ledger', id); cl.acc.key = ''; renderClinic(); clinicSync(true); }
     if (t.closest('[data-vact]')){ const v = cl.acc.d.vendors.find(x => x.id === t.closest('[data-ven]').dataset.ven); await F.updateDoc(cDoc('vendors', v.id), {active:v.active === false}); cl.acc.key = ''; renderClinic(); }
-    if (t.closest('[data-cmdel]')){ const m = ameta(); m.commitments = m.commitments.filter(c => c.id !== t.closest('[data-cm]').dataset.cm); await saveAMeta(m); }
-    if (t.closest('[data-catdel]')){ const m = ameta(); m.cats = m.cats.filter(c => c !== t.closest('[data-cat]').dataset.cat); await saveAMeta(m); }
+    if (t.closest('[data-cmdel]')){ const m = ameta(), id = t.closest('[data-cm]').dataset.cm, gone = m.commitments.find(c => c.id === id); if (gone) m.oldCats = [...new Set((m.oldCats || []).concat(gone.name))]; m.commitments = m.commitments.filter(c => c.id !== id); await saveAMeta(m); }
+    if (t.closest('[data-catdel]')){ const m = ameta(), gone = t.closest('[data-cat]').dataset.cat; m.oldCats = [...new Set((m.oldCats || []).concat(gone))]; m.cats = m.cats.filter(c => c !== gone); await saveAMeta(m); }
     const cvw = t.closest('[data-cview]'); if (cvw){ cl.acc.cview = cvw.dataset.cview; return renderClinic(); }
     const cdy = t.closest('[data-cday]'); if (cdy){ cl.acc.cday = cdy.dataset.cday; return renderClinic(); }
     const cex = t.closest('[data-cexp]'); if (cex) return consExport(cex.dataset.cexp);
     const cf = t.closest('[data-cfee]'), cp = t.closest('[data-cpay]');
     if (cf || cp){
       const docId = t.closest('[data-cons]').dataset.cons, nm = dName(docId);
-      const amt = Math.round(+prompt(cf ? `Consultant fee to add for ${nm} (₹):` : `Payment made to ${nm} (₹):`, cp ? cp.dataset.bal : '') || 0); if (amt <= 0) return;
-      const note = prompt('Note (optional):', cf ? '' : `Payment · ${monthLabel(todayKey.slice(0, 7))}`) || '';
-      await F.addDoc(cCol('ledger'), cf ? {kind:'expense', category:'Consultant fees', doctorId:docId, amount:amt, date:todayKey, mode:'cash', note, at:Date.now(), by:cloud.user.email || ''}
-        : {kind:'cpayout', doctorId:docId, amount:amt, date:todayKey, mode:'bank', note, at:Date.now(), by:cloud.user.email || ''});
-      info(cf ? `Fee of ${inr(amt)} added to Clinic expenses.` : `Payment of ${inr(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
+      const got = await payAsk(cf ? {title:`Consultant fee for ${nm}`, amount:'', note:'', modes:false} : {title:`Payment to ${nm}`, amount:cp.dataset.bal > 0 ? cp.dataset.bal : '', note:`Payment · ${monthLabel(todayKey.slice(0, 7))}`});
+      if (!got) return;
+      const amt = got.amount;
+      // a fee is only owed (no payment mode: the cash drawer is not touched); a payment records how it was paid
+      await F.addDoc(cCol('ledger'), cf ? {kind:'expense', category:'Consultant fees', doctorId:docId, amount:amt, date:todayKey, mode:'', note:got.note, at:Date.now(), by:cloud.user.email || ''}
+        : {kind:'cpayout', doctorId:docId, amount:amt, date:todayKey, mode:got.mode, note:got.note, at:Date.now(), by:cloud.user.email || ''});
+      info(cf ? `Fee of ${inr2(amt)} added to Clinic expenses.` : `Payment of ${inr2(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
     }
     if (t.closest('[data-adoc]')){ cl.aOpen = null; const id = t.closest('[data-appt]').dataset.appt, a = (cl.appts || []).concat(cl.pA || []).find(x => x.id === id); if (a) apptDocForm(a); return; }
     const as = t.closest('[data-ast]');
     if (as){ const id = as.closest('[data-appt]').dataset.appt, upd = {status:as.dataset.ast};
       if (['completed', 'bill'].includes(upd.status) || ['cancelled', 'missed'].includes(upd.status)) cl.aOpen = null;
+      const cur = (cl.appts || []).concat(cl.pA || []).find(x => x.id === id);
+      if (upd.status === 'waiting' && cur && cur.date > todayKey) return info('Check in on the day of the visit.');
+      if (upd.status === 'scheduled' && cur && cur.date < todayKey && ['missed', 'cancelled'].includes(cur.status)){     // a past day can't be re-opened as it is: pick a new one
+        cl.aOpen = null; renderClinic(); return clOpenBook(Object.assign({}, cur, {reopen:true, date:todayKey, time:''})); }
       if (upd.status === 'completed'){ const a = (cl.appts || []).find(x => x.id === id); if (a) clOpenSummary(a, true); return; }
       if (upd.status === 'bill'){ const a = (cl.appts || []).find(x => x.id === id); if (a) clOpenBill(a); return; }
       if (upd.status === 'waiting') upd.checkedInAt = Date.now(); if (upd.status === 'engaged') upd.engagedAt = Date.now();
@@ -319,26 +326,27 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-docdel]')){ if (!confirm('Delete this document?')) return; const id = t.closest('[data-doc2]').dataset.doc2; await F.deleteDoc(cDoc('patients', cl.pid, 'docs', id)); await F.deleteDoc(cDoc('patients', cl.pid, 'docData', id)); info('Document deleted.'); return; }
     const bd = t.closest('[data-billdoc]'); if (bd) return openStoredFile(cDoc('ledgerDocs', bd.dataset.billdoc), 'Bill');
     if (t.closest('[data-billpay]')){ const id = t.closest('[data-led]').dataset.led, d = cl.acc.d, x = ((d.expAll || []).concat(d.led || [])).find(y => y.id === id) || {};
-      const m = prompt('Paid how? Type: cash, upi, card, ccard (credit card), cheque, neft, rtgs or bank', 'bank'); if (m === null) return; const mode = (PMODES.find(p => p[0] === m.trim().toLowerCase()) || ['bank'])[0];
-      const pd = prompt('Paid on (YYYY-MM-DD):', todayKey); if (pd === null) return; if (!/^\d{4}-\d{2}-\d{2}$/.test(pd.trim()) || pd.trim() > todayKey) return info('Enter a valid date, not in the future (e.g. ' + todayKey + ').');
-      await F.updateDoc(cDoc('ledger', id), Object.assign({paid:true, paidAt:Date.now(), paidDate:pd.trim(), mode, paidBy:cloud.user.email || ''}, withHist(x, {paid:[false, true], mode, paidDate:pd.trim()})));
-      info(`Marked paid on ${fmtShort(pd.trim())}.`); cl.acc.key = ''; clinicSync(true); return renderClinic(); }
+      const got = await payAsk({title:`Mark paid · ${x.category || 'Expense'}${x.amount ? ' · ' + inr2(x.amount) : ''}`, date:true}); if (!got) return;
+      const mode = got.mode, pd = got.date;
+      const up = Object.assign({paid:true, paidAt:Date.now(), paidDate:pd, mode, paidBy:cloud.user.email || ''}, withHist(x, {paid:[false, true], mode, paidDate:pd}));
+      const b = F.writeBatch(cloud.fs); b.update(cDoc('ledger', id), up); mirrorInto(b, id, Object.assign({}, x, up)); await b.commit();
+      info(`Marked paid on ${fmtShort(pd)}.`); cl.acc.key = ''; clinicSync(true); return renderClinic(); }
     if (t.closest('[data-vfilter]')){ cl.acc.vf = t.closest('[data-ven]').dataset.ven; return renderClinic(); }
     const td = t.closest('[data-td]'); if (td){ const n = +td.dataset.td, d0 = cl.acc.tday || todayKey; cl.acc.tday = n ? shiftDay(d0, n) : todayKey; if (cl.acc.tday > todayKey) cl.acc.tday = todayKey; return renderClinic(); }
     const sp = t.closest('[data-salpay]'); if (sp){ const uid = t.closest('[data-sal]').dataset.sal, r = (cl.acc.d.staff || []).find(x => x.a.uid === uid); if (!r) return;
-      const amt = Math.round(+prompt(`Salary paid to ${fullName(r.a)} for ${monthLabel(cl.acc.month)} (₹):`, sp.dataset.salpay) || 0); if (amt <= 0) return;
-      const mode = (prompt('Paid how? cash, upi, bank or cheque', 'bank') || 'bank').trim().toLowerCase();
-      await F.addDoc(cCol('ledger'), {kind:'expense', category:'Staff salary', staffUid:uid, staffName:fullName(r.a), salMonth:cl.acc.month, serviceMonth:cl.acc.month, dueDate:dueFor(cl.acc.month), amount:amt, date:todayKey, paidDate:todayKey, mode:(PMODES.find(p => p[0] === mode) || ['bank'])[0], paid:true, paidAt:Date.now(), note:`Salary ${monthLabel(cl.acc.month)} · ${fullName(r.a)}`, at:Date.now(), by:cloud.user.email || ''});
-      info(`${inr(amt)} salary to ${fullName(r.a)} recorded as a clinic expense.`); cl.acc.key = ''; return renderClinic(); }
-    const su = t.closest('[data-salundo]'); if (su){ if (!confirm('Remove the salary payment entry?')) return; for (const id of su.dataset.salundo.split(',')){ const sn = await F.getDoc(cDoc('ledger', id)); await auditDelete('ledger', id, sn.exists() ? sn.data() : {}); await F.deleteDoc(cDoc('ledger', id)); } cl.acc.key = ''; return renderClinic(); }
+      const got = await payAsk({title:`Salary · ${fullName(r.a)} · ${monthLabel(cl.acc.month)}`, amount:sp.dataset.salpay}); if (!got) return;
+      const amt = got.amount;
+      const ref = F.doc(cCol('ledger')), sx = {kind:'expense', category:'Staff salary', staffUid:uid, staffName:fullName(r.a), salMonth:cl.acc.month, serviceMonth:cl.acc.month, dueDate:dueFor(cl.acc.month), amount:amt, date:todayKey, paidDate:todayKey, mode:got.mode, paid:true, paidAt:Date.now(), note:`Salary ${monthLabel(cl.acc.month)} · ${fullName(r.a)}`, at:Date.now(), by:cloud.user.email || ''};
+      const b = F.writeBatch(cloud.fs); b.set(ref, sx); mirrorInto(b, ref.id, sx); await b.commit();
+      info(`${inr2(amt)} salary to ${fullName(r.a)} recorded as a clinic expense.`); cl.acc.key = ''; return renderClinic(); }
+    const su = t.closest('[data-salundo]'); if (su){ if (!confirm('Remove the salary payment entry?')) return; for (const id of su.dataset.salundo.split(',')) await auditDelete('ledger', id); cl.acc.key = ''; return renderClinic(); }
     if (t.closest('#efClear')){ cl.acc.ef = {}; cl.clear = true; return renderClinic(); }
     if (t.closest('#exAddBtn')){ cl.acc.exAdd = !cl.acc.exAdd; if (!cl.acc.exAdd) cl.acc.pre = null; return renderClinic(); }
     const exs = t.closest('[data-exsrc]'); if (exs){ const f = cl.acc.ef = cl.acc.ef || {}; f.src = f.src === exs.dataset.exsrc ? '' : exs.dataset.exsrc; cl.clear = true; return renderClinic(); }
     const srl = t.closest('a.srcl[data-at]'); if (srl){ e.preventDefault(); cl.acc.tab = srl.dataset.at; return renderClinic(); }
     const tlo = t.closest('[data-tlopen]'); if (tlo){ cl.acc.tOpenFix = tlo.dataset.tlopen; return renderClinic(); }
     const tdl = t.closest('[data-tldel]'); if (tdl){ if (!confirm(`Delete the saved tally for ${fmtLong(tdl.dataset.tldel)}? The day goes back to "Not tallied yet" and can be counted again.`)) return;
-      { const sn = await F.getDoc(cDoc('tallies', tdl.dataset.tldel)); await auditDelete('tallies', tdl.dataset.tldel, sn.exists() ? sn.data() : {}); }
-      await F.deleteDoc(cDoc('tallies', tdl.dataset.tldel)); cl.acc.key = ''; info('Tally deleted.'); clinicSync(true); return renderClinic(); }
+      await auditDelete('tallies', tdl.dataset.tldel); cl.acc.key = ''; info('Tally deleted.'); clinicSync(true); return renderClinic(); }
     const tdy = t.closest('[data-tday]'); if (tdy){ cl.acc.tday = tdy.dataset.tday; return renderClinic(); }
     if (t.closest('#tlSave')) return saveTally();
     if (t.closest('#auditBtn')) return auditPack(+$('#fySel').value);
@@ -355,8 +363,13 @@ $('#clBody').addEventListener('click', async e => {
   } catch(err){ info('That did not work: ' + errText(err)); }
 });
 /* booking overlay */
+// unsaved typing in a pop-up: a tap outside (or Esc) asks first. The pop-ups clear dataset.dirty when they are (re)drawn.
+['input', 'change'].forEach(ev => $('#clOv').addEventListener(ev, e => { $('#clOv').dataset.dirty = '1'; }));
+const ovMayClose = () => !$('#clOv').dataset.dirty || confirm('Discard changes?');
 $('#clOv').addEventListener('click', e => {
-  if (e.target.id === 'clOv' || e.target.closest('[data-ovclose]')){ $('#clOv').classList.remove('on'); cl.book = null; cl.sum = null; cl.bill = null; cl.cz = null; if (state.settings.view === 'clinic') renderClinic(); return; }
+  if (e.target.closest('form button:not([type=submit])')) $('#clOv').dataset.dirty = '1';
+  if (e.target.id === 'clOv' && !ovMayClose()) return;
+  if (e.target.id === 'clOv' || e.target.closest('[data-ovclose]')){ $('#clOv').dataset.dirty = ''; $('#clOv').classList.remove('on'); cl.book = null; cl.sum = null; cl.bill = null; cl.cz = null; if (state.settings.view === 'clinic') renderClinic(); return; }
   if ((e.target.id === 'smNoTr' || e.target.id === 'smNoMed') && cl.sum){ $('#smTrArea').hidden = $('#smNoTr').checked; $('#smMedArea').hidden = $('#smNoMed').checked;
     const both = $('#smNoTr').checked && $('#smNoMed').checked; $('#smSkipWrap').hidden = both; if (both){ $('#smSkipDesc').checked = false; $('#smNotes').focus(); } return; }
   if (e.target.closest('#smAdd')){ const box = $('#smRows'), n = box.children.length; box.insertAdjacentHTML('beforeend', sumRow(n, cl.sum.appt)); return; }
@@ -390,7 +403,7 @@ $('#clOv').addEventListener('input', e => {
 });
 $('#clOv').addEventListener('change', e => { if (e.target.id === 'bkDate' && cl.book) bkLoadDay(e.target.value); });
 $('#clOv').addEventListener('input', e => { if (e.target.id === 'bkTime' && cl.book) bkRefresh(); });
-$('#clOv').addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'clDocFix') return saveDocFix(); if (e.target.id === 'clBookForm') clSaveBook(); if (e.target.id === 'clSumForm') clSaveSummary(); });
+$('#clOv').addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'clDocFix') return saveDocFix(); if (e.target.id === 'clBookForm') once('book', clSaveBook, e.submitter); if (e.target.id === 'clSumForm') once('summary', clSaveSummary, e.submitter); });
 const medEv = e => { const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const t = $('#smMedTot'); if (t) t.textContent = inr(medTotal()); } };
 $('#clOv').addEventListener('input', medEv);
 /* live totals on "What happened in this appointment?": treatments (cost − discount, planned ones not billed) + medicines */
@@ -398,11 +411,11 @@ function sumTotals(){
   const box = $('#smTotals'); if (!box) return;
   const noTr = $('#smNoTr') && $('#smNoTr').checked, noMed = $('#smNoMed') && $('#smNoMed').checked;
   let cost = 0, disc = 0;
-  if (!noTr) document.querySelectorAll('#smRows [data-sr]').forEach(r => { const g = k => r.querySelector(`[data-sf="${k}"]`), c = +g('cost').value || 0, d = rowDisc(r), n = g('net');
-    if (n) n.textContent = d && c ? `${inr(c)} − ${inr(d)} = ${inr(c - d)}` : '';
+  if (!noTr) document.querySelectorAll('#smRows [data-sr]').forEach(r => { const g = k => r.querySelector(`[data-sf="${k}"]`), c = parseAmt(g('cost').value) || 0, d = rowDisc(r), n = g('net');
+    if (n) n.textContent = d && c ? `${inr2(c)} − ${inr2(d)} = ${inr2(c - d)}` : '';
     if (g('type').value && g('status').value !== 'planned'){ cost += c; disc += d; } });
   const md = noMed ? 0 : medTotal(), q = k => box.querySelector(`[data-tt=${k}]`);
-  q('cost').textContent = inr(cost); q('disc').textContent = disc ? '− ' + inr(disc) : inr(0); q('md').textContent = inr(md); q('all').textContent = inr(cost - disc + md);
+  q('cost').textContent = inr2(cost); q('disc').textContent = disc ? '− ' + inr2(disc) : inr2(0); q('md').textContent = inr2(md); q('all').textContent = inr2(cost - disc + md);
 }
 ['input', 'change', 'click'].forEach(ev => $('#clOv').addEventListener(ev, () => setTimeout(sumTotals, 0)));
 $('#clOv').addEventListener('change', e => {
@@ -411,7 +424,7 @@ $('#clOv').addEventListener('change', e => {
   if (e.target.matches('[data-sf="type"]')){ const o = e.target.selectedOptions[0]; r.querySelector('[data-sf="cost"]').value = o ? o.dataset.cost : ''; }
   if (e.target.matches('[data-sf="doc"]')){ const dd = cl.doctors.find(x => x.id === e.target.value); r.querySelector('[data-sf="fee"]').hidden = !(dd && dd.type === 'consultant'); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clOv').classList.contains('on')){ $('#clOv').classList.remove('on'); cl.book = null; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clOv').classList.contains('on')){ if (ovMayClose()){ $('#clOv').classList.remove('on'); cl.book = null; } }
   else if (e.key === 'Escape' && (cl.aOpen || cl.aPick)){ cl.aOpen = null; cl.aPick = false; renderClinic(); } });
 
 /* People → Add / Edit person → Clinic access (Account Manager): a preset in one tap, then each area as a switch, in groups */
@@ -453,3 +466,31 @@ document.addEventListener('change', async e => {
     info(`${(CMODS.find(m => m[0] === el.dataset.mod) || [0, ''])[1]} switched ${el.checked ? 'on' : 'off'} for everyone.`); el.blur(); renderClinic(); }
   catch(x){ el.checked = !el.checked; info('Could not save: ' + errText(x)); }
 });
+
+/* a small form for recording money: amount, date, method chips (none pre-chosen, so nothing silently becomes "bank"), note.
+   Resolves with {amount, mode, date, note}, or null when closed. */
+function payAsk({title, amount, date, note, modes = true}){
+  return new Promise(done => {
+    const d = document.createElement('dialog'); d.className = 'paydlg';
+    d.innerHTML = `<form novalidate><h3>${esc(title)}</h3>
+      ${amount !== undefined ? `<label>Amount (₹)<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(amount)}"></label>` : ''}
+      ${date ? `<label>Paid on<input type="date" name="on" value="${todayKey}" max="${todayKey}"></label>` : ''}
+      ${modes ? `<span class="paydlg-l">Paid how?</span><div class="paydlg-m">${PMODES.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="false">${esc(l)}</button>`).join('')}</div>` : ''}
+      ${note !== undefined ? `<label>Note<input name="nt" value="${esc(note)}"></label>` : ''}
+      <p class="paydlg-e" role="alert"></p>
+      <div class="paydlg-f"><button type="button" data-x>Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
+    let mode = '';
+    const end = v => { d.close(); d.remove(); done(v); }, err = t => { d.querySelector('.paydlg-e').textContent = t; }, val = n => ((d.querySelector(`[name="${n}"]`) || {}).value || '').trim();
+    d.addEventListener('click', e => { const m = e.target.closest('[data-pm]'); if (m){ mode = m.dataset.pm; d.querySelectorAll('[data-pm]').forEach(x => x.setAttribute('aria-pressed', x === m)); err(''); }
+      else if (e.target.closest('[data-x]')) end(null); });
+    d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
+    d.addEventListener('keydown', e => e.stopPropagation());
+    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); e.stopPropagation();
+      const amt = parseAmt(val('amt')), on = val('on');
+      if (amount !== undefined && !(amt > 0)) return err('Enter the amount, e.g. 6000 or 4500.50.');
+      if (date && (!on || on > todayKey)) return err('Pick a date up to today.');
+      if (modes && !mode) return err('Choose how it was paid.');
+      end({amount:amt, mode, date:on, note:val('nt')}); });
+    document.body.appendChild(d); d.showModal();
+  });
+}

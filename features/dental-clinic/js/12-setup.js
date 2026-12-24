@@ -35,10 +35,10 @@ function clSetup(){
 /* Clinic details + clinic options + who earns incentives */
 function csDetails(){
   const s = cl.settings || {}, w = canW('setup'), v = k => cs.d[k] !== undefined ? cs.d[k] : s[k];
-  const mods = Object.assign({}, s.mods || {}, cs.d.mods || {}), lg = orgCtx().org.logo;
+  const mods = Object.assign({}, s.mods || {}, cs.d.mods || {}), lg = safeSrc(orgCtx().org.logo);
   const f = (k, l, def, extra) => `<label>${l}<input data-csf="${k}" value="${esc(v(k) ?? def ?? '')}"${w ? '' : ' disabled'}${extra || ''}></label>`;
   const elig = cs.d.asElig || (Array.isArray(s.asElig) ? s.asElig : (cl.dir || []).map(p => p.uid));
-  return `${isOwner() ? `<div class="cs-logo">${lg ? `<img src="${lg}" alt="Clinic logo">` : '<span class="stat">Logo</span>'}<button id="lgUpBtn">${lg ? 'Change logo' : 'Upload logo'}</button><input type="file" id="stLogo" accept="image/*" hidden></div>` : ''}
+  return `${isOwner() ? `<div class="cs-logo">${lg ? `<img src="${esc(lg)}" alt="Clinic logo">` : '<span class="stat">Logo</span>'}<button id="lgUpBtn">${lg ? 'Change logo' : 'Upload logo'}</button><input type="file" id="stLogo" accept="image/*" hidden></div>` : ''}
     <div class="cs-grid">${f('clinicName', 'Clinic name', orgCtx().org.name)}${f('phone', 'Phone')}${f('address', 'Address')}${f('gstin', 'GSTIN')}${f('prefix', 'Patient ID prefix', 'PT', ' maxlength="6"')}
       <div class="cs-two">${f('open', 'Opens', '09:00', ' type="time"')}${f('close', 'Closes', '21:00', ' type="time"')}</div></div>
     <h4 class="cs-sub">Clinic options</h4>
@@ -70,7 +70,7 @@ function csTreatments(){
     <div class="cs-list">${L.map(t => { const dr = cs.d['t:' + t.id] || {}, need = dr.needsDoc !== undefined ? dr.needsDoc : needsDocOf(t);
       return `<div class="cs-row cs-pr${t.active === false ? ' off' : ''}" data-csid="t:${esc(t.id)}"><b>${esc(t.name)}</b>
         <select data-csk="needsDoc" title="Document to upload once billed"${w ? '' : ' disabled'}><option value="">No document</option>${DOC_KINDS.map(k => `<option${k === need ? ' selected' : ''}>${k}</option>`).join('')}</select>
-        <input data-csk="cost" inputmode="numeric" aria-label="Price of ${esc(t.name)}" value="${esc(dr.cost !== undefined ? dr.cost : +t.cost || 0)}"${w ? '' : ' disabled'}>
+        <input data-csk="cost" inputmode="decimal" aria-label="Price of ${esc(t.name)}" value="${esc(dr.cost !== undefined ? dr.cost : +t.cost || 0)}"${w ? '' : ' disabled'}>
         ${w ? `<button class="linkb" data-csedit="type:${esc(t.id)}">Edit</button>` : '<span></span>'}</div>`; }).join('') || (cl.types.length ? '<p class="stat">Nothing matches.</p>' : '<p class="stat">No treatments yet.</p>')}</div>`;
 }
 function csMedicines(){
@@ -120,17 +120,20 @@ async function csDlgSave(){
     }
     if (kind === 'type'){
       if (cl.types.some(t => t.id !== id && t.name.toLowerCase() === name.toLowerCase())) return err('That treatment is already in the list.');
-      const x = {name, cost:Math.max(0, Math.round(+val('Cost') || 0)), needsDoc:val('Need')};
+      const x = {name, cost:parseAmt(val('Cost')), needsDoc:val('Need')};
+      if (isNaN(x.cost)) return err('Enter the price as a number, e.g. 6000 or 4500.50.');
       if (id) await F.updateDoc(cDoc('treatmentTypes', id), x); else await F.addDoc(cCol('treatmentTypes'), Object.assign(x, {active:true}));
       delete cs.d['t:' + id];
     }
     if (kind === 'med'){
       if ((cl.meds || []).some(m => m.id !== id && m.name.toLowerCase() === name.toLowerCase())) return err('That medicine is already in the list.');
-      const x = {name, unit:val('Unit'), price:Math.max(0, +val('Price') || 0)};
+      const x = {name, unit:val('Unit'), price:parseAmt(val('Price'))};
+      if (isNaN(x.price)) return err('Enter the price as a number, e.g. 6 or 2.50.');
       if (id) await F.updateDoc(cDoc('medicines', id), x); else await F.addDoc(cCol('medicines'), Object.assign(x, {active:true, createdAt:Date.now()}));
       delete cs.d['m:' + id];
     }
-    info(id ? 'Saved.' : `${name} added.`); cs.dlg = null; cl.clear = true; renderClinic(); if (kind === 'type') clinicSync(true);
+    info(id ? 'Saved.' : `${name} added.`); cs.dlg = null; cl.clear = true; if (document.activeElement) document.activeElement.blur();   /* Enter leaves the focus in the dialog, which would block the redraw */
+    renderClinic(); if (kind === 'type') clinicSync(true);
   } catch(e){ err('Could not save: ' + errText(e)); }
 }
 async function csSave(){
@@ -148,13 +151,14 @@ async function csSave(){
         await F.updateDoc(F.doc(fs, 'orgs', oc.orgId), {planner:next}); oc.org.planner = next; setTimeout(render, 0); }
       if (x.mods && cl.acc) cl.acc.key = ''; cl.asKey = '';
     } else if (cs.tab === 'incentives'){
-      const rates = Object.assign({}, cl.asRates || {}); Object.keys(d).forEach(k => { rates[k.slice(2)] = Math.max(0, Math.round(+d[k].rate || 0)); });
+      const rates = Object.assign({}, cl.asRates || {}); Object.keys(d).forEach(k => { rates[k.slice(2)] = Math.round(parseAmt(d[k].rate) || 0); });
       await F.setDoc(cDoc('assistPay', 'rates'), {rates}); cl.asRates = rates; cl.asKey = '';
     } else {
+      if (Object.values(d).some(v => [v.cost, v.price].some(x => x !== undefined && isNaN(parseAmt(x))))) throw custom('A price is not a number: use e.g. 6000 or 4500.50.');
       const b = F.writeBatch(fs);
       Object.entries(d).forEach(([k, v]) => { const [p, id] = [k.slice(0, 1), k.slice(2)], x = {};
-        if (p === 't'){ if (v.cost !== undefined) x.cost = Math.max(0, Math.round(+v.cost || 0)); if (v.needsDoc !== undefined) x.needsDoc = v.needsDoc; b.update(cDoc('treatmentTypes', id), x); }
-        if (p === 'm'){ if (v.price !== undefined) x.price = Math.max(0, +v.price || 0); if (v.unit !== undefined) x.unit = v.unit; b.update(cDoc('medicines', id), x); } });
+        if (p === 't'){ if (v.cost !== undefined) x.cost = parseAmt(v.cost); if (v.needsDoc !== undefined) x.needsDoc = v.needsDoc; b.update(cDoc('treatmentTypes', id), x); }
+        if (p === 'm'){ if (v.price !== undefined) x.price = parseAmt(v.price); if (v.unit !== undefined) x.unit = v.unit; b.update(cDoc('medicines', id), x); } });
       await b.commit(); if (cs.tab === 'treatments') clinicSync(true);
     }
     cs.d = {}; cs.saved = true; info('Changes saved.');
@@ -167,7 +171,7 @@ $('#clBody').addEventListener('input', e => {
   if (t.dataset.csf){ cs.d[t.dataset.csf] = t.value; return csMark(); }
   if (t.id === 'csEligQ'){ const p = (cl.dir || []).find(x => String(x.name).toLowerCase() === t.value.trim().toLowerCase()); if (!p) return;
     const cur = csElig(); if (!cur.includes(p.uid)) cs.d.asElig = cur.concat(p.uid); t.value = ''; t.blur(); cs.saved = false; renderClinic(); const q = $('#csEligQ'); if (q) q.focus(); return; }
-  const r = t.closest('[data-csid]'); if (r && t.dataset.csk){ const k = r.dataset.csid, v = t.dataset.csk === 'cost' || t.dataset.csk === 'rate' ? t.value.replace(/\D/g, '') : t.value;
+  const r = t.closest('[data-csid]'); if (r && t.dataset.csk){ const k = r.dataset.csid, v = t.dataset.csk === 'cost' || t.dataset.csk === 'rate' ? t.value.replace(/[^\d.,]/g, '') : t.value;
     if (t.dataset.csk === 'cost' || t.dataset.csk === 'rate') t.value = v; cs.d[k] = Object.assign({}, cs.d[k], {[t.dataset.csk]:v}); csMark(); }
 });
 $('#clBody').addEventListener('change', e => {
@@ -188,5 +192,5 @@ $('#clBody').addEventListener('click', async e => {
   if (t.closest('[data-cshide]')){ const [kind, id] = cs.dlg.split(':'), col = {doc:'doctors', type:'treatmentTypes', med:'medicines'}[kind], x = (kind === 'doc' ? cl.doctors : kind === 'type' ? cl.types : cl.meds || []).find(y => y.id === id);
     try { await cloud.F.updateDoc(cDoc(col, id), {active:x.active === false}); cs.dlg = null; info('Saved.'); renderClinic(); } catch(err){ info('Could not save: ' + errText(err)); } }
 });
-$('#clBody').addEventListener('submit', e => { if (e.target.id === 'csDlg'){ e.preventDefault(); e.stopImmediatePropagation(); csDlgSave(); } }, true);
+$('#clBody').addEventListener('submit', e => { if (e.target.id === 'csDlg'){ e.preventDefault(); e.stopImmediatePropagation(); once('csdlg', csDlgSave, e.submitter); } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && cs.dlg && cl.sec === 'setup'){ e.stopPropagation(); cs.dlg = null; renderClinic(); } }, true);
