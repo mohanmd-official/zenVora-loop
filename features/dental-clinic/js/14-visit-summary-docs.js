@@ -18,7 +18,7 @@ async function clOpenSummary(appt, completing, back){
   try { cl.sum.T = (can('treatments') || can('billing')) ? docsOf(await cloud.F.getDocs(cloud.F.query(cCol('treatments'), cloud.F.where('appointmentId', '==', appt.id)))) : []; }
   catch(e){ if (cl.sum) cl.sum.T = []; }
   if (cl.sum && appt.billId){ try { const bs = await cloud.F.getDoc(cDoc('bills', appt.billId)); const bb = bs.exists() ? Object.assign({id:bs.id}, bs.data()) : null; if (cl.sum && bb && billLive(bb) && bb.status !== 'draft') cl.sum.locked = bb; } catch(e){} }
-  if (cl.sum && canW('treatments')){ await asStaff(); try { cl.sum.AS = docsOf(await cloud.F.getDocs(cloud.F.query(cCol('assists'), cloud.F.where('appointmentId', '==', appt.id)))).filter(x => x.status !== 'void'); } catch(e){ cl.sum.AS = []; } }
+  if (cl.sum && canTrt()){ await asStaff(); try { cl.sum.AS = docsOf(await cloud.F.getDocs(cloud.F.query(cCol('assists'), cloud.F.where('appointmentId', '==', appt.id)))).filter(x => x.status !== 'void'); } catch(e){ cl.sum.AS = []; } }
   if (cl.sum && cl.sum.appt === appt){ $('#clOvBody').innerHTML = clSummaryForm(); sumTotals(); }
 }
 function sumRow(i, a, t){
@@ -51,7 +51,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function medRow(i, m){
   // a saved medicine keeps its own price (it may have been changed on the bill screen): the list price applies only to a new choice
   const meds = (cl.meds || []).filter(x => x.active !== false || (m && x.id === m.medId)).map(x => m && x.id === m.medId && m.unitPrice != null ? Object.assign({}, x, {price:+m.unitPrice || 0}) : x), d = (m && m.dose) || {};
-  return `<div class="mrow" data-mr="${i}"${m ? ` data-tid="${esc(m.id)}"` : ''}>
+  return `<div class="mrow" data-mr="${i}"${m ? ` data-tid="${esc(m.id)}" data-med="${esc(m.medId || '')}"` : ''}>
     <div class="sr-main"><select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-name="${esc(x.name)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr2(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select><b data-mf="cost" class="num">${m ? inr2(m.cost) : '₹0'}</b><button type="button" class="danger" data-mrdel title="Remove">✕</button></div>
     <details class="sr-more"${m ? '' : ' open'}><summary>${m ? esc([DOSE.filter(([k]) => d[k]).map(([, l]) => l).join('-'), m.days ? m.days + ' days' : '', m.qty ? 'qty ' + m.qty : ''].filter(Boolean).join(' · ') || 'Dose, days, quantity') : 'Dose, days, quantity'}</summary><div class="sr-det">
     <span class="dose">${DOSE.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-mf="${k}"${d[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}</span>
@@ -59,16 +59,26 @@ function medRow(i, m){
     <input type="number" data-mf="qty" min="0" value="${m ? +m.qty || '' : ''}" placeholder="Qty" title="Number of tablets: ticks × days (you can change it)">
     </div></details></div>`;
 }
-function medCalc(row){
+// `from`: the field the user just changed. Ticks × days fills the quantity only then (or for an empty / another medicine): a typed number stays
+function medCalc(row, from){
   const g = k => row.querySelector(`[data-mf="${k}"]`), o = g('med').selectedOptions[0], price = o && o.value ? +o.dataset.price || 0 : 0, unit = o && o.value ? o.dataset.unit || 'Tablet' : '';
   const ticks = DOSE.filter(([k]) => g(k).checked).length, days = +g('days').value || 0;
-  if (/tablet|capsule/i.test(unit)){ if (ticks && days) g('qty').value = ticks * days; }
-  else if (unit && !g('qty').value) g('qty').value = 1;
+  const med = o && o.value, other = !!med && !!row.dataset.med && row.dataset.med !== med, f = from ? from.dataset.mf : '';
+  if (med) row.dataset.med = med;
+  const empty = !g('qty').value && f !== 'qty', timing = !!f && f !== 'med' && f !== 'qty';
+  if (/tablet|capsule/i.test(unit)){ if (ticks && days && (timing || other || empty)) g('qty').value = ticks * days; }
+  else if (unit && (empty || other)) g('qty').value = 1;
   g('cost').textContent = inr2((+g('qty').value || 0) * price);
 }
 const medTotal = () => [...document.querySelectorAll('#smMeds [data-mr]')].reduce((s, r) => { const o = r.querySelector('[data-mf="med"]').selectedOptions[0]; return s + (o && o.value ? (+r.querySelector('[data-mf="qty"]').value || 0) * (+o.dataset.price || 0) : 0); }, 0);
+// "Doctors only": what the doctor added, for someone who may not change it
+function sumReadOnly(T){
+  const money = !!can('billing'), see = money || can('treatments');
+  return `<p class="stat">Treatments are added by the doctor.</p>${see && T.length ? `<div class="vb-card">${T.map(t => `<div class="vb-it"><div><b>${isMed(t) ? '💊 ' : ''}${esc(t.typeName)}</b><span>${esc((isMed(t) ? [doseTxt(t.dose), +t.days ? +t.days + ' days' : '', 'qty ' + (+t.qty || 0)] : [t.tooth ? 'Tooth ' + t.tooth : '', dName(t.doctorId) || t.doctorName, (TSTATUS[t.status] || [''])[0]]).filter(Boolean).join(' · '))}</span></div>${money ? `<b class="num">${inr2(net(t))}</b>` : ''}</div>`).join('')}</div>`
+    : see ? '<p class="stat">Nothing has been added for this visit yet.</p>' : ''}`;
+}
 function clSummaryForm(){
-  const {appt:a, completing, T, back, locked} = cl.sum, w = canW('treatments') && !locked;
+  const {appt:a, completing, T, back, locked} = cl.sum, w = canTrt() && !locked, ro = !canTrt() && !trtByFront();
   const TT = (T || []).filter(t => !isMed(t)), MM = (T || []).filter(isMed), notes = (a.summary && a.summary.notes) || '';
   const noTr = !TT.length && !!(a.noTr || a.noCost), noMed = !MM.length && !!(a.noMed || a.noCost);
   return `<div class="vs-h"><button type="button" class="vs-back" data-smback title="${back === 'bill' ? 'Back to the bill' : 'Back to the visit: the patient stays In chair'}">← Back</button><span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
@@ -81,19 +91,20 @@ function clSummaryForm(){
         <div class="fhead" style="margin:16px 0 4px">Medicines<span class="sp"></span><label class="ckl nox"><input type="checkbox" id="smNoMed"${noMed ? ' checked' : ''}> No medicine</label></div>
         <div id="smMedArea"${noMed ? ' hidden' : ''}><div id="smMeds">${MM.map((m, i) => medRow(i, m)).join('')}</div>
         <div class="btnrow"><button type="button" id="smMedAdd">+ Add medicine</button>${(cl.meds || []).filter(x => x.active !== false).length ? '' : ''}<span class="sp"></span><span class="stat">Medicines total <b id="smMedTot">${inr2(MM.reduce((s, m) => s + (+m.cost || 0), 0))}</b></span></div></div>`
-      : locked ? `<p class="stat">🔒 The treatments are on bill <b>${esc(locked.billNo)}</b> (${BST[locked.status][0]}). To change them, cancel that bill in the patient's Bills tab, then issue a fresh one.</p>` : '<p class="stat">Treatments and medicines are added by a doctor (you don\'t have Treatments access).</p>'}
+      : ro ? sumReadOnly(T || []) : locked ? `<p class="stat">🔒 The treatments are on bill <b>${esc(locked.billNo)}</b> (${BST[locked.status][0]}). To change them, cancel that bill in the patient's Bills tab, then issue a fresh one.</p>` : '<p class="stat">Treatments and medicines are added by a doctor, or by the front desk with Billing access.</p>'}
       ${w ? `<div class="smtot" id="smTotals"><div><span>Cost</span><b data-tt="cost">₹0</b></div><i>−</i><div><span>Discount</span><b data-tt="disc">₹0</b></div><i>+</i><div><span>Medicines</span><b data-tt="md">₹0</b></div><i>=</i><div class="all"><span>Total</span><b data-tt="all">₹0</b></div></div>` : ''}
-      <label class="stat" style="display:block;margin-top:14px">Notes<textarea id="smNotes" rows="3" style="width:100%" placeholder="Findings, what was done, plan…">${esc(notes)}</textarea></label>
-      <label class="ckl" id="smSkipWrap" style="margin-top:6px"${noTr && noMed ? ' hidden' : ''}><input type="checkbox" id="smSkipDesc"> Add notes later</label>
-      ${back === 'bill' ? '' : `<div class="nvrow"><label class="nvck vs-sw"><input type="checkbox" id="smNext"><i></i> Book the next visit</label><input type="date" id="smNDate" value="${shiftDay(todayKey, 7)}" min="${todayKey}"><input type="time" id="smNTime" value="${esc(a.time || '10:00')}" step="300"><input id="smNReason" placeholder="Reason, e.g. RCT 2nd sitting"></div>`}
+      ${ro ? (notes ? `<p class="stat" style="margin-top:14px;white-space:pre-wrap">Notes: ${esc(notes)}</p>` : '') : `<label class="stat" style="display:block;margin-top:14px">Notes<textarea id="smNotes" rows="3" style="width:100%" placeholder="Findings, what was done, plan…">${esc(notes)}</textarea></label>
+      <label class="ckl" id="smSkipWrap" style="margin-top:6px"${noTr && noMed ? ' hidden' : ''}><input type="checkbox" id="smSkipDesc"> Add notes later</label>`}
+      ${back === 'bill' || !(canW('appointments') || canW('treatments')) ? '' : `<div class="nvrow"><label class="nvck vs-sw"><input type="checkbox" id="smNext"><i></i> Book the next visit</label><input type="date" id="smNDate" value="${shiftDay(todayKey, 7)}" min="${todayKey}"><input type="time" id="smNTime" value="${esc(a.time || '10:00')}" step="300"><input id="smNReason" placeholder="Reason, e.g. RCT 2nd sitting"></div>`}
       <div class="btnrow" style="margin-top:14px"><button class="primary ap-main" type="submit" id="smSubmit">${completing || back === 'bill' ? 'Save & go to bill →' : 'Save'}</button></div>
     </form>`;
 }
 async function clSaveSummary(){
   const {F} = cloud, S = cl.sum; if (!S) return;
-  const {appt:a, completing, back} = S, by = cloud.user.email || '', now = Date.now(), w = canW('treatments') && !S.locked, toBill = completing || back === 'bill';
+  const {appt:a, completing, back} = S, by = cloud.user.email || '', now = Date.now(), w = canTrt() && !S.locked, toBill = completing || back === 'bill', ro = !canTrt() && !trtByFront();
   const noTr = !!($('#smNoTr') && $('#smNoTr').checked), noMed = !!($('#smNoMed') && $('#smNoMed').checked), noCost = noTr && noMed;
-  const notes = ($('#smNotes') || {}).value.trim(), skipDesc = !noCost && !!($('#smSkipDesc') && $('#smSkipDesc').checked);
+  // read-only ("Doctors only"): the doctor's notes stay as they are, and missing ones are left as a reminder
+  const notes = ro ? ((a.summary && a.summary.notes) || '') : (($('#smNotes') || {}).value || '').trim(), skipDesc = ro || (!noCost && !!($('#smSkipDesc') && $('#smSkipDesc').checked));
   if (noCost && !notes) return info('No treatment and no medicine: write the description of what was done.');
   // a treatment or medicine typed but not picked from the list is never dropped: an exact name is taken, anything else stops the save
   if (w) for (const [off, rowsSel, pick, msg] of [[noTr, '#smRows [data-sr]', '[data-sf="type"]', PICK_TREATMENT], [noMed, '#smMeds [data-mr]', '[data-mf="med"]', PICK_MEDICINE]])
@@ -139,10 +150,10 @@ async function clSaveSummary(){
     }
     if (w) accDirty();                  // consultant fees come from these
     if (w && saved.length && modOn('assists')) try { await syncTreatmentAssists(a, saved); } catch(e){ info('Saved, but the assistants could not be recorded: ' + errText(e)); }
-    const upd = notes ? {summaryPending:false, summary:{notes, by, at:now}} : {summaryPending:true, skippedBy:by};
-    Object.assign(upd, {noTr, noMed, noCost});
+    const upd = ro ? (notes ? {} : {summaryPending:true, skippedBy:by}) : notes ? {summaryPending:false, summary:{notes, by, at:now}} : {summaryPending:true, skippedBy:by};
+    if (w) Object.assign(upd, {noTr, noMed, noCost});       // without the treatment rows these boxes aren't on screen: keep what was saved
     if (completing) Object.assign(upd, {status:'billing', summarizedAt:now});
-    await F.updateDoc(cDoc('appointments', a.id), upd);
+    if (Object.keys(upd).length) await F.updateDoc(cDoc('appointments', a.id), upd);
     if ($('#smNext') && $('#smNext').checked){
       const nd = $('#smNDate').value, nt = $('#smNTime').value;
       if (nd && nt) await F.addDoc(cCol('appointments'), {patientId:a.patientId, patientName:a.patientName, doctorId:a.doctorId, date:nd, time:nt, duration:a.duration || 15, reason:$('#smNReason').value.trim() || 'Follow-up', status:'scheduled', createdAt:now, createdBy:by, followOf:a.id});

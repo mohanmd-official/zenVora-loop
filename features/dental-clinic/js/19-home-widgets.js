@@ -29,7 +29,7 @@ function clQuick(){
   const a = [];
   if (canW('patients')) a.push(['newpatient', '🧑', 'New patient', 'Register a patient', () => { setView('clinic'); cl.sec = 'patients'; clOpenPatient(null); }]);
   if (canW('appointments')) a.push(['book', '📅', 'Book appointment', 'Schedule a visit', () => { setView('clinic'); cl.sec = 'appointments'; renderClinic(); clOpenBook({}); }]);
-  if (canW('tally') || canW('accounts')) a.push(['tally', '🧮', 'Daily tally', 'Count the cash drawer', () => openLink({sec:'accounts', tab:'tally'})]);
+  if (canW('tally') || canW('accounts')) a.push(['tally', '🧮', 'Daily tally', 'Check and acknowledge the day', () => openLink({sec:'accounts', tab:'tally'})]);
   if (canW('petty') || canW('accounts')) a.push(['petty', '👛', 'Petty cash', 'Record a spend', () => openLink({sec:'accounts', tab:'petty'})]);
   if (can('reports')) a.push(['reports', '📊', 'Reports', 'Collections & more', () => { setView('clinic'); cl.sec = 'reports'; renderClinic(); }]);
   return a;

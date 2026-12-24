@@ -9,7 +9,7 @@ const CPERMS = [
   ['cancelBills', 'Edit / cancel bills', 'edit issued bills and payments (with a reason), cancel bills that have payments'],
   ['accounts', 'Accounts', 'expenses, vendors, consultants, commitments'],
   ['petty', 'Petty cash', 'top up, add spends, daily petty cash tally'],
-  ['tally', 'Daily cash tally', 'count the cash drawer each day'],
+  ['tally', 'Daily cash tally', 'check and acknowledge each day\'s collection'],
   ['reports', 'Collection & treatment reports', ''],
   ['doctorReports', 'Doctor & consultant reports', 'consultant statements and payouts'],
   ['setup', 'Clinic setup', 'doctors, treatment list and prices'],
@@ -29,6 +29,10 @@ const permsFromPreset = k => Object.fromEntries(CPERMS.map(([p]) => [p, ((CPRESE
 const presetOf = perms => { const on = CPERMS.filter(([p]) => perms && perms[p]).map(p => p[0]).join(); const f = CPRESETS.find(x => x[2].join() === on); return f ? f[1] : on ? 'Custom' : 'No clinic access'; };
 const can = p => { const oc = orgCtx(); if (!oc || !feat('clinic')) return false; if (oc.support) return 'ro'; return isAdminRole(oc.role) || !!((oc.me.perms || {})[p]); };
 const canW = p => can(p) === true;                      // may change things (support view is look-only)
+// who adds treatments & medicines: Treatments access, and also Billing (front desk) unless Clinic setup says "Doctors only"
+// (orgs/{id}.trtByFront, absent = front desk too). The rules check the same (trtIn).
+const trtByFront = () => (((orgCtx() || {}).org) || {}).trtByFront !== false;
+const canTrt = () => canW('treatments') || (trtByFront() && canW('billing'));
 const clinicAny = () => CPERMS.some(([p]) => can(p));
 const TSTATUS = {planned:['Planned', 'pend'], progress:['In progress', 'prog'], completed:['Completed', 'on']};
 const ASTATUS = {scheduled:'Scheduled', waiting:'Waiting', engaged:'In chair', billing:'At billing', completed:'Completed', missed:'Missed', cancelled:'Cancelled'};
@@ -99,7 +103,7 @@ const CI = {
   setup:'<circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>'};
 /* Clinic options (Clinic setup → Clinic options, saved in clinicMeta/settings.mods): parts of the clinic the organization can
    switch off. modOn(k) is false only when switched off; everything is on by default. */
-const CMODS = [['tally', 'Daily tally', 'End-of-day cash count, cash notes (denominations) asked at billing, tally reminders'],
+const CMODS = [['tally', 'Daily tally', 'End-of-day check of each payment mode, acknowledged with a password; tally reminders'],
   ['petty', 'Petty cash', 'Petty cash box: top-ups and small spends'],
   ['lab', 'Lab', 'Lab orders and lab payments'], ['materials', 'Materials', 'Material vendors and their bills'],
   ['consultants', 'Consultants', 'Consultant doctors\' fees and payouts'], ['salary', 'Staff salary', 'Salary from attendance, in Accounts'],
@@ -123,7 +127,7 @@ function renderClinic(){
   cl.clear = false; cl.fkey = fkey;
   body.innerHTML = ({patients:() => cl.pid || cl.newP ? clPatient() : clPatients(), appointments:clAppointments, accounts:clAccounts, reports:clReports, assists:clAssists, setup:clSetup})[cl.sec]();
   if (saved) saved.forEach(([id, v]) => { const e = document.getElementById(id); if (e && body.contains(e) && !e.disabled && !['clQ', 'aPick', 'rgDate'].includes(e.id)){ if (e.type === 'checkbox') e.checked = v; else e.value = v; } });
-  tallyCalc(); if ($('#pyCash')) cashRefresh('py');
+  tallyCalc(); payLive('py');
   if ($('#tfDoc') && $('#tfFeeWrap')){ const dd = cl.doctors.find(x => x.id === $('#tfDoc').value); $('#tfFeeWrap').hidden = !(dd && dd.type === 'consultant'); }
   body.scrollTop = y;
   if (cl.sec === 'reports') clRunReport();

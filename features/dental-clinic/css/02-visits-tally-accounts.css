@@ -22,27 +22,7 @@ button.aback{font-size:12px;color:var(--muted)}
 .pdfic{display:grid;place-items:center;background:var(--panel);font-weight:800;color:var(--high);font-size:20px}
 .docm{padding:6px 8px;display:flex;flex-direction:column;font-size:12px}
 .docm span{color:var(--muted)}
-.tally{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media (max-width:760px){.tally{grid-template-columns:1fr}}
 .tin{width:120px;text-align:right}
-.denoms{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 18px;margin-bottom:8px}
-.denoms label{display:grid;grid-template-columns:56px 72px 1fr;gap:8px;align-items:center;font-size:13px}
-.denoms input{width:100%;text-align:right}
-.denoms b{text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px}
-.tdiff{margin-top:8px;padding:8px 10px;border-radius:8px;font-weight:700;text-align:center}
-.tdiff.ok{background:color-mix(in srgb,var(--done) 12%,var(--paper));color:var(--done)}
-.tdiff.bad{background:color-mix(in srgb,var(--high) 12%,var(--paper));color:var(--high)}
-.ack{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px}
-.ack.tick{padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600}
-.ack.tick.on{background:color-mix(in srgb,var(--done) 14%,var(--paper));border-color:var(--done);color:var(--done)}
-.tdiff.wait{background:var(--panel);color:var(--muted)}
-.topen{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-bottom:12px}.topen .denoms{flex:1;margin:0}
-.tob{display:flex;flex-direction:column}.tob>span:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
-.tob .big{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
-.dchips{display:flex;flex-wrap:wrap;gap:6px;flex:1}.dchip{padding:3px 9px;border-radius:999px;background:var(--panel);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
-.tally+.tally{margin-top:12px}.tsum{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.tsum b{font-size:16px}
-.dtbl{width:100%;border-collapse:collapse;font-size:13px}.dtbl td,.dtbl th{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.dtbl th{font-size:11.5px;color:var(--muted);font-weight:600}
-.dtbl details{font-size:12px}
 .orow{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .orow .opill{text-align:right;white-space:nowrap}.orow .opill .sub2{display:block}.orow .oamt{white-space:nowrap;font-variant-numeric:tabular-nums}button.sm{padding:3px 9px;font-size:12px}
 .kpis8{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}a.srcl{font-weight:650;color:var(--accent-ink);text-decoration:none}a.srcl:hover{text-decoration:underline}
@@ -78,37 +58,24 @@ tr.sel td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .extag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--paper));white-space:nowrap}
 a.srcl0{text-decoration:none}.extbl td{vertical-align:middle}.nowrap{white-space:nowrap}button.xdel{color:var(--high);padding:2px 7px}
 .orow .sub2{display:block}
-/* cash denominations at billing */
-.cashd{flex-basis:100%;border:1px solid var(--line);border-radius:14px;background:var(--paper2);padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin-top:4px}
-.cashd .cdh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.cashd .cdl{font-size:12px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0;display:flex;gap:8px;align-items:baseline}
-.cashd .cdl b{margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px}.cashd .cdl small{color:var(--muted);font-weight:500}
-.cashd .cdsec{display:flex;flex-direction:column;gap:6px}.cashd .cdsec.dim{opacity:.45}
-.cdgrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
-.cdgrid label{display:flex!important;flex-direction:column!important;gap:2px!important;text-transform:none!important;letter-spacing:0!important;font-size:11.5px!important;color:var(--muted);font-weight:650}
-.cdgrid input{min-width:0!important;width:100%;text-align:center;padding:5px 4px}
-.cashd .cdchg{font-size:13px;padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--prog) 12%,transparent)}
-.cashd .cdx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cashd .cdx select,.cashd .cdx input{width:auto;min-width:0}.cashd .cdx input[type=number]{width:120px}
-.cashd .cdst{font-size:12.5px;font-weight:650;padding:6px 10px;border-radius:9px}
-.cashd .cdst.ok{color:var(--done);background:color-mix(in srgb,var(--done) 12%,transparent)}
-.cashd .cdst.bad{color:var(--high);background:color-mix(in srgb,var(--high) 10%,transparent)}
-.cashd .cdst.wait{color:var(--muted);background:var(--panel)}
-.cashd[hidden]{display:none}
-.nag.soft{background:color-mix(in srgb,var(--todo) 9%,var(--paper));border-color:color-mix(in srgb,var(--todo) 30%,var(--line));color:var(--ink);margin:0 0 8px;font-size:12.5px}
-.cdmini{color:var(--muted)}
-@media (max-width:620px){.cdgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-/* daily tally, simplified: count the purse → does it match? → more */
-.tmain{margin-bottom:12px}
-.tpurse h3,.tcash h3{font-size:15px}
-.ttot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
-.ttot span{font-weight:700}.ttot b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
-.tlalt{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;justify-content:flex-end;font-size:12.5px;color:var(--muted);margin-top:6px;text-transform:none!important;letter-spacing:0!important}
-.tlalt input:disabled{opacity:.45}
-.tcash .tsum b{font-size:20px}
-.tmore{margin-bottom:12px}.tmore>summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.tmore[open]>summary{margin-bottom:12px}
-.tmore .topen{border-bottom:1px dashed var(--line);padding-bottom:12px}
-.tmh{font-size:13px;margin:0 0 8px}
-.tfirst{margin-bottom:12px;font-size:13.5px}
+/* payment form: method chips and the change to give back / part payment line */
+.paym{display:flex;flex-direction:column;gap:6px}.paym > span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+form.payf .pbills label.ckl{align-items:flex-start;line-height:1.45}form.payf .pbills label.ckl input{flex:none;margin-top:3px}
+.paychg{font-size:14px;padding:10px 14px;border-radius:12px;background:var(--panel);color:var(--muted)}
+.paychg b{font-variant-numeric:tabular-nums}.paychg[hidden]{display:none}
+.paychg.chg{display:flex;justify-content:space-between;align-items:baseline;gap:12px;background:color-mix(in srgb,var(--prog) 16%,var(--paper));color:var(--ink);font-weight:600}.paychg.chg b{font-size:24px}
+.paychg.bad{background:color-mix(in srgb,var(--high) 10%,var(--paper));color:var(--high)}
+/* daily tally: check each amount, tick, acknowledge */
+.tlbox{max-width:640px;display:flex;flex-direction:column;gap:10px}
+.tlbox > p{margin:0}.tl-ack{font-weight:600;display:flex;flex-direction:column;gap:2px}.tl-ack .stat{font-weight:400}
+.tl{border-top:1px solid var(--line);padding:4px 0}.tl details{margin:0 0 4px 34px}
+.tlbox .tl-r{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:52px;margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+.tlbox label.tl-r{cursor:pointer}.tlbox .tl-r input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--done)}
+.tl-ok{width:22px;text-align:center;color:var(--done);font-weight:700}
+.tl-m{flex:1;min-width:0;display:flex;flex-direction:column}.tl-m b{font-weight:600}.tl-m small{font-size:12px;color:var(--muted);font-weight:400}.tl-m small.neg{color:var(--high)}
+.tl-a{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-note{width:100%;box-sizing:border-box}.tl-go{min-height:46px}.tl-go[hidden]{display:none}
+.tpwdlg input{width:100%;box-sizing:border-box}
 /* treatment row: assistant select(s), discount ₹ / %, net line */
 .asw{display:flex;flex-direction:column;gap:4px;position:relative}
 .asw select{width:100%}

@@ -101,7 +101,8 @@ service cloud.firestore {
       allow update: if ((isSuper() && !changed().hasAny(['supportUntil', 'supportBy'])
             && (!changed().hasAny(['adminUid', 'adminEmail']) || supportOpen(o))
             && request.resource.data.get('adminUid', '') != request.auth.uid)
-        || (isOrgAdmin(o) && changed().hasOnly(['supportUntil', 'supportBy', 'seats', 'logo', 'homeDefault', 'planner', 'hasOwner'])
+        || (isOrgAdmin(o) && changed().hasOnly(['supportUntil', 'supportBy', 'seats', 'logo', 'homeDefault', 'planner', 'hasOwner', 'trtByFront'])
+            && (!changed().hasAny(['trtByFront']) || request.resource.data.trtByFront is bool)
             && (!changed().hasAny(['hasOwner']) || request.resource.data.hasOwner == true)))    // once an Owner exists, only Owners name Owners
         && (!changed().hasAny(['logo']) || logoOk(request.resource.data.get('logo', '')));
 

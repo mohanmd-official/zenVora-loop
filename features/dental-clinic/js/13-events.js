@@ -141,8 +141,8 @@ document.addEventListener('change', e => { if (e.target.matches && e.target.matc
   clb.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.achip[data-drag], .ap-line[data-drag]')) e.preventDefault(); });
 }
 $('#clBody').addEventListener('input', e => {
-  const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const tt = $('#rxTot'); if (tt) tt.textContent = inr([...document.querySelectorAll('#rxMeds [data-mr]')].reduce((s, r) => s + parseInt((r.querySelector('b[data-mf="cost"]').textContent || '0').replace(/[^0-9]/g, '') || 0), 0)); }
-  if (e.target.matches('#tlOut,#tlAdd,#tlTotal,[data-den],[data-dapp],#tlAck,#tlAckD')) tallyCalc();
+  const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr, e.target); const tt = $('#rxTot'); if (tt) tt.textContent = inr([...document.querySelectorAll('#rxMeds [data-mr]')].reduce((s, r) => s + parseInt((r.querySelector('b[data-mf="cost"]').textContent || '0').replace(/[^0-9]/g, '') || 0), 0)); }
+  if (e.target.matches('[data-tlc]')) tallyCalc();
   if (e.target.matches('[data-ccost]')){ clearTimeout(e.target._t); e.target._t = setTimeout(() => consSaveCost(e.target), 700); }
   if (e.target.id === 'clQ'){ cl.q = e.target.value; clearTimeout(clQTimer); clQTimer = setTimeout(clDoSearch, 250); }
   if (e.target.id === 'pfDob' && $('#pfAge')){ const a = $('#pfAge'); a.disabled = !!e.target.value; a.value = ''; a.placeholder = e.target.value ? ageOf({dob:e.target.value}) : 'if DOB unknown'; }
@@ -213,7 +213,7 @@ async function clBodySubmit(e){
     }
     if (id === 'clPayForm'){
       const xs = await payBills('py', {p:cl.p, T:cl.pT, P:cl.pP, B:cl.pB}); cl.clear = true; cl.payPick = null;
-      info(xs.map(x => `${inr2(x.amount)} on ${x.billNo} · ${x.receiptNo}`).join(' · ')); if (xs[0]) printReceipt(xs[0], {P:(cl.pP || []).filter(y => !xs.some(z => z.id === y.id)).concat(xs)});
+      info(xs.map(x => `${inr2(x.amount)} on ${x.billNo} · ${x.receiptNo}`).join(' · ') + (xs.change ? ` · give back ${inr2(xs.change)} change` : '')); if (xs[0]) printReceipt(xs[0], {P:(cl.pP || []).filter(y => !xs.some(z => z.id === y.id)).concat(xs)});
     }
     if (id === 'clBillEdit'){ const b = (cl.pB || []).find(x => x.id === e.target.dataset.bill); if (!b) return; const d = await saveBillEdit(b); cl.billEdit = null; info(`${b.billNo} changed: ${d}`); return renderClinic(); }
     if (id === 'clPayEdit'){ const x = (cl.pP || []).find(y => y.id === e.target.dataset.pay); if (!x) return; const d = await savePayEdit(x); cl.payEdit = null; info(`${x.receiptNo} changed: ${d}`); return renderClinic(); }
@@ -374,11 +374,10 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('#exAddBtn')){ cl.acc.exAdd = !cl.acc.exAdd; if (!cl.acc.exAdd) cl.acc.pre = null; return renderClinic(); }
     const exs = t.closest('[data-exsrc]'); if (exs){ const f = cl.acc.ef = cl.acc.ef || {}; f.src = f.src === exs.dataset.exsrc ? '' : exs.dataset.exsrc; cl.clear = true; return renderClinic(); }
     const srl = t.closest('a.srcl[data-at]'); if (srl){ e.preventDefault(); cl.acc.tab = srl.dataset.at; return renderClinic(); }
-    const tlo = t.closest('[data-tlopen]'); if (tlo){ cl.acc.tOpenFix = tlo.dataset.tlopen; return renderClinic(); }
     const tdl = t.closest('[data-tldel]'); if (tdl){ if (!confirm(`Delete the saved tally for ${fmtLong(tdl.dataset.tldel)}? The day goes back to "Not tallied yet" and can be counted again.`)) return;
       await auditDelete('tallies', tdl.dataset.tldel); cl.acc.key = ''; info('Tally deleted.'); clinicSync(true); return renderClinic(); }
     const tdy = t.closest('[data-tday]'); if (tdy){ cl.acc.tday = tdy.dataset.tday; return renderClinic(); }
-    if (t.closest('#tlSave')) return saveTally();
+    if (t.closest('#tlSave')) return once('tally', saveTally, t.closest('#tlSave'));
     if (t.closest('#auditBtn')) return auditPack(+$('#fySel').value);
     if (t.closest('#lgUpBtn')) return $('#stLogo').click();
     const cr = t.closest('[data-cons]'); if (cr && !t.closest('button')){ cl.acc.cf = cr.dataset.cons; return renderClinic(); }
@@ -435,7 +434,7 @@ $('#clOv').addEventListener('input', e => {
 $('#clOv').addEventListener('change', e => { if (e.target.id === 'bkDate' && cl.book) bkLoadDay(e.target.value); });
 $('#clOv').addEventListener('input', e => { if (e.target.id === 'bkTime' && cl.book) bkRefresh(); });
 $('#clOv').addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'clDocFix') return saveDocFix(); if (e.target.id === 'clBookForm') once('book', clSaveBook, e.submitter); if (e.target.id === 'clSumForm') once('summary', clSaveSummary, e.submitter); });
-const medEv = e => { const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const t = $('#smMedTot'); if (t) t.textContent = inr(medTotal()); } };
+const medEv = e => { const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr, e.target); const t = $('#smMedTot'); if (t) t.textContent = inr(medTotal()); } };
 $('#clOv').addEventListener('input', medEv);
 /* live totals on "What happened in this appointment?": treatments (cost − discount, planned ones not billed) + medicines */
 function sumTotals(){
@@ -466,7 +465,9 @@ const cpLabel = k => (CPRESETS.find(x => x[0] === k) || [0, ''])[1].replace(' cl
 function cpNote(adm, on){
   if (adm) return 'Account Managers have full access to the clinic.';
   const f = CPRESETS.find(x => x[2].slice().sort().join() === on.slice().sort().join());
-  return `${f ? cpLabel(f[0]) : 'Custom'}: ${on.length ? `${on.length} of ${CPERMS.length} areas` : 'nothing in the clinic'}`;
+  // who adds treatments & medicines (Clinic setup → Clinic details)
+  const trt = !on.includes('billing') || on.includes('treatments') ? '' : trtByFront() ? ' · Billing also lets them add treatments & medicines' : ' · Cannot add treatments or medicines: Clinic setup says doctors only';
+  return `${f ? cpLabel(f[0]) : 'Custom'}: ${on.length ? `${on.length} of ${CPERMS.length} areas` : 'nothing in the clinic'}${trt}`;
 }
 function clinicAccessHtml(m){
   if (!feat('clinic')) return '';
@@ -474,7 +475,8 @@ function clinicAccessHtml(m){
   const cur = (CPRESETS.find(x => x[2].slice().sort().join() === on.slice().sort().join()) || [''])[0], lab = Object.fromEntries(CPERMS.map(p => [p[0], p]));
   return `<div class="cp-pre" role="group" aria-label="Presets">${CPRESETS.map(([k]) => `<button type="button" data-cpre="${k}" aria-pressed="${!adm && k === cur}"${dis}>${esc(cpLabel(k))}</button>`).join('')}</div>
     <div class="cp-note" data-cpnote>${esc(cpNote(adm, on))}</div>
-    <div class="cp-groups">${CGROUPS.map(([g, K]) => `<div><h5>${esc(g)}</h5>${K.filter(k => lab[k]).map(k => `<label class="cp-t" title="${esc(lab[k][2])}"><span>${esc(g === 'Reports' ? lab[k][1].replace(/ reports$/, '') : lab[k][1])}</span><input type="checkbox" id="cp_${k}" data-cp="${k}"${adm || perms[k] ? ' checked' : ''}${dis}></label>`).join('')}</div>`).join('')}</div>`;
+    <div class="cp-groups">${CGROUPS.map(([g, K]) => `<div><h5>${esc(g)}</h5>${K.filter(k => lab[k]).map(k => `<label class="cp-t" title="${esc(lab[k][2])}"><span>${esc(g === 'Reports' ? lab[k][1].replace(/ reports$/, '') : lab[k][1])}</span><input type="checkbox" id="cp_${k}" data-cp="${k}"${adm || perms[k] ? ' checked' : ''}${dis}></label>`).join('')}</div>`).join('')}</div>
+    ${m.uid && isOwner() && (adm || perms.tally || perms.accounts || perms.petty) ? `<div><button type="button" data-tpreset="${esc(m.uid)}" data-tpname="${esc(fullName(m))}" title="Forgotten: they choose a new one at their next tally">Reset tally password</button></div>` : ''}`;
 }
 function cpSync(f){
   if (!f) return; const on = [...f.querySelectorAll('[data-cp]')].filter(c => c.checked).map(c => c.dataset.cp);

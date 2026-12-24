@@ -834,27 +834,7 @@ button.aback{font-size:12px;color:var(--muted)}
 .pdfic{display:grid;place-items:center;background:var(--panel);font-weight:800;color:var(--high);font-size:20px}
 .docm{padding:6px 8px;display:flex;flex-direction:column;font-size:12px}
 .docm span{color:var(--muted)}
-.tally{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media (max-width:760px){.tally{grid-template-columns:1fr}}
 .tin{width:120px;text-align:right}
-.denoms{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 18px;margin-bottom:8px}
-.denoms label{display:grid;grid-template-columns:56px 72px 1fr;gap:8px;align-items:center;font-size:13px}
-.denoms input{width:100%;text-align:right}
-.denoms b{text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px}
-.tdiff{margin-top:8px;padding:8px 10px;border-radius:8px;font-weight:700;text-align:center}
-.tdiff.ok{background:color-mix(in srgb,var(--done) 12%,var(--paper));color:var(--done)}
-.tdiff.bad{background:color-mix(in srgb,var(--high) 12%,var(--paper));color:var(--high)}
-.ack{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px}
-.ack.tick{padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600}
-.ack.tick.on{background:color-mix(in srgb,var(--done) 14%,var(--paper));border-color:var(--done);color:var(--done)}
-.tdiff.wait{background:var(--panel);color:var(--muted)}
-.topen{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-bottom:12px}.topen .denoms{flex:1;margin:0}
-.tob{display:flex;flex-direction:column}.tob>span:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
-.tob .big{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
-.dchips{display:flex;flex-wrap:wrap;gap:6px;flex:1}.dchip{padding:3px 9px;border-radius:999px;background:var(--panel);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
-.tally+.tally{margin-top:12px}.tsum{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}.tsum b{font-size:16px}
-.dtbl{width:100%;border-collapse:collapse;font-size:13px}.dtbl td,.dtbl th{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.dtbl th{font-size:11.5px;color:var(--muted);font-weight:600}
-.dtbl details{font-size:12px}
 .orow{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .orow .opill{text-align:right;white-space:nowrap}.orow .opill .sub2{display:block}.orow .oamt{white-space:nowrap;font-variant-numeric:tabular-nums}button.sm{padding:3px 9px;font-size:12px}
 .kpis8{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}a.srcl{font-weight:650;color:var(--accent-ink);text-decoration:none}a.srcl:hover{text-decoration:underline}
@@ -890,37 +870,24 @@ tr.sel td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .extag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--paper));white-space:nowrap}
 a.srcl0{text-decoration:none}.extbl td{vertical-align:middle}.nowrap{white-space:nowrap}button.xdel{color:var(--high);padding:2px 7px}
 .orow .sub2{display:block}
-/* cash denominations at billing */
-.cashd{flex-basis:100%;border:1px solid var(--line);border-radius:14px;background:var(--paper2);padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin-top:4px}
-.cashd .cdh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.cashd .cdl{font-size:12px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0;display:flex;gap:8px;align-items:baseline}
-.cashd .cdl b{margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px}.cashd .cdl small{color:var(--muted);font-weight:500}
-.cashd .cdsec{display:flex;flex-direction:column;gap:6px}.cashd .cdsec.dim{opacity:.45}
-.cdgrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
-.cdgrid label{display:flex!important;flex-direction:column!important;gap:2px!important;text-transform:none!important;letter-spacing:0!important;font-size:11.5px!important;color:var(--muted);font-weight:650}
-.cdgrid input{min-width:0!important;width:100%;text-align:center;padding:5px 4px}
-.cashd .cdchg{font-size:13px;padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--prog) 12%,transparent)}
-.cashd .cdx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cashd .cdx select,.cashd .cdx input{width:auto;min-width:0}.cashd .cdx input[type=number]{width:120px}
-.cashd .cdst{font-size:12.5px;font-weight:650;padding:6px 10px;border-radius:9px}
-.cashd .cdst.ok{color:var(--done);background:color-mix(in srgb,var(--done) 12%,transparent)}
-.cashd .cdst.bad{color:var(--high);background:color-mix(in srgb,var(--high) 10%,transparent)}
-.cashd .cdst.wait{color:var(--muted);background:var(--panel)}
-.cashd[hidden]{display:none}
-.nag.soft{background:color-mix(in srgb,var(--todo) 9%,var(--paper));border-color:color-mix(in srgb,var(--todo) 30%,var(--line));color:var(--ink);margin:0 0 8px;font-size:12.5px}
-.cdmini{color:var(--muted)}
-@media (max-width:620px){.cdgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-/* daily tally, simplified: count the purse → does it match? → more */
-.tmain{margin-bottom:12px}
-.tpurse h3,.tcash h3{font-size:15px}
-.ttot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
-.ttot span{font-weight:700}.ttot b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
-.tlalt{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;justify-content:flex-end;font-size:12.5px;color:var(--muted);margin-top:6px;text-transform:none!important;letter-spacing:0!important}
-.tlalt input:disabled{opacity:.45}
-.tcash .tsum b{font-size:20px}
-.tmore{margin-bottom:12px}.tmore>summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.tmore[open]>summary{margin-bottom:12px}
-.tmore .topen{border-bottom:1px dashed var(--line);padding-bottom:12px}
-.tmh{font-size:13px;margin:0 0 8px}
-.tfirst{margin-bottom:12px;font-size:13.5px}
+/* payment form: method chips and the change to give back / part payment line */
+.paym{display:flex;flex-direction:column;gap:6px}.paym > span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+form.payf .pbills label.ckl{align-items:flex-start;line-height:1.45}form.payf .pbills label.ckl input{flex:none;margin-top:3px}
+.paychg{font-size:14px;padding:10px 14px;border-radius:12px;background:var(--panel);color:var(--muted)}
+.paychg b{font-variant-numeric:tabular-nums}.paychg[hidden]{display:none}
+.paychg.chg{display:flex;justify-content:space-between;align-items:baseline;gap:12px;background:color-mix(in srgb,var(--prog) 16%,var(--paper));color:var(--ink);font-weight:600}.paychg.chg b{font-size:24px}
+.paychg.bad{background:color-mix(in srgb,var(--high) 10%,var(--paper));color:var(--high)}
+/* daily tally: check each amount, tick, acknowledge */
+.tlbox{max-width:640px;display:flex;flex-direction:column;gap:10px}
+.tlbox > p{margin:0}.tl-ack{font-weight:600;display:flex;flex-direction:column;gap:2px}.tl-ack .stat{font-weight:400}
+.tl{border-top:1px solid var(--line);padding:4px 0}.tl details{margin:0 0 4px 34px}
+.tlbox .tl-r{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:52px;margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+.tlbox label.tl-r{cursor:pointer}.tlbox .tl-r input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--done)}
+.tl-ok{width:22px;text-align:center;color:var(--done);font-weight:700}
+.tl-m{flex:1;min-width:0;display:flex;flex-direction:column}.tl-m b{font-weight:600}.tl-m small{font-size:12px;color:var(--muted);font-weight:400}.tl-m small.neg{color:var(--high)}
+.tl-a{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-note{width:100%;box-sizing:border-box}.tl-go{min-height:46px}.tl-go[hidden]{display:none}
+.tpwdlg input{width:100%;box-sizing:border-box}
 /* treatment row: assistant select(s), discount ₹ / %, net line */
 .asw{display:flex;flex-direction:column;gap:4px;position:relative}
 .asw select{width:100%}
@@ -1044,30 +1011,31 @@ button.asamt{cursor:pointer}button.asamt:hover{background:color-mix(in srgb,var(
 .cp-t input{flex:none;width:20px;height:20px;accent-color:var(--done)}
 .cs-mini{min-height:46px;padding-left:18px}.cs-mini b{font-size:14px}
 @media (max-width:760px){.cp-groups{grid-template-columns:1fr}}
-/* Petty cash: the purse, its notes, the entries, and the form */
+/* Petty cash: the purse, today, the entries, and the form */
 .pt-card{background:var(--paper);border-radius:24px;padding:24px 28px;box-shadow:var(--shadow);margin:0 0 16px}
 .pt-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}.pt-balr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.pt-bal{font-size:38px;font-weight:600;line-height:1.2}
 .pt-act{display:flex;flex-wrap:wrap;gap:8px}.pt-act button{min-height:44px;padding:0 20px}
 .pt-ed{min-height:40px;padding:0 16px;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 8%,var(--paper));border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
-.pt-notes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}.pt-notes > div{display:flex;flex-wrap:wrap;gap:8px}
+.pt-notes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}.pt-notes > span{font-variant-numeric:tabular-nums}
 .pt-notes > b{font-weight:500}.pt-notes .ok{color:var(--done)}.pt-notes .wait{color:color-mix(in srgb,var(--prog) 55%,var(--ink))}
-.pt-chip{padding:5px 13px;border-radius:999px;background:var(--panel)}.pt-chip b{font-weight:600}
 .pt-list{padding:10px 28px}.pt-tabs{display:flex;gap:24px;border-bottom:1px solid var(--line)}.pt-tabs button{border:0;background:none;border-radius:0;padding:0;min-height:46px;color:var(--muted)}
 .pt-tabs button[aria-pressed=true]{color:var(--accent-ink);font-weight:600;box-shadow:inset 0 -2px var(--accent-ink)}
 .pt-row{display:grid;grid-template-columns:64px minmax(0,1.2fr) minmax(0,1.7fr) minmax(0,1fr) 84px 72px;gap:14px;align-items:center;min-height:58px}
 .pt-row .upill{white-space:nowrap}.pt-tabs{overflow-x:auto}.pt-tabs button{white-space:nowrap;flex:none}.pt-row b{font-weight:500}.pt-row .am{text-align:right;font-weight:600;white-space:nowrap}.pt-row .am.in{color:var(--done)}.pt-row .ac{text-align:right}
 #ptBox{width:min(600px,100%);padding:26px}.pt-form{display:flex;flex-direction:column;gap:16px}
-.pt-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px}.pt-h h2{margin:0;font-size:20px;font-weight:600}.pt-h b{font-size:25px;font-weight:600}.pt-h .ok{color:var(--done)}.pt-h .bad{color:var(--high)}
+.pt-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px}.pt-h h2{margin:0;font-size:20px;font-weight:600}
 .pt-form label{margin:0;text-transform:none;letter-spacing:0;font-size:13px;display:flex;flex-direction:column;gap:6px;min-width:0}.pt-form label :is(input,select){height:46px;min-width:0;font-size:15px}
-.pt-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.pt-form .seg{display:flex}.pt-form .seg button{flex:1;min-height:42px}
-.pt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 28px}.pt-den{display:flex;align-items:center;gap:6px;min-height:46px}.pt-den > span{flex:1;min-width:0;white-space:nowrap}.pt-den small{font-size:13px;color:var(--muted)}.pt-den small.off{color:var(--high)}
-.pt-den button{width:44px;height:44px;padding:0;border:0;background:var(--panel);font-size:20px}.modal .pt-den input{width:48px;height:44px;padding:0;border:0;background:none;text-align:center;font-size:17px;font-weight:500}
-.pt-diff{display:flex;justify-content:space-between;gap:16px;padding:13px 18px;border-radius:16px;background:var(--panel)}.pt-diff.ok{background:color-mix(in srgb,var(--done) 14%,var(--paper))}.pt-diff.warn{background:color-mix(in srgb,var(--prog) 18%,var(--paper))}
+.pt-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.pt-sum{border-radius:16px;background:var(--panel);padding:8px 18px}.pt-sum > div{display:flex;justify-content:space-between;gap:16px;padding:5px 0}.pt-sum b{font-weight:500;font-variant-numeric:tabular-nums}
+.pt-sum .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:9px;font-weight:600}.pt-sum .tot b{font-size:22px;font-weight:600}
+.pt-form label.pt-tick{flex-direction:row;align-items:center;gap:12px;font-size:15px;min-height:40px;cursor:pointer}.pt-form label.pt-tick input{width:22px;height:22px;flex:none;accent-color:var(--done)}
+.pt-form p{margin:0}#ptSave[hidden]{display:none}
 .pt-err{color:var(--high);font-size:13.5px}.pt-err:empty{display:none}
 .pt-foot{display:flex;gap:8px;align-items:center}.pt-foot .sp{flex:1}.pt-foot button{min-height:44px}.pt-foot .ghost,.pt-foot .pt-del{border:0;background:none}.pt-foot .pt-del{color:var(--high)}
 #ptSave{min-width:96px}#ptSave:disabled{background:var(--line);color:var(--muted);box-shadow:none;cursor:not-allowed}
 @media (max-width:760px){
-  .pt-card{padding:18px}.pt-act{width:100%}.pt-act button{flex:1;padding:0 8px;white-space:nowrap}#ptBox{padding:18px}.pt-grid{grid-template-columns:1fr}
+  .pt-form label:has(select){grid-column:1/-1}                     /* the whole "Taken from" name fits */
+  .pt-card{padding:18px}.pt-act{width:100%}.pt-act button{flex:1;padding:0 8px;white-space:nowrap}#ptBox{padding:18px}
   .pt-row{grid-template-columns:52px minmax(0,1fr) auto;gap:2px 10px;padding:8px 0}.pt-row .am{grid-column:3;grid-row:1}.pt-row .nt,.pt-row .by{grid-column:2}.pt-row .ac{grid-column:3;grid-row:2 / span 2}
 }
 /* Appointments, minimal: pinned bar · hour groups of 15-minute lines · doctor colour on each booked line · visit pop-up */
@@ -1251,14 +1219,13 @@ button.ap-hl{cursor:pointer}
 .vb-link{border:0;background:none;color:var(--accent);cursor:pointer;font-size:13px;font-weight:600;padding:4px 6px}
 .vb-link.ap-danger{color:#DC2626}
 .vb .payf{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0!important;background:var(--paper)}
-.vb .payf .full,.vb .payf .grow,.vb .payf .vb-modelbl,.vb .payf > button,.vb .payf > :last-child{grid-column:1/-1}
+.vb .payf .full,.vb .payf .grow,.vb .payf > button,.vb .payf > :last-child{grid-column:1/-1}
 .vb .payf .pbills{font-size:12.5px;display:flex;flex-direction:column;gap:4px}
 .vb .payf .pbills label{flex-direction:row;align-items:center;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--ink)}
 .vb .payf .pbills input{width:auto;padding:0}
 .vb .payf label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;flex-direction:column;gap:5px;margin:0}
 .vb .payf input,.vb .payf select{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;text-transform:none;letter-spacing:0;color:var(--ink);background:var(--paper)}
 .vb .payf #vbAmt{font-size:18px;font-weight:600}
-.vb .payf #vbMode{display:none}
 .vb .payf > button.primary{height:42px;border-radius:999px;font-weight:600}
 .vb-modes{text-transform:none;letter-spacing:0}
 .vb-paid{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--done,#059669) 12%,transparent);color:var(--done,#059669);font-weight:600}
@@ -5715,7 +5682,7 @@ const CPERMS = [
   ['cancelBills', 'Edit / cancel bills', 'edit issued bills and payments (with a reason), cancel bills that have payments'],
   ['accounts', 'Accounts', 'expenses, vendors, consultants, commitments'],
   ['petty', 'Petty cash', 'top up, add spends, daily petty cash tally'],
-  ['tally', 'Daily cash tally', 'count the cash drawer each day'],
+  ['tally', 'Daily cash tally', 'check and acknowledge each day\'s collection'],
   ['reports', 'Collection & treatment reports', ''],
   ['doctorReports', 'Doctor & consultant reports', 'consultant statements and payouts'],
   ['setup', 'Clinic setup', 'doctors, treatment list and prices'],
@@ -5735,6 +5702,10 @@ const permsFromPreset = k => Object.fromEntries(CPERMS.map(([p]) => [p, ((CPRESE
 const presetOf = perms => { const on = CPERMS.filter(([p]) => perms && perms[p]).map(p => p[0]).join(); const f = CPRESETS.find(x => x[2].join() === on); return f ? f[1] : on ? 'Custom' : 'No clinic access'; };
 const can = p => { const oc = orgCtx(); if (!oc || !feat('clinic')) return false; if (oc.support) return 'ro'; return isAdminRole(oc.role) || !!((oc.me.perms || {})[p]); };
 const canW = p => can(p) === true;                      // may change things (support view is look-only)
+// who adds treatments & medicines: Treatments access, and also Billing (front desk) unless Clinic setup says "Doctors only"
+// (orgs/{id}.trtByFront, absent = front desk too). The rules check the same (trtIn).
+const trtByFront = () => (((orgCtx() || {}).org) || {}).trtByFront !== false;
+const canTrt = () => canW('treatments') || (trtByFront() && canW('billing'));
 const clinicAny = () => CPERMS.some(([p]) => can(p));
 const TSTATUS = {planned:['Planned', 'pend'], progress:['In progress', 'prog'], completed:['Completed', 'on']};
 const ASTATUS = {scheduled:'Scheduled', waiting:'Waiting', engaged:'In chair', billing:'At billing', completed:'Completed', missed:'Missed', cancelled:'Cancelled'};
@@ -5805,7 +5776,7 @@ const CI = {
   setup:'<circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>'};
 /* Clinic options (Clinic setup → Clinic options, saved in clinicMeta/settings.mods): parts of the clinic the organization can
    switch off. modOn(k) is false only when switched off; everything is on by default. */
-const CMODS = [['tally', 'Daily tally', 'End-of-day cash count, cash notes (denominations) asked at billing, tally reminders'],
+const CMODS = [['tally', 'Daily tally', 'End-of-day check of each payment mode, acknowledged with a password; tally reminders'],
   ['petty', 'Petty cash', 'Petty cash box: top-ups and small spends'],
   ['lab', 'Lab', 'Lab orders and lab payments'], ['materials', 'Materials', 'Material vendors and their bills'],
   ['consultants', 'Consultants', 'Consultant doctors\' fees and payouts'], ['salary', 'Staff salary', 'Salary from attendance, in Accounts'],
@@ -5829,7 +5800,7 @@ function renderClinic(){
   cl.clear = false; cl.fkey = fkey;
   body.innerHTML = ({patients:() => cl.pid || cl.newP ? clPatient() : clPatients(), appointments:clAppointments, accounts:clAccounts, reports:clReports, assists:clAssists, setup:clSetup})[cl.sec]();
   if (saved) saved.forEach(([id, v]) => { const e = document.getElementById(id); if (e && body.contains(e) && !e.disabled && !['clQ', 'aPick', 'rgDate'].includes(e.id)){ if (e.type === 'checkbox') e.checked = v; else e.value = v; } });
-  tallyCalc(); if ($('#pyCash')) cashRefresh('py');
+  tallyCalc(); payLive('py');
   if ($('#tfDoc') && $('#tfFeeWrap')){ const dd = cl.doctors.find(x => x.id === $('#tfDoc').value); $('#tfFeeWrap').hidden = !(dd && dd.type === 'consultant'); }
   body.scrollTop = y;
   if (cl.sec === 'reports') clRunReport();
@@ -6043,7 +6014,7 @@ async function clSavePatient(){
 const asNamesFor = tid => { const xs = (cl.pAs || []).filter(x => x.treatmentId === tid && x.status !== 'void'); return xs.length ? `<span class="sub2">👥 ${xs.map(x => esc(x.name) + (asSeeStatus() ? ` <i class="upill ${AS_ST[x.status || 'pending'][1]}" style="font-style:normal;font-size:10.5px">${AS_ELIG[x.status || 'pending']}</i>` : '')).join(', ')}</span>` : ''; };
 function clTreatments(){
   const T = (cl.pT || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || isMed(a) - isMed(b) || (b.createdAt || 0) - (a.createdAt || 0));
-  const w = canW('treatments'), money = can('billing') || can('treatments'), wb = canW('billing') && cl.pB !== null && cl.pP !== null, cov = wb || can('billing') ? treatCover(cl.pT, cl.pP, cl.pB) : {};
+  const w = canTrt(), money = can('billing') || can('treatments'), wb = canW('billing') && cl.pB !== null && cl.pP !== null, cov = wb || can('billing') ? treatCover(cl.pT, cl.pP, cl.pB) : {};
   const types = cl.types.filter(t => t.active !== false);
   const lastAppt = (cl.pA || []).filter(a => a.date <= todayKey && a.status !== 'cancelled').sort((a, b) => String(b.date + b.time).localeCompare(String(a.date + a.time)))[0];
   const defDoc = (lastAppt && lastAppt.doctorId) || cl.p.primaryDoctorId || '';
@@ -6092,7 +6063,7 @@ function clTreatments(){
 }
 /* tablets / prescriptions */
 function clRx(){
-  const M = (cl.pT || []).filter(isMed).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0)), w = canW('treatments'), money = can('billing') || can('treatments');
+  const M = (cl.pT || []).filter(isMed).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0)), w = canTrt(), money = can('billing') || can('treatments');
   const groups = []; M.forEach(m => { const k = m.date + '|' + (m.appointmentId || ''); let g = groups.find(x => x.k === k); if (!g) groups.push(g = {k, date:m.date, appt:m.appointmentId, doc:m.doctorId, items:[]}); g.items.push(m); });
   const lastAppt = (cl.pA || []).filter(a => a.date <= todayKey && a.status !== 'cancelled').sort((a, b) => String(b.date + b.time).localeCompare(String(a.date + a.time)))[0];
   return `<div class="sect">
@@ -6544,10 +6515,9 @@ function presetRange(){ return [todayKey, todayKey]; }
 /* ---------- Accounts ----------
    Income  = patient payments + any manual / past income entries.
    Clinic expenses = expenses (incl. lab & material bills) + consultant fees from treatments.
-   Petty cash is a separate purse counted in notes (24-petty-cash).
-   Daily tally = counting the main cash drawer by denomination against what the system expects. */
+   Petty cash is a separate purse (24-petty-cash).
+   Daily tally = checking the day's expected total of each payment mode and acknowledging it (09-accounts-daily-tally). */
 const VENDOR_TYPES = ['Lab', 'Materials', 'Other'];
-const DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 const defaultAMeta = () => ({cats:[], commitments:[{id:'rent', name:'Rent', amount:0}]});
 const ameta = () => { const m = Object.assign(defaultAMeta(), cl.ameta || {}); m.commitments = (m.commitments || []).filter(c => c.id !== 'petty'); m.cats = m.cats || []; return m; };
 const expCats = () => { const m = ameta(); return [...new Set(m.commitments.map(c => c.name).concat(m.cats, ['Lab', 'Materials']))]; };
@@ -6669,7 +6639,6 @@ function clAccLoad(){
     jobs.tPin = q('ledger', W('kind', '==', 'petty'), W('date', '==', d));
     jobs.tCons = q('ledger', W('kind', '==', 'cpayout'), W('date', '==', d)).catch(() => []);      // consultants paid from the drawer
     jobs.tOut = isOwner() ? Promise.resolve([]) : q('ledger', W('kind', '==', 'cashout'), W('date', '==', d)).catch(() => []);   // cash salaries, no names
-    jobs.prevT = q('tallies', W('date', '<', d), F.orderBy('date', 'desc'), F.limit(1)).catch(() => []);
     const m0 = d.slice(0, 7) + '-01', lo = shiftDay(d, -40) < m0 ? shiftDay(d, -40) : m0;
     jobs.tallies = q('tallies', W('date', '>=', lo), W('date', '<=', mEnd(d.slice(0, 7))));
     jobs.mPay = q('payments', W('date', '>=', m0), W('date', '<=', mEnd(d.slice(0, 7))));
@@ -7026,7 +6995,7 @@ function accImport(){
   </div>
   ${(cl.acc.d && cl.acc.d.audit) ? `<div class="box" style="margin-top:12px"><h3>Audit log</h3>
     ${tbl(['When', 'By', 'What', 'Details', '₹Amount'], cl.acc.d.audit.slice().sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 100).map(x => { const d0 = x.data || {};
-      return {c:[esc(fmt(x.at)), esc((x.by || '').split('@')[0]), esc(x.coll === 'tallies' ? 'Daily tally ' + (d0.date || '') : (d0.kind === 'pettyspend' ? 'Petty spend' : d0.kind === 'petty' ? 'Petty top-up' : d0.kind || 'Entry') + (d0.category ? ' · ' + d0.category : '')), esc([d0.date, d0.note].filter(Boolean).join(' · ').slice(0, 80)), inr(d0.amount != null ? d0.amount : d0.counted || 0)]}; }))}</div>` : ''}`;
+      return {c:[esc(fmt(x.at)), esc((x.by || '').split('@')[0]), esc(x.coll === 'tallies' ? 'Daily tally ' + (d0.date || '') : (d0.kind === 'pettyspend' ? 'Petty spend' : d0.kind === 'petty' ? 'Petty top-up' : d0.kind || 'Entry') + (d0.category ? ' · ' + d0.category : '')), esc([d0.date, d0.note].filter(Boolean).join(' · ').slice(0, 80)), inr(d0.amount != null ? d0.amount : d0.counted ?? d0.cashIn ?? 0)]}; }))}</div>` : ''}`;
 }
 const csvOf = csvText;
 function loadScript(src){ return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
@@ -7046,8 +7015,10 @@ async function auditPack(fy){
     zip.file('expenses.csv', csvOf([['Date', 'Category', 'Vendor', 'Vendor GSTIN', 'Bill no', 'GST', 'Amount', 'Paid', 'Mode', 'Note', 'Bill copy']].concat(exps.map(x => [x.date, x.category, vn(x.vendorId) || (x.doctorId ? dName(x.doctorId) : ''), vg(x.vendorId), x.billNo, x.gst, x.amount, x.paid === false ? 'No' : 'Yes', x.mode, x.note, x.hasDoc ? `bills/${x.date}-${x.id}` : '']))));
     zip.file('consultant-fees.csv', csvOf([['Date', 'Consultant', 'Patient', 'Treatment', 'Fee']].concat(tr.filter(feeOwed).sort(by).map(t => [t.date, dName(t.doctorId), t.patientName, t.typeName, t.consultantFee]))));
     zip.file('consultant-payments.csv', csvOf([['Date', 'Consultant', 'Amount', 'Mode', 'Note']].concat(led.filter(x => x.kind === 'cpayout').sort(by).map(x => [x.date, dName(x.doctorId), x.amount, x.mode, x.note]))));
-    zip.file('petty-cash.csv', csvOf([['Date', 'Type', 'Amount', 'Note', 'By']].concat(led.filter(x => x.kind === 'petty' || x.kind === 'pettyspend').sort(by).map(x => [x.date, x.count ? 'Count' : x.kind === 'petty' ? 'Top-up' : 'Spend', x.count && x.kind === 'pettyspend' ? -x.amount : x.amount, x.note, x.by]))));
-    zip.file('daily-tallies.csv', csvOf([['Date', 'Cash expected', 'Cash counted', 'Cash difference', 'UPI recorded', 'UPI per app', 'Cards & others recorded', 'Cards & others per app', 'Online difference', 'Note', 'By']].concat(tal.sort(by).map(t => { const g = t.digital || {}, v = (k, f) => g[k] ? +g[k][f] || 0 : 0;
+    zip.file('petty-cash.csv', csvOf([['Date', 'Type', 'Amount', 'Note', 'By']].concat(led.filter(x => x.kind === 'petty' || x.kind === 'pettyspend').sort(by).map(x => [x.date, x.tally && x.ackBy ? 'Tally' : ptSetsBal(x) ? 'Count' : x.kind === 'petty' ? 'Top-up' : 'Spend', ptSetsBal(x) && x.kind === 'pettyspend' ? -x.amount : x.amount, [x.note, x.memo].filter(Boolean).join(' · '), x.by]))));
+    zip.file('daily-tallies.csv', csvOf([['Date', 'Cash expected', 'Cash counted', 'Cash difference', 'UPI recorded', 'UPI per app', 'Cards & others recorded', 'Cards & others per app', 'Online difference', 'Note', 'By', 'Acknowledged by', 'Acknowledged at']].concat(tal.sort(by).map(t => { const g = t.digital || {}, v = (k, f) => g[k] ? +g[k][f] || 0 : 0;
+      if (t.lines){ const l = (...m) => t.lines.filter(x => m.includes(x.mode)).reduce((s, x) => s + x.expected, 0);       // acknowledged tallies: the checked amounts
+        return [t.date, l('cash'), '', '', l('upi'), '', l('card', 'ccard', 'cheque', 'neft', 'rtgs', 'bank', 'other'), '', '', t.note, t.by, t.ackName, new Date(t.ackAt).toLocaleString('en-GB')]; }
       return [t.date, t.expected, t.counted, t.diff, v('upi', 'system'), v('upi', 'app'), v('card', 'system') + v('ccard', 'system') + v('other', 'system') + v('bank', 'system'), v('card', 'app') + v('ccard', 'app') + v('other', 'app') + v('bank', 'app'), t.digitalDiff || 0, t.note, t.by]; }))));
     const months = [...Array(12)].map((_, i) => mShift(`${fy}-04`, i));
     zip.file('summary-by-month.csv', csvOf([['Month', 'Patient payments', 'Other income', 'Clinic expenses', 'Consultant fees', 'Petty cash top-ups', 'Net']].concat(months.map(m => {
@@ -7065,114 +7036,72 @@ async function auditPack(fy){
   } catch(e){ info('Could not build the audit pack: ' + errText(e)); }
   btn.disabled = false; btn.textContent = '⬇ Download audit pack';
 }
-/* daily tally: opening cash (carried from the last tally) + change taken + today's count → cash collected today, checked against the Collection report;
-   GPay / UPI, cards and others entered from the apps and checked against the same report */
-const CHG = [200, 100, 50, 20, 10, 5, 2, 1];
-const TMODES = [['upi', 'GPay / UPI', ['upi']], ['card', 'Debit card', ['card']], ['ccard', 'Credit card', ['ccard']], ['other', 'Others', ['cheque', 'neft', 'rtgs', 'bank']]];
-/* cash received as per the count = closing count − opening − change − cash added from the bank − patients' change paid from petty cash / elsewhere
-   (that cash stayed in the purse) + cash expenses + moved to petty cash + deposited */
+/* daily tally: the day's expected total per payment mode. Each is checked against the purse / app / slip and ticked, then the day is
+   acknowledged with the person's tally password (25-tally-password). Cash = cash received − cash expenses and payouts − cash moved
+   to petty cash. Tallies saved before this (note counts and app amounts) keep showing their totals. */
+const modeName = m => (PMODES.find(x => x[0] === m) || [0, 'Other'])[1];
+// cash received as per an older, counted tally = closing count − opening − change brought in − cash added − patients' change paid from elsewhere + what was paid out
 const tCollected = t => (+t.counted || 0) - (+t.opening || 0) - (+t.change || 0) - (+t.added || 0) - (+t.chPetty || 0) - (+t.chOther || 0) + (+t.cashExp || 0) + (+t.toPetty || 0) + (+t.out || 0);
-const tOk = t => t && !t.diff && !t.digitalDiff && t.manual !== false;
 /* a saved tally checked against the payments as they are NOW (payments added or changed later turn a "Tallied" day into a mismatch) */
 function tFig(t, ps){
-  const rc = Math.round(paidSum(ps.filter(x => x.mode === 'cash'))), ru = paidSum(ps.filter(x => x.mode === 'upi')), ro = paidSum(ps.filter(x => x.mode !== 'cash' && x.mode !== 'upi'));
-  const g = (t && t.digital) || {}, ap = k => g[k] ? +g[k].app || 0 : 0, tc = t ? tCollected(t) : 0, tu = ap('upi'), to = ap('card') + ap('ccard') + ap('other') + ap('bank');
-  return {rc, ru, ro, tc, tu, to, dc:tc - rc, dd:(tu - ru) + (to - ro), ok:!!t && tc === rc && tu === ru && to === ro && t.manual !== false};
+  const sum = f => r2(paidSum(ps.filter(f))), rc = Math.round(sum(x => x.mode === 'cash')), ru = sum(x => x.mode === 'upi'), ro = sum(x => x.mode !== 'cash' && x.mode !== 'upi');
+  let tc = 0, tu = 0, to = 0;
+  if (t && t.lines){ const got = f => r2(t.lines.filter(f).reduce((s, l) => s + (+l.expected || 0), 0)); tc = +t.cashIn || 0; tu = got(l => l.mode === 'upi'); to = got(l => l.mode !== 'cash' && l.mode !== 'upi'); }
+  else if (t){ const g = t.digital || {}, ap = k => +(g[k] || {}).app || 0; tc = tCollected(t); tu = ap('upi'); to = ap('card') + ap('ccard') + ap('other') + ap('bank'); }
+  return {rc, ru, ro, tc, tu, to, dc:tc - rc, dd:r2((tu - ru) + (to - ro)), ok:!!t && tc === rc && tu === ru && to === ro && (!!t.lines || t.manual !== false)};
 }
-const denSum = (c, L) => (L || DENOMS).reduce((s, v) => s + v * (+(c || {})[v] || 0), 0);
 function tallyBase(){
   const a = cl.acc, d = a.d, day = a.tday || todayKey, all = (d.tallies || []).slice().sort((x, y) => String(y.date).localeCompare(String(x.date)));
-  const done = all.find(t => t.date === day), prev = all.find(t => t.date < day) || (d.prevT || [])[0], tPay = d.tPay || [];
-  const pays = tPay.filter(x => x.mode === 'cash');
-  const dig = TMODES.map(([k, l, ms]) => { const ps = tPay.filter(x => ms.includes(x.mode)); return {k, l, ms, ps, sys:paidSum(ps)}; });
-  const pet = (d.tPin || []).filter(x => x.source === 'drawer' && !x.opening);                      // petty cash top-ups taken out of this drawer
-  // notes counted at billing: what came into the purse and what went out of it as change; change paid from petty cash / elsewhere
-  const withDen = pays.filter(x => x.cash && !x.reversedBy), denIn = {}, denOut = {};
-  withDen.forEach(x => DENOMS.forEach(v => { denIn[v] = (denIn[v] || 0) + (+(x.cash.in || {})[v] || 0); denOut[v] = (denOut[v] || 0) + (+(x.cash.out || {})[v] || 0); }));
-  const chPetty = withDen.reduce((s, x) => s + (+x.cash.petty || 0), 0), chOther = withDen.reduce((s, x) => s + (+x.cash.other || 0), 0);
-  const kept = done && day < todayKey ? done : null;                       // a past day's saved tally keeps what was paid out as saved
-  const first = !prev && (!done || !!done.start);                                // first tally: what is counted now is the starting point
-  return {day, tallies:all, done, prev, first, pays, dig, pet, withDen, denIn, denOut, noDen:pays.filter(x => !x.cash && x.amount > 0 && !x.reversedBy).length, chPetty, chOther, toPetty:kept ? +kept.toPetty || 0 : Math.round(paidSum(pet)), cashIn:Math.round(paidSum(pays)), cashExp:kept ? +kept.cashExp || 0 : Math.round(paidSum((d.tExp || []).filter(x => x.mode === 'cash' && x.paid !== false && (x.paidDate || x.date) === day && !(x.doctorId && !x.vendorId))   // a consultant fee is owed, not paid out
-      .concat((d.tCons || []).concat(d.tOut || []).filter(x => x.mode === 'cash'))))};
+  const done = all.find(t => t.date === day), tPay = d.tPay || [], cash = tPay.filter(x => x.mode === 'cash');
+  // an old counted tally of a past day keeps what was paid out as saved, while it still fits; acknowledged ones are compared with today's records
+  const kept = done && !done.lines && day < todayKey && tFig(done, tPay).ok ? done : null;
+  const toPetty = kept ? +kept.toPetty || 0 : Math.round(paidSum((d.tPin || []).filter(x => x.source === 'drawer' && !x.opening)));   // petty cash top-ups taken out of the drawer
+  const cashExp = kept ? +kept.cashExp || 0 : Math.round(paidSum((d.tExp || []).filter(x => x.mode === 'cash' && x.paid !== false && (x.paidDate || x.date) === day && !(x.doctorId && !x.vendorId))   // a consultant fee is owed, not paid out
+    .concat((d.tCons || []).concat(d.tOut || []).filter(x => x.mode === 'cash'))));
+  const cashIn = Math.round(paidSum(cash)), known = PMODES.map(m => m[0]);
+  const lines = known.concat('other').map(mode => { const ps = tPay.filter(x => mode === 'other' ? !known.includes(x.mode) : x.mode === mode);
+    return {mode, ps, expected:mode === 'cash' ? cashIn - cashExp - toPetty : r2(paidSum(ps))}; })
+    .filter(l => l.mode === 'cash' ? l.expected || cashIn || cashExp || toPetty : l.expected);
+  // does the acknowledgement still fit the day's figures?
+  const same = !!done && !!done.lines && cashIn === (+done.cashIn || 0) && lines.length === done.lines.length && lines.every(l => done.lines.some(s => s.mode === l.mode && r2(s.expected) === l.expected));
+  return {day, tallies:all, done, tPay, lines, cashIn, cashExp, toPetty, same};
 }
-const denGrid = (L, pre, counts, w) => `<div class="denoms">${L.map(n => `<label><span>₹${n} ×</span><input type="number" min="0" id="${pre}${n}" data-den="${pre}" value="${+(counts || {})[n] || ''}" placeholder="0"${w ? '' : ' disabled'}><b id="${pre}T${n}">₹0</b></label>`).join('')}</div>`;
 function accTally(){
-  const B = tallyBase(), {day, done, prev, pays, first} = B, w = canW('tally') || canW('accounts');
-  const fix = cl.acc.tOpenFix === day && canW('accounts') && !first, opening = done ? +done.opening || 0 : prev ? +prev.counted || 0 : 0;
-  const openCounts = done ? done.openCounts || null : prev ? prev.counts || null : null;
-  const gap = !done && prev && prev.date < shiftDay(day, -1);
-  const chip = (c, L) => (L || DENOMS).filter(n => +c[n]).map(n => `<span class="dchip">₹${n} × ${+c[n]}</span>`).join('') || '<span class="stat">no denominations saved</span>';
-  // not tallied yet: fill the purse count with what should be in it (opening notes + notes received at billing − change given from the purse)
-  const exp = {}; DENOMS.forEach(v => { exp[v] = Math.max(0, (+(openCounts || {})[v] || 0) + (B.denIn[v] || 0) - (B.denOut[v] || 0)); });
-  const prefill = !done && !first && openCounts ? exp : null;
-  const F0 = done ? tFig(Object.assign({}, done, {cashExp:B.cashExp, toPetty:B.toPetty}), cl.acc.d.tPay || []) : null;
-  // cash that moved after today's tally was saved (a payment, an expense, petty cash)
-  const moved = !!done && (B.cashIn !== (+done.cashIn || 0) || B.cashExp !== (+done.cashExp || 0) || B.toPetty !== (+done.toPetty || 0));
-  const stale = !!done && first && moved && !F0.ok;          // the first count no longer fits: it has to be confirmed again
-  const status = done ? (F0.ok ? `<span class="upill on">Tallied ✓ · ${esc((done.by || '').split('@')[0])}</span>` : `<span class="upill gone wraps">Not tallied · ${moved ? 'cash changed after it was saved · ' : ''}${[F0.dc ? 'cash ' + (F0.dc > 0 ? '+' : '−') + inr(Math.abs(F0.dc)) : '', F0.dd ? 'online ' + (F0.dd > 0 ? '+' : '−') + inr(Math.abs(F0.dd)) : ''].filter(Boolean).join(', ') || 'not counted by hand'} against today's report</span>`)
-    + (canW('accounts') ? ` <button class="linkb danger" data-tldel="${esc(day)}" title="Delete this saved tally (e.g. test entries), then count again">🗑 Delete this tally</button>` : '') : '<span class="upill pend">Not tallied yet</span>';
-  const more = fix || (done && (+done.change || +done.added || +done.out)) || B.cashExp || B.toPetty;
-  const row = (l, v, id) => `<div class="payrow"><span>${l}</span><span${id ? ` id="${id}"` : ''}>${v}</span></div>`;
+  const B = tallyBase(), {day, done, lines} = B, w = canW('tally') || canW('accounts');
+  const old = !!done && !done.lines, ok = !!done && (old ? tFig(Object.assign({}, done, {cashExp:B.cashExp, toPetty:B.toPetty}), B.tPay).ok : B.same);
+  const who = t => String(t.by || '').split('@')[0];
+  const status = (!done ? '<span class="upill pend">Not tallied yet</span>' : ok ? '<span class="upill on">Tallied ✓</span>' : '<span class="upill gone wraps">Not tallied · the figures changed after it was saved</span>')
+    + (done && canW('accounts') ? ` <button class="linkb danger" data-tldel="${esc(day)}" title="Delete this saved tally (e.g. test entries), then check again">🗑 Delete this tally</button>` : '');
+  const past = h => { const t = h.prev || {}; return `<div>${esc(fmt(h.at))} · ${esc(String(h.by || '').split('@')[0])}: before, ${t.lines ? esc(t.lines.map(l => modeName(l.mode) + ' ' + inr2(l.expected)).join(', ') + ' · ' + ackText(t)) : `counted ${inr(t.counted)} · opening ${inr(t.opening)}`}</div>`; };
+  const tick = !!lines.length && w && !ok;
+  const parts = [inr(B.cashIn) + ' received', B.cashExp ? '− ' + inr(B.cashExp) + ' expenses & payouts' : '', B.toPetty ? '− ' + inr(B.toPetty) + ' to petty cash' : ''].filter(Boolean).join(' ');
+  const line = l => { const was = done && done.lines && !B.same ? done.lines.find(s => s.mode === l.mode) : null;
+    const inner = `<span class="tl-m"><b>${esc(modeName(l.mode))}</b>${l.mode === 'cash' ? `<small>${esc(parts)}</small>` : ''}${was && r2(was.expected) !== l.expected ? `<small class="neg">was ${inr2(was.expected)} when it was acknowledged</small>` : ''}</span><b class="tl-a">${inr2(l.expected)}</b>`;
+    return `<div class="tl">${tick ? `<label class="tl-r"><input type="checkbox" data-tlc="${l.mode}" id="tlc_${day}_${l.mode}_${Math.round(l.expected * 100)}">${inner}</label>` : `<div class="tl-r">${ok && !old ? '<span class="tl-ok">✓</span>' : ''}${inner}</div>`}
+      ${l.ps.length ? `<details class="stat"><summary>${plural(l.ps.length, 'payment')}</summary>${l.ps.map(x => `<div>${esc(x.patientName || '')} · ${esc(x.receiptNo || '')} · ${inr2(x.amount)}${cashLine(x) ? ' · ' + esc(cashLine(x)) : ''}</div>`).join('')}</details>` : ''}</div>`; };
+  const g = (done && done.digital) || {}, app = (...ks) => ks.reduce((s, k) => s + (+(g[k] || {}).app || 0), 0);
   return `<div class="vbar" style="padding:0 0 10px"><div class="daynav"><button data-td="-1">‹</button><button data-td="0"${day === todayKey ? ' disabled' : ''}>Today</button><button data-td="1"${day >= todayKey ? ' disabled' : ''}>›</button></div>
-      <strong>${esc(fmtLong(day))}</strong>${status}${done && done.history && done.history.length ? `<details class="stat thist"><summary>Changed ${plural(done.history.length, 'time')}</summary>${done.history.slice().reverse().map(h => `<div>${esc(fmt(h.at))} · ${esc((h.by || '').split('@')[0])}: before, counted ${inr((h.prev || {}).counted)} · opening ${inr((h.prev || {}).opening)}</div>`).join('')}</details>` : ''}</div>
-    ${first ? `<div class="nag soft tfirst">🆕 <b>First tally.</b> Count <b>all the cash in the purse now</b>, today's collections included, and save. That is your starting point: from the next tally on, every day is checked against it.</div>` : ''}
-    ${gap ? `<div class="nag">The last tally was on ${esc(fmtLong(prev.date))}; the days in between weren't tallied, so their cash isn't checked. The opening here is that day's closing count.</div>` : ''}
-    <div class="tally tmain">
-      <div class="box tpurse"><h3>💵 Cash in the purse now</h3>
-        ${prefill ? `<div class="nag soft">Filled in from the opening cash${B.withDen.length ? ` and ${plural(B.withDen.length, 'cash bill')}'s notes` : ''}. Count the purse and change only what differs.${B.noDen ? ` ${plural(B.noDen, 'cash payment')} had no notes counted, so ${B.noDen === 1 ? "it isn't" : "they aren't"} included.` : ''}${B.cashExp || B.toPetty ? " Cash paid out for expenses / petty cash isn't taken off note by note: take those notes out too." : ''}</div>` : ''}
-        ${denGrid(DENOMS, 'den', done ? done.counts : prefill, w)}
-        <div class="ttot"><span>Cash in the purse</span><b id="tlCounted">₹0</b></div>
-        ${w ? `<label class="tlalt">Not counting notes? Type the total <input type="text" inputmode="decimal" class="tin" id="tlTotal" value="${done && !done.counts ? +done.counted || '' : ''}" placeholder="₹ total"></label>
-        <label class="ack tick" id="tlAckL"><input type="checkbox" id="tlAck"${done && done.manual && !stale ? ' checked' : ''}> I counted the cash by hand</label>` : ''}</div>
-      <div class="box tcash"><h3>Does it match?</h3>
-        ${first ? row('Opening cash <span class="stat">worked out: what you counted − today\'s cash</span>', '—', 'tlOpenR') : row(`Opening cash <span class="stat">${prev && !done ? 'closing count of ' + esc(fmtDM(prev.date)) : 'as tallied'}${done && done.openingFix ? ' · corrected' : ''}</span>`, inr(opening), 'tlOpenR')}
-        ${row(`+ Cash received <span class="stat">Collection report · ${plural(pays.length, 'payment')}</span>`, inr(B.cashIn))}
-        ${B.chPetty || (done && +done.chPetty) ? row("+ Patients' change paid from petty cash <span class=\"stat\">their notes stayed in the purse</span>", inr(B.chPetty)) : ''}
-        ${B.chOther || (done && +done.chOther) ? row(`+ Patients' change paid from elsewhere <span class="stat">${esc([...new Set(B.withDen.flatMap(x => (x.cash.xs || []).filter(s => s.src === 'other').map(s => s.name)))].join(', '))}</span>`, inr(B.chOther)) : ''}
-        ${row('± Other cash in / out', '₹0', 'tlOtherR')}
-        <div class="payrow tsum"><span>Expected in the purse</span><b id="tlExpV">—</b></div>
-        <div class="payrow"><span>Counted</span><b id="tlCountR">—</b></div>
-        <div class="tdiff" id="tlDiff"></div>
-        <div class="payrow stat"><span>Cash received as per the count <span class="stat">vs ${inr(B.cashIn)} in the report</span></span><span id="tlColl">—</span></div>
-        ${pays.length ? `<details class="stat"><summary>Cash payments</summary>${pays.map(x => `<div>${esc(x.patientName)} · ${esc(x.receiptNo || '')} · ${inr(x.amount)}${x.cash ? ` · <span class="cdmini">${esc(cashLine(x))}</span>` : ' · <i>notes not counted</i>'}</div>`).join('')}</details>` : ''}</div>
+      <strong>${esc(fmtLong(day))}</strong>${status}</div>
+    <div class="box tlbox">
+      ${done ? `<p class="tl-ack">${done.lines ? esc(ackText(done)) : `Saved by ${esc(who(done))}: cash counted ${inr(done.counted)} · GPay / UPI ${inr(app('upi'))} · cards &amp; others ${inr(app('card', 'ccard', 'other', 'bank'))}`}${done.note ? `<span class="stat">${esc(done.note)}</span>` : ''}</p>` : ''}
+      ${done && done.history && done.history.length ? `<details class="stat thist"><summary>Changed ${plural(done.history.length, 'time')}</summary>${done.history.slice().reverse().map(past).join('')}</details>` : ''}
+      ${tick ? '<p class="stat">Check each amount (cash in the purse, the UPI app, the card slips) and tick it.</p>' : ''}
+      ${lines.map(line).join('') || '<p class="stat">No payments or cash paid out on this day: nothing to tally.</p>'}
+      ${w && !ok && (lines.length || done) ? `<input id="tlNote_${day}" class="tl-note" placeholder="Note (optional)" value="${esc(done ? done.note || '' : '')}"><button class="primary tl-go" id="tlSave" hidden>Acknowledge</button>` : ''}
     </div>
-    <details class="box tmore"${more ? ' open' : ''}><summary><b>More</b></summary>
-      ${first ? '' : `<div class="topen"><div class="tob"><span>Opening cash</span><b class="big" id="tlOpenV">${inr(opening)}</b>
-        <span class="stat">${fix ? 'correcting the opening: count again and give the reason' : prev && !done ? 'closing count of the last tally, ' + esc(fmtDM(prev.date)) : 'as tallied' + (done && done.openingFix ? ` · corrected by ${esc((done.openingFix.by || '').split('@')[0])}: ${esc(done.openingFix.reason || '')}` : '')}</span>
-        ${!fix && canW('accounts') ? `<button class="linkb" data-tlopen="${esc(day)}" title="Correct the opening cash (recorded with your name and reason)">✎ Correct opening</button>` : ''}${fix ? '<button class="linkb" data-tlopen="">Cancel</button>' : ''}</div>
-        ${fix ? denGrid(DENOMS, 'op', openCounts || {}, w) : `<div class="dchips">${openCounts ? chip(openCounts) : ''}</div>`}
-        ${fix ? '<input id="tlOpenWhy" placeholder="Reason for the correction *" style="flex-basis:100%">' : ''}</div>`}
-      <div class="tally">
-        <div><h3 class="tmh">Change brought in</h3>${denGrid(CHG, 'ch', done && done.changeCounts, w)}
-          <div class="payrow tsum"><span>Change brought in</span><b id="tlChangeV">₹0</b></div></div>
-        <div><h3 class="tmh">Bank, expenses &amp; petty cash</h3>
-          <div class="payrow"><span>+ Cash withdrawn from the bank / added</span><span>${w ? `<input type="text" inputmode="decimal" class="tin" id="tlAdd" value="${done && +done.added || ''}" placeholder="0">` : inr(done && done.added)}</span></div>
-          ${row('− Cash expenses paid from the purse <span class="stat">from Accounts</span>', inr(B.cashExp))}
-          ${row(`− Moved to petty cash <span class="stat">${B.pet.length ? 'petty top-ups from the purse' : 'none today'}</span>`, inr(B.toPetty))}
-          <div class="payrow"><span>− Cash deposited into the bank / handed over</span><span>${w ? `<input type="text" inputmode="decimal" class="tin" id="tlOut" value="${done && +done.out || ''}" placeholder="0">` : inr(done && done.out)}</span></div></div>
-      </div></details>
-    <div class="box"><h3>GPay / UPI, cards &amp; others</h3>
-      <table class="dtbl"><thead><tr><th></th><th class="num">Report</th><th class="num">App / slip</th><th></th></tr></thead><tbody>
-      ${B.dig.map(m => { const dm = (done && done.digital && done.digital[m.k]) || {};
-        return `<tr><td><b>${esc(m.l)}</b>${m.ps.length ? `<details class="stat"><summary>${plural(m.ps.length, 'payment')}</summary>${m.ps.map(x => `<div>${esc(x.patientName || '')} · ${inr(x.amount)}${m.ms.length > 1 ? ' · ' + esc(x.mode) : ''}</div>`).join('')}</details>` : ''}</td>
-          <td class="num">${inr2(m.sys)}</td><td class="num">${w ? `<input type="text" inputmode="decimal" class="tin" id="dg_${m.k}" data-dapp="${m.k}" value="${done && dm.app != null ? dm.app : ''}" placeholder="${m.sys ? 'enter' : '0'}">` : inr(dm.app)}</td><td id="dgDiff_${m.k}" class="dstat"></td></tr>`; }).join('')}
-      </tbody></table>
-      <div class="tdiff" id="tlDigDiff"></div>
-      ${w ? `<label class="ack tick" id="tlAckDL"><input type="checkbox" id="tlAckD"${done && done.manual ? ' checked' : ''}> I checked each amount in the app / slip</label>` : ''}</div>
-    ${w ? `<div class="btnrow" style="margin-top:10px"><input id="tlNote" placeholder="Note (required if anything doesn't match)" style="flex:1;min-width:200px" value="${esc(done ? done.note || '' : '')}"><button class="primary" id="tlSave">${done ? 'Update tally' : 'Save tally'}</button></div>` : ''}
     ${tallyMonth(B)}`;
 }
 function tallyMonth(B){
   const d = cl.acc.d, mk = B.day.slice(0, 7), mp = d.mPay || [], last = mEnd(mk) < todayKey ? mEnd(mk) : todayKey, byT = Object.fromEntries(B.tallies.map(t => [t.date, t]));
   const T = {rc:0, tc:0, ru:0, tu:0, ro:0, to:0, xc:0, xu:0, xo:0}, rows = [];
   for (let k = last; k >= mk + '-01'; k = shiftDay(k, -1)){
-    const ps = mp.filter(x => x.date === k), t = k === B.day && B.done ? Object.assign({}, B.done, {cashExp:B.cashExp, toPetty:B.toPetty}) : byT[k];
+    const ps = mp.filter(x => x.date === k), t = k === B.day && B.done && !B.done.lines ? Object.assign({}, B.done, {cashExp:B.cashExp, toPetty:B.toPetty}) : byT[k];
     if (!ps.length && !t) continue;
-    const {rc, ru, ro, tc, tu, to, ok:tok} = tFig(t, ps);
+    const F = tFig(t, ps), {rc, ru, ro, tc, tu, to} = F, tok = F.ok && !(k === B.day && t && t.lines && !B.same);
     T.rc += rc; T.ru += ru; T.ro += ro; if (t){ T.tc += tc; T.tu += tu; T.to += to; T.xc += rc; T.xu += ru; T.xo += ro; }
     const cell = (r, v) => t ? `<td class="num${v !== r ? ' neg' : ''}">${inr(v)}</td>` : '<td class="num stat">—</td>';
     rows.push(`<tr class="clk${k === B.day ? ' sel' : ''}" data-tday="${k}"><td>${esc(fmtShort(k))}</td><td class="num">${inr(rc)}</td>${cell(rc, tc)}<td class="num">${inr(ru)}</td>${cell(ru, tu)}<td class="num">${inr(ro)}</td>${cell(ro, to)}
-      <td>${t ? tok ? '<span class="upill on">Tallied</span>' : '<span class="upill gone">Mismatch</span>' : '<span class="upill pend">Not done</span>'}</td></tr>`);
+      <td>${t ? tok ? '<span class="upill on">Tallied</span>' : '<span class="upill gone">Mismatch</span>' : '<span class="upill pend">Not done</span>'}${t && t.ackAt ? `<span class="sub2">${esc(ackText(t))}</span>` : ''}</td></tr>`);
   }
   const dd = (r, v) => `<td class="num${r !== v ? ' neg' : ''}"><b>${inr(v)}</b></td>`;
   return `<h3 style="font-size:13px;margin:18px 0 6px">${esc(monthLabel(mk))} · report vs tally</h3>
@@ -7180,66 +7109,26 @@ function tallyMonth(B){
     <tbody>${rows.join('') || '<tr><td colspan="8" class="stat">No collections or tallies this month yet.</td></tr>'}
     ${rows.length ? `<tr class="tot"><td>Month total</td><td class="num"><b>${inr(T.rc)}</b></td>${dd(T.xc, T.tc)}<td class="num"><b>${inr(T.ru)}</b></td>${dd(T.xu, T.tu)}<td class="num"><b>${inr(T.ro)}</b></td>${dd(T.xo, T.to)}<td></td></tr>` : ''}</tbody></table></div>`;
 }
+// Acknowledge shows once every amount is ticked
 function tallyCalc(){
-  if (!$('#tlColl')) return null;
-  const B = tallyBase(), n = id => { const e = $('#' + id); return e ? Math.round(parseAmt(e.value) || 0) : 0; }, w = !!$('#tlSave'), set = (id, t) => { const e = $('#' + id); if (e) e.textContent = t; };
-  const cnt = (pre, L) => Object.fromEntries(L.map(v => [v, Math.max(0, n(pre + v))]));
-  const showT = (pre, L, c) => L.forEach(v => { const b = $('#' + pre + 'T' + v); if (b) b.textContent = inr(v * c[v]); });
-  const openFix = !!$('#op500'), openCounts = openFix ? cnt('op', DENOMS) : B.first ? null : (B.done ? B.done.openCounts || null : B.prev ? B.prev.counts || null : null);
-  if (openFix){ showT('op', DENOMS, openCounts); set('tlOpenV', inr(denSum(openCounts))); }
-  const changeCounts = cnt('ch', CHG), change = denSum(changeCounts, CHG), gridCounts = cnt('den', DENOMS), gridSum = denSum(gridCounts);
-  showT('ch', CHG, changeCounts); showT('den', DENOMS, gridCounts);
-  const tot = $('#tlTotal'); if (tot){ tot.disabled = gridSum > 0; if (gridSum) tot.value = ''; }
-  const byTotal = !gridSum && tot && parseAmt(tot.value) > 0, counted = byTotal ? Math.round(parseAmt(tot.value)) : gridSum, counts = byTotal ? null : gridCounts;   // notes counted, or just the total typed
-  const out = Math.max(0, $('#tlOut') ? n('tlOut') : B.done ? +B.done.out || 0 : 0), added = Math.max(0, $('#tlAdd') ? n('tlAdd') : B.done ? +B.done.added || 0 : 0);
-  const flow = B.cashIn + change + added + B.chPetty + B.chOther - B.cashExp - B.toPetty - out;            // today's cash in − out
-  const opening = openFix ? denSum(openCounts) : B.first ? Math.max(0, counted - flow) : (B.done ? +B.done.opening || 0 : B.prev ? +B.prev.counted || 0 : 0);
-  const expected = opening + flow, diff = counted - expected, coll = counted - opening - change - added - B.chPetty - B.chOther + B.cashExp + B.toPetty + out;
-  const other = change + added - B.cashExp - B.toPetty - out;
-  set('tlChangeV', inr(change)); set('tlCounted', inr(counted)); set('tlColl', inr(coll)); set('tlOpenR', inr(opening)); set('tlOtherR', (other < 0 ? '− ' : '') + inr(Math.abs(other)));
-  set('tlExpV', inr(expected)); set('tlCountR', inr(counted));
-  const ack = $('#tlAck') ? $('#tlAck').checked : !!(B.done && B.done.manual), dEl = $('#tlDiff');
-  const startNow = B.first && !openFix;
-  // the saved first count, unchanged, after the day's cash moved: not a starting point any more until it is counted / confirmed again
-  const stale = startNow && !!B.done && counted === (+B.done.counted || 0) && (B.cashIn !== (+B.done.cashIn || 0) || B.cashExp !== (+B.done.cashExp || 0) || B.toPetty !== (+B.done.toPetty || 0))
-    && !tFig(Object.assign({}, B.done, {cashExp:B.cashExp, toPetty:B.toPetty}), cl.acc.d.tPay || []).ok;
-  dEl.className = 'tdiff ' + (startNow && !counted ? 'wait' : diff || (stale && !ack) ? 'bad' : ack ? 'ok' : 'wait');
-  dEl.textContent = stale && !ack ? 'Not tallied: cash changed after this first count was saved. Count the purse again, tick "counted by hand" and update.' : startNow && !counted ? 'Count the cash in the purse now (or type the total).' : startNow && !diff ? (ack ? `✓ Starting point: opening ${inr(opening)} + today's cash = ${inr(counted)} in the purse` : `Starting point: ${inr(counted)} in the purse · tick "counted by hand" to save`) : diff ? (diff > 0 ? `Excess ${inr(diff)}: counted is more than expected (against the report)` : `Short ${inr(-diff)}: counted is less than expected (against the report)`) : ack ? '✓ Cash tallied' : 'Matches the report · tick "counted by hand" to tally';
-  const digital = {}; let digitalDiff = 0, blank = 0;
-  B.dig.forEach(m => {
-    const e = $('#dg_' + m.k), raw = e ? e.value.trim() : '', app = e ? (raw === '' ? (m.sys ? null : 0) : parseAmt(raw) || 0) : (((B.done || {}).digital || {})[m.k] || {}).app || 0;
-    if (app == null) blank++;
-    const dd = app == null ? 0 : r2(app - m.sys); digitalDiff = r2(digitalDiff + dd);
-    digital[m.k] = {system:m.sys, app:app == null ? 0 : app, diff:dd, count:m.ps.length, seen:[]};
-    const de = $('#dgDiff_' + m.k); if (de){ de.className = 'dstat ' + (app == null ? '' : dd ? 'neg' : 'okc'); de.textContent = app == null ? '' : dd ? (dd > 0 ? '+' : '−') + inr(Math.abs(dd)) : '✓'; }
-  });
-  const ackD = $('#tlAckD') ? $('#tlAckD').checked : !!(B.done && B.done.manual), gEl = $('#tlDigDiff');
-  gEl.className = 'tdiff ' + (blank ? 'wait' : digitalDiff ? 'bad' : ackD ? 'ok' : 'wait');
-  gEl.textContent = blank ? `Enter the amount for ${plural(blank, 'mode')} from the app / slip` : digitalDiff ? `Differs from the report by ${inr(Math.abs(digitalDiff))}` : ackD ? '✓ GPay / UPI, cards & others tallied' : 'Matches the report · tick "checked" to tally';
-  const L1 = $('#tlAckL'), L2 = $('#tlAckDL'); if (L1) L1.classList.toggle('on', ack && !diff); if (L2) L2.classList.toggle('on', ackD && !digitalDiff && !blank);
-  return {B, opening, openCounts, openFix, change, changeCounts, out, added, counts, expected, counted, diff, digital, digitalDiff, blank, ack, ackD, w};
+  const go = $('#tlSave'); if (go) go.hidden = ![...document.querySelectorAll('#clBody [data-tlc]')].every(c => c.checked);
 }
 async function saveTally(){
-  const T = tallyCalc(); if (!T) return;
-  const note = (($('#tlNote') || {}).value || '').trim();
-  if (!T.counted && !confirm('The purse count is empty. Save with ₹0 in the purse?')) return;
-  if (T.blank) return info('Enter the amount each app / slip shows (0 if nothing came in).');
-  if (!T.ack || !T.ackD) return info('Tick "I counted the cash by hand" and "I checked each amount" to confirm.');
-  if ((T.diff || T.digitalDiff) && !note) return info('It doesn\'t match the Collection report. Add a note explaining the difference.');
-  const D0 = T.B.done, by = cloud.user.email || '', now = Date.now(), why = T.openFix ? ($('#tlOpenWhy').value || '').trim() : '';
-  const oldOpen = D0 ? +D0.opening || 0 : T.B.prev ? +T.B.prev.counted || 0 : 0;
-  if (T.openFix && T.opening !== oldOpen && !why) return info('Give the reason for correcting the opening cash.');
-  if (cl.acc.tSaving) return; cl.acc.tSaving = true;                                   // no double submits
+  const B = tallyBase(), ticks = [...document.querySelectorAll('#clBody [data-tlc]')];
+  if (ticks.length !== B.lines.length || !ticks.every(c => c.checked)) return info('Tick every amount after checking it.');
+  // each tick must be for the amount on screen now: a payment that arrived after ticking changes the figure, so check again
+  const seen = ticks.map(c => c.id.split('_').slice(-2).join('_')).sort().join(), now = B.lines.map(l => l.mode + '_' + Math.round(l.expected * 100)).sort().join();
+  if (seen !== now){ info('The figures changed while you were checking. Please check and tick again.'); return renderClinic(); }
+  const D0 = B.done, note = (($('#tlNote_' + B.day) || {}).value || '').trim();
   try {
-    const x = {date:T.B.day, opening:T.opening, openCounts:T.openCounts || null, cashIn:T.B.cashIn, change:T.change, changeCounts:T.changeCounts, added:T.added, chPetty:T.B.chPetty, chOther:T.B.chOther, cashExp:T.B.cashExp, toPetty:T.B.toPetty, out:T.out, expected:T.expected,
-      counts:T.counts, counted:T.counted, start:!!T.B.first && !T.openFix, diff:T.diff, digital:T.digital, digitalDiff:T.digitalDiff, unseen:0, manual:true, note, by, at:now, createdBy:(D0 && (D0.createdBy || D0.by)) || by, createdAt:(D0 && (D0.createdAt || D0.at)) || now};
-    if (T.openFix && T.opening !== oldOpen) x.openingFix = {from:oldOpen, to:T.opening, reason:why, by, at:now};
-    else if (D0 && D0.openingFix) x.openingFix = D0.openingFix;
-    if (D0){ const {history, ...prevV} = D0; delete prevV.id; x.history = (D0.history || []).concat([{at:now, by, prev:prevV}]); }      // keep what it was before this change
-    await cloud.F.setDoc(cDoc('tallies', T.B.day), x);
-  } catch(e){ cl.acc.tSaving = false; return info('Could not save: ' + errText(e)); }
-  cl.acc.tSaving = false; cl.acc.tOpenFix = '';
-  cl.acc.key = ''; cl.clear = true; info(T.diff || T.digitalDiff ? `Saved, but not tallied: cash ${inr(T.diff)}, online ${inr(T.digitalDiff)} against the report.` : 'Tallied ✓ Cash and online match the Collection report.'); renderClinic(); clinicSync(true);
+    if (!await tallyAuth()) return;
+    const by = cloud.user.email || '', now = Date.now();
+    const x = {date:B.day, lines:B.lines.map(l => ({mode:l.mode, expected:l.expected, checked:true})), cashIn:B.cashIn, cashExp:B.cashExp, toPetty:B.toPetty, note,
+      ackBy:cloud.uid, ackName:fullName(orgCtx().me) || by, ackAt:now, by, at:now, createdBy:(D0 && (D0.createdBy || D0.by)) || by, createdAt:(D0 && (D0.createdAt || D0.at)) || now};
+    if (D0){ const {history, id, ...prev} = D0; x.history = (history || []).concat([{at:now, by, prev}]); }      // keep what it was before this change
+    await cloud.F.setDoc(cDoc('tallies', B.day), x);
+  } catch(e){ return info('Could not save: ' + errText(e)); }
+  cl.acc.key = ''; cl.clear = true; info('Tally acknowledged ✓'); renderClinic(); clinicSync(true);
 }
 const saveAMeta = m => cloud.F.setDoc(cDoc('clinicMeta', 'accounts'), m);
 async function readFileData(file){
@@ -7506,8 +7395,11 @@ function csDetails(){
   const f = (k, l, def, extra) => `<label>${l}<input data-csf="${k}" value="${esc(v(k) ?? def ?? '')}"${w ? '' : ' disabled'}${extra || ''}></label>`;
   const elig = cs.d.asElig || (Array.isArray(s.asElig) ? s.asElig : (cl.dir || []).map(p => p.uid));
   return `${isOwner() ? `<div class="cs-logo">${lg ? `<img src="${esc(lg)}" alt="Clinic logo">` : '<span class="stat">Logo</span>'}<button id="lgUpBtn">${lg ? 'Change logo' : 'Upload logo'}</button><input type="file" id="stLogo" accept="image/*" hidden></div>` : ''}
-    <div class="cs-grid">${f('clinicName', 'Clinic name', orgCtx().org.name)}${f('phone', 'Phone')}${f('address', 'Address')}${f('gstin', 'GSTIN')}${f('prefix', 'Patient ID prefix', 'PT', ' maxlength="6"')}
+    <div class="cs-grid">${f('clinicName', 'Clinic name', orgCtx().org.name)}${f('phone', 'Phone')}${f('address', 'Address')}${f('gstin', 'GSTIN')}${f('regNo', 'Registration no.')}${f('prefix', 'Patient ID prefix', 'PT', ' maxlength="6"')}
       <div class="cs-two">${f('open', 'Opens', '09:00', ' type="time"')}${f('close', 'Closes', '21:00', ' type="time"')}</div></div>
+    ${isOwner() ? `<h4 class="cs-sub">Who adds treatments &amp; medicines</h4>
+    <label class="cs-row cs-opt"><span><b>Who can add and edit</b><span class="stat">Reception = people with Billing access</span></span>
+      <select data-cstrt>${[['front', 'Reception and doctors'], ['doc', 'Doctors only']].map(([k, l]) => `<option value="${k}"${(k === 'front') === (cs.d.trtByFront !== undefined ? cs.d.trtByFront : trtByFront()) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
     <h4 class="cs-sub">Clinic options</h4>
     ${CMODS.map(([k, t, sub]) => `<label class="cs-row cs-opt"><span><b>${esc(t)}</b><span class="stat">${esc(sub)}</span></span><input type="checkbox" data-csmod="${k}"${mods[k] === false ? '' : ' checked'}${w ? '' : ' disabled'}></label>`).join('')}
     ${isOwner() ? csPlanner() : ''}
@@ -7613,13 +7505,14 @@ async function csSave(){
   try {
     if (cs.tab === 'details'){
       const x = {};
-      ['clinicName', 'address', 'phone', 'gstin', 'open', 'close'].forEach(k => { if (d[k] !== undefined) x[k] = String(d[k]).trim(); });
+      ['clinicName', 'address', 'phone', 'gstin', 'regNo', 'open', 'close'].forEach(k => { if (d[k] !== undefined) x[k] = String(d[k]).trim(); });
       if (d.prefix !== undefined) x.prefix = (String(d.prefix).trim() || 'PT').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (d.mods) x.mods = Object.assign({}, (cl.settings || {}).mods || {}, d.mods);
       if (d.asElig) x.asElig = d.asElig;
       if (Object.keys(x).length) await F.setDoc(cDoc('clinicMeta', 'settings'), x, {merge:true}); cl.settings = Object.assign({}, cl.settings, x);
       if (d.planner){ const oc = orgCtx(), cur = plannerCfg(), next = Object.assign({}, cur, d.planner, {remOff:Object.assign({}, cur.remOff || {}, d.planner.remOff || {})});
         await F.updateDoc(F.doc(fs, 'orgs', oc.orgId), {planner:next}); oc.org.planner = next; setTimeout(render, 0); }
+      if (d.trtByFront !== undefined){ const oc = orgCtx(); await F.updateDoc(F.doc(fs, 'orgs', oc.orgId), {trtByFront:d.trtByFront}); oc.org.trtByFront = d.trtByFront; }
       if (x.mods && cl.acc) cl.acc.key = ''; cl.asKey = '';
     } else if (cs.tab === 'incentives'){
       const rates = Object.assign({}, cl.asRates || {}); Object.keys(d).forEach(k => { rates[k.slice(2)] = Math.round(parseAmt(d[k].rate) || 0); });
@@ -7647,6 +7540,7 @@ $('#clBody').addEventListener('input', e => {
 });
 $('#clBody').addEventListener('change', e => {
   const t = e.target; if (cl.sec !== 'setup') return;
+  if (t.matches('[data-cstrt]')){ cs.d.trtByFront = t.value === 'front'; return csMark(); }
   if (t.dataset.csmod){ cs.d.mods = Object.assign({}, cs.d.mods, {[t.dataset.csmod]:t.checked}); return csMark(); }
   if (t.dataset.cspl){ cs.d.planner = Object.assign({}, cs.d.planner, {[t.dataset.cspl]:t.checked}); cs.saved = false; if (t.dataset.cspl === 'rem'){ cl.clear = true; return renderClinic(); } return csMark(); }
   if (t.dataset.csplk){ const p = cs.d.planner || {}; cs.d.planner = Object.assign({}, p, {remOff:Object.assign({}, p.remOff, {[t.dataset.csplk]:!t.checked})}); return csMark(); }
@@ -7808,8 +7702,8 @@ document.addEventListener('change', e => { if (e.target.matches && e.target.matc
   clb.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.achip[data-drag], .ap-line[data-drag]')) e.preventDefault(); });
 }
 $('#clBody').addEventListener('input', e => {
-  const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const tt = $('#rxTot'); if (tt) tt.textContent = inr([...document.querySelectorAll('#rxMeds [data-mr]')].reduce((s, r) => s + parseInt((r.querySelector('b[data-mf="cost"]').textContent || '0').replace(/[^0-9]/g, '') || 0), 0)); }
-  if (e.target.matches('#tlOut,#tlAdd,#tlTotal,[data-den],[data-dapp],#tlAck,#tlAckD')) tallyCalc();
+  const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr, e.target); const tt = $('#rxTot'); if (tt) tt.textContent = inr([...document.querySelectorAll('#rxMeds [data-mr]')].reduce((s, r) => s + parseInt((r.querySelector('b[data-mf="cost"]').textContent || '0').replace(/[^0-9]/g, '') || 0), 0)); }
+  if (e.target.matches('[data-tlc]')) tallyCalc();
   if (e.target.matches('[data-ccost]')){ clearTimeout(e.target._t); e.target._t = setTimeout(() => consSaveCost(e.target), 700); }
   if (e.target.id === 'clQ'){ cl.q = e.target.value; clearTimeout(clQTimer); clQTimer = setTimeout(clDoSearch, 250); }
   if (e.target.id === 'pfDob' && $('#pfAge')){ const a = $('#pfAge'); a.disabled = !!e.target.value; a.value = ''; a.placeholder = e.target.value ? ageOf({dob:e.target.value}) : 'if DOB unknown'; }
@@ -7880,7 +7774,7 @@ async function clBodySubmit(e){
     }
     if (id === 'clPayForm'){
       const xs = await payBills('py', {p:cl.p, T:cl.pT, P:cl.pP, B:cl.pB}); cl.clear = true; cl.payPick = null;
-      info(xs.map(x => `${inr2(x.amount)} on ${x.billNo} · ${x.receiptNo}`).join(' · ')); if (xs[0]) printReceipt(xs[0], {P:(cl.pP || []).filter(y => !xs.some(z => z.id === y.id)).concat(xs)});
+      info(xs.map(x => `${inr2(x.amount)} on ${x.billNo} · ${x.receiptNo}`).join(' · ') + (xs.change ? ` · give back ${inr2(xs.change)} change` : '')); if (xs[0]) printReceipt(xs[0], {P:(cl.pP || []).filter(y => !xs.some(z => z.id === y.id)).concat(xs)});
     }
     if (id === 'clBillEdit'){ const b = (cl.pB || []).find(x => x.id === e.target.dataset.bill); if (!b) return; const d = await saveBillEdit(b); cl.billEdit = null; info(`${b.billNo} changed: ${d}`); return renderClinic(); }
     if (id === 'clPayEdit'){ const x = (cl.pP || []).find(y => y.id === e.target.dataset.pay); if (!x) return; const d = await savePayEdit(x); cl.payEdit = null; info(`${x.receiptNo} changed: ${d}`); return renderClinic(); }
@@ -8041,11 +7935,10 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('#exAddBtn')){ cl.acc.exAdd = !cl.acc.exAdd; if (!cl.acc.exAdd) cl.acc.pre = null; return renderClinic(); }
     const exs = t.closest('[data-exsrc]'); if (exs){ const f = cl.acc.ef = cl.acc.ef || {}; f.src = f.src === exs.dataset.exsrc ? '' : exs.dataset.exsrc; cl.clear = true; return renderClinic(); }
     const srl = t.closest('a.srcl[data-at]'); if (srl){ e.preventDefault(); cl.acc.tab = srl.dataset.at; return renderClinic(); }
-    const tlo = t.closest('[data-tlopen]'); if (tlo){ cl.acc.tOpenFix = tlo.dataset.tlopen; return renderClinic(); }
     const tdl = t.closest('[data-tldel]'); if (tdl){ if (!confirm(`Delete the saved tally for ${fmtLong(tdl.dataset.tldel)}? The day goes back to "Not tallied yet" and can be counted again.`)) return;
       await auditDelete('tallies', tdl.dataset.tldel); cl.acc.key = ''; info('Tally deleted.'); clinicSync(true); return renderClinic(); }
     const tdy = t.closest('[data-tday]'); if (tdy){ cl.acc.tday = tdy.dataset.tday; return renderClinic(); }
-    if (t.closest('#tlSave')) return saveTally();
+    if (t.closest('#tlSave')) return once('tally', saveTally, t.closest('#tlSave'));
     if (t.closest('#auditBtn')) return auditPack(+$('#fySel').value);
     if (t.closest('#lgUpBtn')) return $('#stLogo').click();
     const cr = t.closest('[data-cons]'); if (cr && !t.closest('button')){ cl.acc.cf = cr.dataset.cons; return renderClinic(); }
@@ -8102,7 +7995,7 @@ $('#clOv').addEventListener('input', e => {
 $('#clOv').addEventListener('change', e => { if (e.target.id === 'bkDate' && cl.book) bkLoadDay(e.target.value); });
 $('#clOv').addEventListener('input', e => { if (e.target.id === 'bkTime' && cl.book) bkRefresh(); });
 $('#clOv').addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'clDocFix') return saveDocFix(); if (e.target.id === 'clBookForm') once('book', clSaveBook, e.submitter); if (e.target.id === 'clSumForm') once('summary', clSaveSummary, e.submitter); });
-const medEv = e => { const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr); const t = $('#smMedTot'); if (t) t.textContent = inr(medTotal()); } };
+const medEv = e => { const mr = e.target.closest('[data-mr]'); if (mr && e.target.matches('[data-mf]')){ medCalc(mr, e.target); const t = $('#smMedTot'); if (t) t.textContent = inr(medTotal()); } };
 $('#clOv').addEventListener('input', medEv);
 /* live totals on "What happened in this appointment?": treatments (cost − discount, planned ones not billed) + medicines */
 function sumTotals(){
@@ -8133,7 +8026,9 @@ const cpLabel = k => (CPRESETS.find(x => x[0] === k) || [0, ''])[1].replace(' cl
 function cpNote(adm, on){
   if (adm) return 'Account Managers have full access to the clinic.';
   const f = CPRESETS.find(x => x[2].slice().sort().join() === on.slice().sort().join());
-  return `${f ? cpLabel(f[0]) : 'Custom'}: ${on.length ? `${on.length} of ${CPERMS.length} areas` : 'nothing in the clinic'}`;
+  // who adds treatments & medicines (Clinic setup → Clinic details)
+  const trt = !on.includes('billing') || on.includes('treatments') ? '' : trtByFront() ? ' · Billing also lets them add treatments & medicines' : ' · Cannot add treatments or medicines: Clinic setup says doctors only';
+  return `${f ? cpLabel(f[0]) : 'Custom'}: ${on.length ? `${on.length} of ${CPERMS.length} areas` : 'nothing in the clinic'}${trt}`;
 }
 function clinicAccessHtml(m){
   if (!feat('clinic')) return '';
@@ -8141,7 +8036,8 @@ function clinicAccessHtml(m){
   const cur = (CPRESETS.find(x => x[2].slice().sort().join() === on.slice().sort().join()) || [''])[0], lab = Object.fromEntries(CPERMS.map(p => [p[0], p]));
   return `<div class="cp-pre" role="group" aria-label="Presets">${CPRESETS.map(([k]) => `<button type="button" data-cpre="${k}" aria-pressed="${!adm && k === cur}"${dis}>${esc(cpLabel(k))}</button>`).join('')}</div>
     <div class="cp-note" data-cpnote>${esc(cpNote(adm, on))}</div>
-    <div class="cp-groups">${CGROUPS.map(([g, K]) => `<div><h5>${esc(g)}</h5>${K.filter(k => lab[k]).map(k => `<label class="cp-t" title="${esc(lab[k][2])}"><span>${esc(g === 'Reports' ? lab[k][1].replace(/ reports$/, '') : lab[k][1])}</span><input type="checkbox" id="cp_${k}" data-cp="${k}"${adm || perms[k] ? ' checked' : ''}${dis}></label>`).join('')}</div>`).join('')}</div>`;
+    <div class="cp-groups">${CGROUPS.map(([g, K]) => `<div><h5>${esc(g)}</h5>${K.filter(k => lab[k]).map(k => `<label class="cp-t" title="${esc(lab[k][2])}"><span>${esc(g === 'Reports' ? lab[k][1].replace(/ reports$/, '') : lab[k][1])}</span><input type="checkbox" id="cp_${k}" data-cp="${k}"${adm || perms[k] ? ' checked' : ''}${dis}></label>`).join('')}</div>`).join('')}</div>
+    ${m.uid && isOwner() && (adm || perms.tally || perms.accounts || perms.petty) ? `<div><button type="button" data-tpreset="${esc(m.uid)}" data-tpname="${esc(fullName(m))}" title="Forgotten: they choose a new one at their next tally">Reset tally password</button></div>` : ''}`;
 }
 function cpSync(f){
   if (!f) return; const on = [...f.querySelectorAll('[data-cp]')].filter(c => c.checked).map(c => c.dataset.cp);
@@ -8216,7 +8112,7 @@ async function clOpenSummary(appt, completing, back){
   try { cl.sum.T = (can('treatments') || can('billing')) ? docsOf(await cloud.F.getDocs(cloud.F.query(cCol('treatments'), cloud.F.where('appointmentId', '==', appt.id)))) : []; }
   catch(e){ if (cl.sum) cl.sum.T = []; }
   if (cl.sum && appt.billId){ try { const bs = await cloud.F.getDoc(cDoc('bills', appt.billId)); const bb = bs.exists() ? Object.assign({id:bs.id}, bs.data()) : null; if (cl.sum && bb && billLive(bb) && bb.status !== 'draft') cl.sum.locked = bb; } catch(e){} }
-  if (cl.sum && canW('treatments')){ await asStaff(); try { cl.sum.AS = docsOf(await cloud.F.getDocs(cloud.F.query(cCol('assists'), cloud.F.where('appointmentId', '==', appt.id)))).filter(x => x.status !== 'void'); } catch(e){ cl.sum.AS = []; } }
+  if (cl.sum && canTrt()){ await asStaff(); try { cl.sum.AS = docsOf(await cloud.F.getDocs(cloud.F.query(cCol('assists'), cloud.F.where('appointmentId', '==', appt.id)))).filter(x => x.status !== 'void'); } catch(e){ cl.sum.AS = []; } }
   if (cl.sum && cl.sum.appt === appt){ $('#clOvBody').innerHTML = clSummaryForm(); sumTotals(); }
 }
 function sumRow(i, a, t){
@@ -8249,7 +8145,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function medRow(i, m){
   // a saved medicine keeps its own price (it may have been changed on the bill screen): the list price applies only to a new choice
   const meds = (cl.meds || []).filter(x => x.active !== false || (m && x.id === m.medId)).map(x => m && x.id === m.medId && m.unitPrice != null ? Object.assign({}, x, {price:+m.unitPrice || 0}) : x), d = (m && m.dose) || {};
-  return `<div class="mrow" data-mr="${i}"${m ? ` data-tid="${esc(m.id)}"` : ''}>
+  return `<div class="mrow" data-mr="${i}"${m ? ` data-tid="${esc(m.id)}" data-med="${esc(m.medId || '')}"` : ''}>
     <div class="sr-main"><select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-name="${esc(x.name)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr2(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select><b data-mf="cost" class="num">${m ? inr2(m.cost) : '₹0'}</b><button type="button" class="danger" data-mrdel title="Remove">✕</button></div>
     <details class="sr-more"${m ? '' : ' open'}><summary>${m ? esc([DOSE.filter(([k]) => d[k]).map(([, l]) => l).join('-'), m.days ? m.days + ' days' : '', m.qty ? 'qty ' + m.qty : ''].filter(Boolean).join(' · ') || 'Dose, days, quantity') : 'Dose, days, quantity'}</summary><div class="sr-det">
     <span class="dose">${DOSE.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-mf="${k}"${d[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}</span>
@@ -8257,16 +8153,26 @@ function medRow(i, m){
     <input type="number" data-mf="qty" min="0" value="${m ? +m.qty || '' : ''}" placeholder="Qty" title="Number of tablets: ticks × days (you can change it)">
     </div></details></div>`;
 }
-function medCalc(row){
+// `from`: the field the user just changed. Ticks × days fills the quantity only then (or for an empty / another medicine): a typed number stays
+function medCalc(row, from){
   const g = k => row.querySelector(`[data-mf="${k}"]`), o = g('med').selectedOptions[0], price = o && o.value ? +o.dataset.price || 0 : 0, unit = o && o.value ? o.dataset.unit || 'Tablet' : '';
   const ticks = DOSE.filter(([k]) => g(k).checked).length, days = +g('days').value || 0;
-  if (/tablet|capsule/i.test(unit)){ if (ticks && days) g('qty').value = ticks * days; }
-  else if (unit && !g('qty').value) g('qty').value = 1;
+  const med = o && o.value, other = !!med && !!row.dataset.med && row.dataset.med !== med, f = from ? from.dataset.mf : '';
+  if (med) row.dataset.med = med;
+  const empty = !g('qty').value && f !== 'qty', timing = !!f && f !== 'med' && f !== 'qty';
+  if (/tablet|capsule/i.test(unit)){ if (ticks && days && (timing || other || empty)) g('qty').value = ticks * days; }
+  else if (unit && (empty || other)) g('qty').value = 1;
   g('cost').textContent = inr2((+g('qty').value || 0) * price);
 }
 const medTotal = () => [...document.querySelectorAll('#smMeds [data-mr]')].reduce((s, r) => { const o = r.querySelector('[data-mf="med"]').selectedOptions[0]; return s + (o && o.value ? (+r.querySelector('[data-mf="qty"]').value || 0) * (+o.dataset.price || 0) : 0); }, 0);
+// "Doctors only": what the doctor added, for someone who may not change it
+function sumReadOnly(T){
+  const money = !!can('billing'), see = money || can('treatments');
+  return `<p class="stat">Treatments are added by the doctor.</p>${see && T.length ? `<div class="vb-card">${T.map(t => `<div class="vb-it"><div><b>${isMed(t) ? '💊 ' : ''}${esc(t.typeName)}</b><span>${esc((isMed(t) ? [doseTxt(t.dose), +t.days ? +t.days + ' days' : '', 'qty ' + (+t.qty || 0)] : [t.tooth ? 'Tooth ' + t.tooth : '', dName(t.doctorId) || t.doctorName, (TSTATUS[t.status] || [''])[0]]).filter(Boolean).join(' · '))}</span></div>${money ? `<b class="num">${inr2(net(t))}</b>` : ''}</div>`).join('')}</div>`
+    : see ? '<p class="stat">Nothing has been added for this visit yet.</p>' : ''}`;
+}
 function clSummaryForm(){
-  const {appt:a, completing, T, back, locked} = cl.sum, w = canW('treatments') && !locked;
+  const {appt:a, completing, T, back, locked} = cl.sum, w = canTrt() && !locked, ro = !canTrt() && !trtByFront();
   const TT = (T || []).filter(t => !isMed(t)), MM = (T || []).filter(isMed), notes = (a.summary && a.summary.notes) || '';
   const noTr = !TT.length && !!(a.noTr || a.noCost), noMed = !MM.length && !!(a.noMed || a.noCost);
   return `<div class="vs-h"><button type="button" class="vs-back" data-smback title="${back === 'bill' ? 'Back to the bill' : 'Back to the visit: the patient stays In chair'}">← Back</button><span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
@@ -8279,19 +8185,20 @@ function clSummaryForm(){
         <div class="fhead" style="margin:16px 0 4px">Medicines<span class="sp"></span><label class="ckl nox"><input type="checkbox" id="smNoMed"${noMed ? ' checked' : ''}> No medicine</label></div>
         <div id="smMedArea"${noMed ? ' hidden' : ''}><div id="smMeds">${MM.map((m, i) => medRow(i, m)).join('')}</div>
         <div class="btnrow"><button type="button" id="smMedAdd">+ Add medicine</button>${(cl.meds || []).filter(x => x.active !== false).length ? '' : ''}<span class="sp"></span><span class="stat">Medicines total <b id="smMedTot">${inr2(MM.reduce((s, m) => s + (+m.cost || 0), 0))}</b></span></div></div>`
-      : locked ? `<p class="stat">🔒 The treatments are on bill <b>${esc(locked.billNo)}</b> (${BST[locked.status][0]}). To change them, cancel that bill in the patient's Bills tab, then issue a fresh one.</p>` : '<p class="stat">Treatments and medicines are added by a doctor (you don\'t have Treatments access).</p>'}
+      : ro ? sumReadOnly(T || []) : locked ? `<p class="stat">🔒 The treatments are on bill <b>${esc(locked.billNo)}</b> (${BST[locked.status][0]}). To change them, cancel that bill in the patient's Bills tab, then issue a fresh one.</p>` : '<p class="stat">Treatments and medicines are added by a doctor, or by the front desk with Billing access.</p>'}
       ${w ? `<div class="smtot" id="smTotals"><div><span>Cost</span><b data-tt="cost">₹0</b></div><i>−</i><div><span>Discount</span><b data-tt="disc">₹0</b></div><i>+</i><div><span>Medicines</span><b data-tt="md">₹0</b></div><i>=</i><div class="all"><span>Total</span><b data-tt="all">₹0</b></div></div>` : ''}
-      <label class="stat" style="display:block;margin-top:14px">Notes<textarea id="smNotes" rows="3" style="width:100%" placeholder="Findings, what was done, plan…">${esc(notes)}</textarea></label>
-      <label class="ckl" id="smSkipWrap" style="margin-top:6px"${noTr && noMed ? ' hidden' : ''}><input type="checkbox" id="smSkipDesc"> Add notes later</label>
-      ${back === 'bill' ? '' : `<div class="nvrow"><label class="nvck vs-sw"><input type="checkbox" id="smNext"><i></i> Book the next visit</label><input type="date" id="smNDate" value="${shiftDay(todayKey, 7)}" min="${todayKey}"><input type="time" id="smNTime" value="${esc(a.time || '10:00')}" step="300"><input id="smNReason" placeholder="Reason, e.g. RCT 2nd sitting"></div>`}
+      ${ro ? (notes ? `<p class="stat" style="margin-top:14px;white-space:pre-wrap">Notes: ${esc(notes)}</p>` : '') : `<label class="stat" style="display:block;margin-top:14px">Notes<textarea id="smNotes" rows="3" style="width:100%" placeholder="Findings, what was done, plan…">${esc(notes)}</textarea></label>
+      <label class="ckl" id="smSkipWrap" style="margin-top:6px"${noTr && noMed ? ' hidden' : ''}><input type="checkbox" id="smSkipDesc"> Add notes later</label>`}
+      ${back === 'bill' || !(canW('appointments') || canW('treatments')) ? '' : `<div class="nvrow"><label class="nvck vs-sw"><input type="checkbox" id="smNext"><i></i> Book the next visit</label><input type="date" id="smNDate" value="${shiftDay(todayKey, 7)}" min="${todayKey}"><input type="time" id="smNTime" value="${esc(a.time || '10:00')}" step="300"><input id="smNReason" placeholder="Reason, e.g. RCT 2nd sitting"></div>`}
       <div class="btnrow" style="margin-top:14px"><button class="primary ap-main" type="submit" id="smSubmit">${completing || back === 'bill' ? 'Save & go to bill →' : 'Save'}</button></div>
     </form>`;
 }
 async function clSaveSummary(){
   const {F} = cloud, S = cl.sum; if (!S) return;
-  const {appt:a, completing, back} = S, by = cloud.user.email || '', now = Date.now(), w = canW('treatments') && !S.locked, toBill = completing || back === 'bill';
+  const {appt:a, completing, back} = S, by = cloud.user.email || '', now = Date.now(), w = canTrt() && !S.locked, toBill = completing || back === 'bill', ro = !canTrt() && !trtByFront();
   const noTr = !!($('#smNoTr') && $('#smNoTr').checked), noMed = !!($('#smNoMed') && $('#smNoMed').checked), noCost = noTr && noMed;
-  const notes = ($('#smNotes') || {}).value.trim(), skipDesc = !noCost && !!($('#smSkipDesc') && $('#smSkipDesc').checked);
+  // read-only ("Doctors only"): the doctor's notes stay as they are, and missing ones are left as a reminder
+  const notes = ro ? ((a.summary && a.summary.notes) || '') : (($('#smNotes') || {}).value || '').trim(), skipDesc = ro || (!noCost && !!($('#smSkipDesc') && $('#smSkipDesc').checked));
   if (noCost && !notes) return info('No treatment and no medicine: write the description of what was done.');
   // a treatment or medicine typed but not picked from the list is never dropped: an exact name is taken, anything else stops the save
   if (w) for (const [off, rowsSel, pick, msg] of [[noTr, '#smRows [data-sr]', '[data-sf="type"]', PICK_TREATMENT], [noMed, '#smMeds [data-mr]', '[data-mf="med"]', PICK_MEDICINE]])
@@ -8337,10 +8244,10 @@ async function clSaveSummary(){
     }
     if (w) accDirty();                  // consultant fees come from these
     if (w && saved.length && modOn('assists')) try { await syncTreatmentAssists(a, saved); } catch(e){ info('Saved, but the assistants could not be recorded: ' + errText(e)); }
-    const upd = notes ? {summaryPending:false, summary:{notes, by, at:now}} : {summaryPending:true, skippedBy:by};
-    Object.assign(upd, {noTr, noMed, noCost});
+    const upd = ro ? (notes ? {} : {summaryPending:true, skippedBy:by}) : notes ? {summaryPending:false, summary:{notes, by, at:now}} : {summaryPending:true, skippedBy:by};
+    if (w) Object.assign(upd, {noTr, noMed, noCost});       // without the treatment rows these boxes aren't on screen: keep what was saved
     if (completing) Object.assign(upd, {status:'billing', summarizedAt:now});
-    await F.updateDoc(cDoc('appointments', a.id), upd);
+    if (Object.keys(upd).length) await F.updateDoc(cDoc('appointments', a.id), upd);
     if ($('#smNext') && $('#smNext').checked){
       const nd = $('#smNDate').value, nt = $('#smNTime').value;
       if (nd && nt) await F.addDoc(cCol('appointments'), {patientId:a.patientId, patientName:a.patientName, doctorId:a.doctorId, date:nd, time:nt, duration:a.duration || 15, reason:$('#smNReason').value.trim() || 'Follow-up', status:'scheduled', createdAt:now, createdBy:by, followOf:a.id});
@@ -8461,7 +8368,7 @@ async function clinicSyncNow(){
         await payReminders(wpush, q, W);
         const days = [1, 2, 3].map(n => shiftDay(todayKey, -n));
         const [pays, tals] = await Promise.all([q('payments', W('date', '>=', days[2]), W('date', '<=', days[0])), q('tallies', W('date', '>=', days[2]), W('date', '<=', days[0]))]);
-        days.forEach(d => { if (pays.some(p => p.date === d) && !tals.some(t => t.date === d)) wpush('tally', 'tally-' + d, 'Daily tally', `Daily tally (cash + GPay / UPI) not done for ${fmtShort(d)}`, {link:{sec:'accounts', tab:'tally', day:d}}); });
+        days.forEach(d => { if (pays.some(p => p.date === d) && !tals.some(t => t.date === d)) wpush('tally', 'tally-' + d, 'Daily tally', `Daily tally not done for ${fmtShort(d)}`, {link:{sec:'accounts', tab:'tally', day:d}}); });
         tals.filter(t => t.digitalDiff).forEach(t => wpush('tally', 'tddiff-' + t.date, 'Daily tally', `GPay / UPI, card or bank ${t.digitalDiff > 0 ? 'excess' : 'shortfall'} of ${inr(Math.abs(t.digitalDiff))} on ${fmtShort(t.date)}: review`, {link:{sec:'accounts', tab:'tally', day:t.date}}));
         tals.filter(t => t.diff).forEach(t => wpush('tally', 'tdiff-' + t.date, 'Daily tally', `Cash ${t.diff > 0 ? 'excess' : 'shortfall'} of ${inr(Math.abs(t.diff))} on ${fmtShort(t.date)}: review`, {link:{sec:'accounts', tab:'tally', day:t.date}}));
       }
@@ -8703,28 +8610,21 @@ function drawBill(){
   const newItems = money && unbilledAfterPaid(B);        // the bill is paid and there is more: one line says so, below
   const item = (name, sub, amt) => `<div class="vb-it"><div><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div>${money ? `<b class="num">${amt}</b>` : ''}</div>`;
   const where = t => { const c = money && V.cov[t.id]; if (!c) return ''; if (c.state === 'settled') return 'paid earlier'; if (c.state === 'bill') return B.bill && B.bill.id === c.bill.id ? '' : 'on ' + c.bill.billNo; return c.part > 0 ? inr2(c.part) + ' paid earlier' : ''; };
-  $('#clOvBody').innerHTML = `<div class="vs-h">${canW('treatments') ? '<button type="button" class="vs-back" data-vbback title="Go back and change the treatments or medicines">← Back to summary</button>' : ''}<span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
+  $('#clOvBody').innerHTML = `<div class="vs-h">${canTrt() ? '<button type="button" class="vs-back" data-vbback title="Go back and change the treatments or medicines">← Back to summary</button>' : ''}<span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
     <h2 class="vs-t">Billing</h2>
     <p class="stat vs-sub"><b>${esc(pName(B.p))}</b>${B.p.code ? ' · ' + esc(B.p.code) : ''} · ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}</p>
     <div class="vb">
     <div class="vb-card">
       ${tr.map(t => item(esc(t.typeName), esc([t.tooth ? 'Tooth ' + t.tooth : '', dName(t.doctorId), t.status !== 'completed' ? TSTATUS[t.status][0] : '', money && +t.discount ? inr2(t.cost) + ' − ' + inr2(t.discount) : '', where(t)].filter(Boolean).join(' · ')),
         t.status === 'planned' ? '<span class="stat">not billed</span>' : inr2(net(t)))).join('') || (md.length ? '' : '<div class="vb-it"><span class="stat">No treatments were added for this visit.</span></div>')}
-      ${md.map(t => { const ed = w && !tLocked(t, B.B);   // before the bill: quantity and price can be changed here
+      ${md.map(t => { const ed = w && canTrt() && !tLocked(t, B.B);   // before the bill: quantity and price can be changed here
         return item(esc(t.typeName), `${medDose(t)}${+t.days ? ' · ' + (+t.days) + ' days' : ''}${ed ? ` · qty <input type="number" class="mini" min="0" step="1" data-mq="${esc(t.id)}" value="${+t.qty || 0}"> × ₹<input type="text" inputmode="decimal" class="mini" data-mp="${esc(t.id)}" value="${+t.unitPrice || 0}">` : ` · qty ${+t.qty || 0}${money ? ' × ' + inr2(t.unitPrice) : ''}`}${where(t) ? ' · ' + esc(where(t)) : ''}`, inr2(net(t))); }).join('')}
       ${money && (!newItems || old) ? `<div class="vb-sum">
         ${already > 0 && !newItems ? `<div><span>Already paid</span><span>− ${inr2(already)}</span></div>` : ''}
         ${newItems ? '' : `<div class="vb-due"><span>${V.visitDue > 0 ? 'To pay' : 'Balance'}</span><b class="${V.visitDue > 0 ? '' : 'ok'}">${inr2(V.visitDue)}</b></div>`}
         ${old > 0 ? `<div><span>Old balance${w && !B.collect && oldPick(B).length ? ' · <button type="button" class="vb-link" data-vbcollect>Collect</button>' : ''}</span><span>${inr2(old)}</span></div>` : old < 0 ? `<div><span>Advance with the clinic</span><span>${inr2(-old)}</span></div>` : ''}</div>` : ''}</div>
     ${money ? visitBillHtml(B, visitT, w) : '<p class="stat">The bill and payment are handled by someone with Billing access.</p><button type="button" class="ap-main ghost" id="vbLeave">Leave for billing</button>'}</div>`;
-  if ($('#vbCash')) cashRefresh('vb');
-  vbModeChips();
-}
-// the method <select> shown as chips (the select stays the value the payment form reads)
-function vbModeChips(){
-  const sel = $('#vbMode'); if (!sel) return;
-  sel.closest('label').classList.add('vb-modelbl');
-  sel.insertAdjacentHTML('afterend', `<div class="bk-chips vb-modes">${[...sel.options].map(o => `<button type="button" class="bk-c${o.selected ? ' on' : ''}" data-vbmode="${esc(o.value)}">${esc(o.textContent)}</button>`).join('')}</div>`);
+  payLive('vb');
 }
 // what "Collect" can tick: bills of earlier visits, else the older treatments not billed yet ('' = "Not billed yet")
 const oldPick = B => { const ids = payableBills(B.B).filter(x => !(B.visitBills || []).includes(x.id) && !(B.laterBills || []).includes(x.id) && x.date <= B.appt.date).map(x => x.id);
@@ -8772,7 +8672,7 @@ async function saveVisitPayment(){
   const {F} = cloud, B = cl.bill, a = B.appt, visitIds = B.visitBills || [];
   try {
     const xs = await payBills('vb', vbCtx()), x = xs[0] || {};
-    xs.forEach(y => B.P.push(y)); B.collect = false; drawBill(); info(xs.map(y => `${inr2(y.amount)} on ${y.billNo} · ${y.receiptNo}`).join(' · '));
+    xs.forEach(y => B.P.push(y)); B.collect = false; drawBill(); info(xs.map(y => `${inr2(y.amount)} on ${y.billNo} · ${y.receiptNo}`).join(' · ') + (xs.change ? ` · give back ${inr2(xs.change)} change` : ''));
     // back-entry: the bill is dated earlier than the visit → offer to move the visit and its treatments to the bill date too,
     // so reports (collection, treatments, new patients, appointments) all show the same day
     if (visitIds.includes(x.billId) && x.date < a.date && confirm(`The bill is dated ${fmtLong(x.date)} but this visit is on ${fmtLong(a.date)}. Move the visit and its treatments to ${fmtLong(x.date)} as well?`)){
@@ -8792,8 +8692,6 @@ async function vbClick(e){
   const pr = e.target.closest('[data-vbprint]'); if (pr) return printVisitBill(pr.dataset.vbprint);
   const rc = e.target.closest('[data-vbrcpt]'); if (rc){ const x = cl.bill.P.find(p => p.id === rc.dataset.vbrcpt); return printReceipt(x, vbCtx()); }
   if (e.target.id === 'vbNoPay'){ cl.bill.noPay = e.target.checked; const d = $('#vbDone'); d.disabled = !(cl.bill.noPay || cl.bill.bill || cl.bill.settled); d.classList.toggle('ghost', d.disabled); return; }
-  const md = e.target.closest('[data-vbmode]'); if (md){ const s = $('#vbMode'); s.value = md.dataset.vbmode; s.dispatchEvent(new Event('change', {bubbles:true}));
-    md.parentNode.querySelectorAll('.on').forEach(x => x.classList.remove('on')); md.classList.add('on'); return; }
   if (e.target.closest('[data-vbcollect]')){ cl.bill.collect = true; drawBill(); const f = $('#clVBill'); if (f) f.scrollIntoView({block:'nearest'}); return; }
   if (e.target.closest('[data-vbkeep]')){ cl.bill.keepBill = true; return drawBill(); }
   if (e.target.closest('.vb-recent > summary')) cl.bill.openRecent = !e.target.closest('details').open;
@@ -9419,7 +9317,7 @@ function clQuick(){
   const a = [];
   if (canW('patients')) a.push(['newpatient', '🧑', 'New patient', 'Register a patient', () => { setView('clinic'); cl.sec = 'patients'; clOpenPatient(null); }]);
   if (canW('appointments')) a.push(['book', '📅', 'Book appointment', 'Schedule a visit', () => { setView('clinic'); cl.sec = 'appointments'; renderClinic(); clOpenBook({}); }]);
-  if (canW('tally') || canW('accounts')) a.push(['tally', '🧮', 'Daily tally', 'Count the cash drawer', () => openLink({sec:'accounts', tab:'tally'})]);
+  if (canW('tally') || canW('accounts')) a.push(['tally', '🧮', 'Daily tally', 'Check and acknowledge the day', () => openLink({sec:'accounts', tab:'tally'})]);
   if (canW('petty') || canW('accounts')) a.push(['petty', '👛', 'Petty cash', 'Record a spend', () => openLink({sec:'accounts', tab:'petty'})]);
   if (can('reports')) a.push(['reports', '📊', 'Reports', 'Collections & more', () => { setView('clinic'); cl.sec = 'reports'; renderClinic(); }]);
   return a;
@@ -9428,93 +9326,36 @@ function clHomeClick(e){
   const rm = e.target.closest('[data-rem]'); if (rm){ const r = (cl.reminders || []).find(x => x.id === rm.dataset.rem); if (r && r.link) openLink(r.link); return true; }
   const ho = e.target.closest('[data-hopen]'); if (ho){ openLink({pid:ho.dataset.hopen, tab:'appointments'}); return true; }
 }
-/* ---------- cash denominations at billing ----------
-   When a patient pays in cash, the front desk counts the notes received and the change given back, and says where
-   the change came from: the purse (cash drawer) with its notes, and/or another place such as petty cash (an amount).
-   Saved on the payment as `cash` {in, out, inTotal, outTotal, xs:[{src:'petty'|'other', name, amount}], petty, other, change}.
-   The daily tally adds it all up (expected notes in the purse), and change taken from petty cash is booked out of the
-   petty box (ledger chg-<paymentId>, kind pettyspend, change:true; not an expense, it went into the purse). */
-const CDX = {};                                          // form prefix → number of "other place" rows
-const cdCounts = (pre, part) => Object.fromEntries(DENOMS.map(v => [v, Math.max(0, Math.floor(+(($('#' + pre + part + v) || {}).value) || 0))]).filter(([, n]) => n));
-const cdGrid = (pre, part) => `<div class="cdgrid">${DENOMS.map(v => `<label><span>₹${v}</span><input type="number" min="0" step="1" id="${pre}${part}${v}" data-cd="${pre}" placeholder="0" inputmode="numeric"></label>`).join('')}</div>`;
-const cdChips = c => DENOMS.filter(v => +(c || {})[v]).map(v => `<span class="dchip">₹${v} × ${+c[v]}</span>`).join('');
-function cashPanel(pre, show){
-  if (!modOn('tally')) return '';            // Daily tally switched off: no cash notes asked at billing
-  const n = CDX[pre] || 0;
-  return `<div class="cashd" id="${pre}Cash"${show ? '' : ' hidden'}>
-    <div class="cdh"><b>💵 Cash denominations</b></div>
-    <div class="cdsec"><div class="cdl">Received from the patient <b id="${pre}InT">₹0</b></div>${cdGrid(pre, 'In')}</div>
-    <div class="cdchg" id="${pre}ChgL">Change to give back: <b id="${pre}ChgV">₹0</b></div>
-    <div class="cdsec" id="${pre}OutBox"><div class="cdl">Change from the purse <b id="${pre}OutT">₹0</b></div>${cdGrid(pre, 'Out')}</div>
-    <div class="cdxs">${[...Array(n)].map((_, i) => `<div class="cdx" data-cdx="${i}">
-      <span class="cdl">Change from</span><select id="${pre}X${i}Src" data-cd="${pre}"><option value="petty">Petty cash</option><option value="other">Somewhere else…</option></select>
-      <input id="${pre}X${i}Name" data-cd="${pre}" placeholder="Where? (e.g. Doctor's wallet)" hidden><input type="number" min="0" step="1" id="${pre}X${i}Amt" data-cd="${pre}" placeholder="₹ amount">
-      <button type="button" class="ghost" data-cdrm="${pre}" title="Remove">✕</button></div>`).join('')}</div>
-    <button type="button" class="linkb" data-cdadd="${pre}">+ Change from elsewhere (e.g. petty cash)</button>
-    <div class="cdst" id="${pre}St"></div></div>`;
+/* ---------- taking a payment ----------
+   The front desk enters what the patient handed over. For cash, anything above what is due is change to give back: only the
+   amount applied to the bill is saved and counted as income. (Older payments also carry `cash` note counts: shown as plain amounts.) */
+// what the typed amount means against what is due: applied to the bills, change to give back, still due
+const payFig = (mode, amount, due) => { const applied = mode === 'cash' ? r2(Math.min(amount, due)) : r2(amount); return {applied, change:Math.max(0, r2(amount - applied)), left:Math.max(0, r2(due - applied))}; };
+// the form follows the method and the amount: field label, Ref box, chips and the live change / part payment line (prefix vb: bill after a visit, py: patient card)
+function payLive(pre){
+  const am = $('#' + pre + 'Amt'), sel = $('#' + pre + 'Mode'), st = $('#' + pre + 'St'); if (!am || !sel || !st) return;
+  const cash = sel.value === 'cash', due = pbDue(pre), amt = parseAmt(am.value) || 0, F = payFig(sel.value, amt, due);
+  $('#' + pre + 'AmtL').textContent = cash ? 'Amount received (₹)' : 'Amount (₹)';
+  $('#' + pre + 'RefL').hidden = cash;
+  document.querySelectorAll(`[data-payfor="${pre}"]`).forEach(c => c.classList.toggle('on', c.dataset.paymode === sel.value));
+  const [cls, html] = !(amt > 0) ? ['', ''] : !(due > 0) ? ['part', 'Tick what this payment is for.']
+    : F.change > 0 ? ['chg', `Change to give back <b>${inr2(F.change)}</b>`]
+    : amt > due ? ['bad', `${inr2(r2(amt - due))} more than what is due.`]
+    : F.left > 0 ? ['part', `Part payment · <b>${inr2(F.left)}</b> still due`] : ['', ''];
+  st.hidden = !html; st.className = 'full paychg ' + cls; st.innerHTML = html;
 }
-// read the panel; amount = the payment amount. Returns the figures (and fills in the totals on screen)
-function cashCalc(pre, amount){
-  if (!$('#' + pre + 'Cash')) return null;
-  const inC = cdCounts(pre, 'In'), outC = cdCounts(pre, 'Out'), inT = denSum(inC), outT = denSum(outC);
-  const xs = [...Array(CDX[pre] || 0)].map((_, i) => {
-    const src = ($('#' + pre + 'X' + i + 'Src') || {}).value || 'petty', nm = $('#' + pre + 'X' + i + 'Name');
-    if (nm) nm.hidden = src !== 'other';
-    return {src, name:src === 'petty' ? 'Petty cash' : ((nm || {}).value || '').trim(), amount:Math.max(0, Math.round(+(($('#' + pre + 'X' + i + 'Amt') || {}).value) || 0))};
-  }).filter(x => x.amount);
-  const xT = xs.reduce((s, x) => s + x.amount, 0), change = Math.max(0, inT - amount), left = change - outT - xT;
-  const set = (id, t) => { const e = $('#' + pre + id); if (e) e.textContent = t; };
-  set('InT', inr(inT)); set('OutT', inr(outT)); set('ChgV', inr(change));
-  const st = $('#' + pre + 'St'), msg = !inT ? ['wait', 'Enter the notes the patient gave.'] : inT < amount ? ['bad', `That's ${inr(amount - inT)} less than the amount (${inr(amount)}).`]
-    : left > 0 ? ['wait', `${inr(left)} of the change still to say where it came from.`] : left < 0 ? ['bad', `The change entered is ${inr(-left)} more than the change due.`]
-    : ['ok', change ? `✓ ${inr(inT)} received, ${inr(change)} change given` + (xT ? ` (${xs.map(x => inr(x.amount) + ' from ' + (x.name || 'elsewhere')).join(', ')})` : '') : `✓ Exact amount received`];
-  if (st){ st.className = 'cdst ' + msg[0]; st.textContent = msg[1]; }
-  const ob = $('#' + pre + 'OutBox'); if (ob) ob.classList.toggle('dim', !change);
-  return {inC, outC, inT, outT, xs, xT, change, left, ok:msg[0] === 'ok'};
-}
-// the `cash` field to save on a payment (throws a readable error when the counts don't add up)
-function cashRead(pre, amount){
-  const c = cashCalc(pre, amount); if (!c) return null;
-  if (!c.inT) throw custom('Enter the cash denominations the patient gave (the notes go into the daily tally).');
-  if (!c.ok) throw custom($('#' + pre + 'St').textContent);
-  if (c.xs.some(x => x.src === 'other' && !x.name)) throw custom('Say where the rest of the change came from.');
-  const petty = c.xs.filter(x => x.src === 'petty').reduce((s, x) => s + x.amount, 0), other = c.xT - petty;
-  return {in:c.inC, out:c.outC, inTotal:c.inT, outTotal:c.outT, change:c.change, xs:c.xs, petty, other};
-}
-// save a payment (and the petty-cash entry for change taken from the petty box) in one go
+// save a payment; its bill's paid total moves with it, in one write
 async function savePaymentDoc(x, billId, billUpd){
   const {F, fs} = cloud, ref = F.doc(cCol('payments')), b = F.writeBatch(fs);
   b.set(ref, x);
-  if (billId) b.update(cDoc('bills', billId), Object.assign({}, billUpd, {lastPay:ref.id}));   // the bill's paid total moves with the payment, in one write
-  if (x.cash && x.cash.petty > 0) b.set(cDoc('ledger', 'chg-' + ref.id), {kind:'pettyspend', change:true, paymentId:ref.id, date:x.date, mode:'cash', amount:x.cash.petty,
-    note:`Change given to ${x.patientName} (${x.receiptNo})`, by:cloud.user.email || '', at:Date.now()});
+  if (billId) b.update(cDoc('bills', billId), Object.assign({}, billUpd, {lastPay:ref.id}));
   await b.commit(); accDirty();
   return ref;
 }
-async function deletePaymentDoc(id, x){
-  const {F, fs} = cloud, b = F.writeBatch(fs);
-  b.delete(cDoc('payments', id));
-  if (x && x.cash && x.cash.petty > 0) b.delete(cDoc('ledger', 'chg-' + id));          // the change goes back to the petty box
-  await b.commit(); accDirty();
-}
-const cashLine = x => x && x.cash ? `Received ${inr(x.cash.inTotal)}${x.cash.change ? ` · change ${inr(x.cash.change)}${x.cash.xs && x.cash.xs.length ? ' (' + x.cash.xs.map(s => inr(s.amount) + ' from ' + s.name).join(', ') + (x.cash.outTotal ? ', ' + inr(x.cash.outTotal) + ' from the purse' : '') + ')' : ''}` : ''}` : '';
-// show / recount while typing (Bill after a visit: prefix vb, patient's Billing tab: py)
-const CD_FORMS = {vb:['#vbAmt', '#vbMode'], py:['#pyAmt', '#pyMode']};
-function cashRefresh(pre){ const [a, m] = CD_FORMS[pre], box = $('#' + pre + 'Cash'); if (!box) return; box.hidden = ($(m) || {}).value !== 'cash'; if (!box.hidden) cashCalc(pre, Math.round(+($(a) || {}).value || 0) + Math.round(+($('#' + pre + 'Due') || {}).value || 0)); }
-document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.cd) return cashRefresh(t.dataset.cd); for (const p in CD_FORMS) if (t.matches(CD_FORMS[p].concat(['#' + p + 'Due']).join(','))) return cashRefresh(p); });
-document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.cd) return cashRefresh(t.dataset.cd); for (const p in CD_FORMS) if (t.matches(CD_FORMS[p][1])) return cashRefresh(p); });
-document.addEventListener('click', e => {
-  const ad = e.target.closest('[data-cdadd]'), rm = e.target.closest('[data-cdrm]'); if (!ad && !rm) return;
-  const pre = (ad || rm).dataset.cdadd || (ad || rm).dataset.cdrm, box = $('#' + pre + 'Cash'); if (!box) return;
-  const keep = [...box.querySelectorAll('input[id],select[id]')].map(el => [el.id, el.value]);            // redraw the panel, keeping what was typed
-  const gone = rm ? +rm.closest('[data-cdx]').dataset.cdx : -1, n = CDX[pre] || 0;
-  if (ad) CDX[pre] = n + 1;
-  else { CDX[pre] = n - 1; for (let i = gone; i < n - 1; i++) ['Src', 'Name', 'Amt'].forEach(k => { const nx = keep.find(([id]) => id === pre + 'X' + (i + 1) + k), cur = keep.find(([id]) => id === pre + 'X' + i + k); if (cur && nx) cur[1] = nx[1]; }); }
-  box.outerHTML = cashPanel(pre, true);
-  keep.forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
-  if (ad){ const s = $('#' + pre + 'X' + n + 'Amt'); const c = cashCalc(pre, Math.round(+($(CD_FORMS[pre][0]) || {}).value || 0) + Math.round(+($('#' + pre + 'Due') || {}).value || 0)); if (s && c && c.left > 0) s.value = c.left; s && s.focus(); }
-  cashRefresh(pre);
-});
+const cashLine = x => x && x.cash ? `Received ${inr(x.cash.inTotal)}${x.cash.change ? ` · change ${inr(x.cash.change)}` : ''}` : '';   // older payments only
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => { const m = /^(py|vb)(Amt|Mode)$/.exec(e.target.id || ''); if (m) payLive(m[1]); }));
+document.addEventListener('click', e => { const c = e.target.closest('[data-paymode]'); if (!c) return;
+  const s = $('#' + c.dataset.payfor + 'Mode'); s.value = c.dataset.paymode; s.dispatchEvent(new Event('change', {bubbles:true})); });
 /* ---------- Bills: a bill is its own record, separate from payments ----------
    bills/{id} {billNo B-00001, patientId, patientName, appointmentId, date, doctorId, items[{treatmentId, name, tooth, doctorId, cost, discount, net, legacy}],
    subtotal, discount, total, paid, status, ackBy, ackAt, lastPay, cancel{reason, by, at, payments}, replaces, replacedBy, createdBy, createdAt, history}
@@ -9601,13 +9442,12 @@ async function ackBill(bill){
   await cloud.F.updateDoc(cDoc('bills', bill.id), upd); return Object.assign(bill, upd);
 }
 // one payment record against a bill, its paid total moving in the same write
-async function recordPayment(bill, {amount, mode, date, txnRef, note, cash, batch}){
+async function recordPayment(bill, {amount, mode, date, txnRef, note, batch}){
   // the payment that settles a bill is exactly total − paid, so paise never leave a bill a fraction short or over
   const before = paidOf(bill); amount = r2(before + amount) >= r2(bill.total) ? r2(bill.total - before) : r2(amount);
   const receiptNo = await nextNumber('receipt', 'R-', 5);
   const x = {patientId:bill.patientId, patientName:bill.patientName, appointmentId:bill.appointmentId || '', billId:bill.id, billNo:bill.billNo, kind:'payment', date:date || todayKey, amount, mode,
     txnRef:txnRef || '', doctorId:bill.doctorId || '', note:note || '', receiptNo, createdAt:Date.now(), by:cloud.user.email || ''};
-  if (cash) x.cash = cash;
   if (batch) x.batch = batch;                 // one payment over several bills: printed together
   const paid = paidAfter(before + amount, bill.total), upd = {paid, status:r2(paid) >= r2(bill.total) ? 'paid' : 'partly'};
   if (bill.status === 'pending') Object.assign(upd, {ackBy:cloud.user.email || '', ackAt:Date.now()});
@@ -9618,23 +9458,23 @@ async function recordPayment(bill, {amount, mode, date, txnRef, note, cash, batc
 // the patient's bills that can take a payment, oldest first
 const payableBills = B => (B || []).filter(billPayable).sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.createdAt || 0) - (b.createdAt || 0));
 /* one payment over the ticked bills: the amount goes to the oldest ticked bill first. Each bill gets its own payment record
-   (and receipt number), written together with that bill's new paid total. Cash notes are counted once, for the whole amount. */
+   (and receipt number), written together with that bill's new paid total. Cash above what is due is change to give back (20-payments). */
 async function payBills(pre, ctx){
   const B = ctx.B || [], ids = [...document.querySelectorAll(`[data-pb="${pre}"]:checked`)].map(c => c.value).filter(Boolean), bills = payableBills(B).filter(b => ids.includes(b.id));
-  const amt = parseAmt(($('#' + pre + 'Amt') || {}).value) || 0, mode = $('#' + pre + 'Mode').value, date = ($('#' + pre + 'Date') || {}).value || todayKey;
-  const txnRef = (($('#' + pre + 'Ref') || {}).value || '').trim(), note = (($('#' + pre + 'Note') || {}).value || '').trim(), U = unbilledOf(ctx.T, ctx.P, B), nb = !!($('#' + pre + 'NB') || {}).checked && U.total > 0;
+  const typed = parseAmt(($('#' + pre + 'Amt') || {}).value) || 0, mode = $('#' + pre + 'Mode').value, date = ($('#' + pre + 'Date') || {}).value || todayKey;
+  const txnRef = mode === 'cash' ? '' : (($('#' + pre + 'Ref') || {}).value || '').trim(), note = (($('#' + pre + 'Note') || {}).value || '').trim(), U = unbilledOf(ctx.T, ctx.P, B), nb = !!($('#' + pre + 'NB') || {}).checked && U.total > 0;
   const due = r2(bills.reduce((s, b) => s + billDue(b), 0) + (nb ? U.total : 0));
   if (!bills.length && !nb) throw custom('Tick what this payment is for.');
-  if (amt <= 0) throw custom('Enter the amount received.');
-  if (amt > due) throw custom(`That's more than the ${inr2(due)} due on what is ticked.` + (!nb && U.total > 0 ? ` ${inr2(U.total)} of treatments isn't billed yet: tick "Not billed yet" to bill it now.` : ''));
+  if (!(typed > 0)) throw custom('Enter the amount received.');
+  if (mode !== 'cash' && typed > due) throw custom(`That's more than the ${inr2(due)} due on what is ticked.` + (!nb && U.total > 0 ? ` ${inr2(U.total)} of treatments isn't billed yet: tick "Not billed yet" to bill it now.` : ''));
   if (date > todayKey) throw custom("The payment date can't be in the future.");
-  const cash = mode === 'cash' ? cashRead(pre, Math.round(amt)) : null;      // check the notes before a bill is made
+  const {applied:amt, change} = payFig(mode, typed, due);
   if (nb){ const nbill = await createBill({p:ctx.p, appt:null, T:U.T, status:'ack', date, cover:U.part}); B.push(nbill); bills.push(nbill); info(`${nbill.billNo} generated · ${inr2(nbill.total)}`); }
   bills.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.createdAt || 0) - (b.createdAt || 0));
   const out = [], batch = bills.length > 1 ? 'm' + Date.now().toString(36) : '';
   let rest = amt;
-  for (const b of bills){ if (!(rest > 0)) break; const a = Math.min(rest, billDue(b)); if (!(a > 0)) continue; out.push(await recordPayment(b, {amount:a, mode, date, txnRef, note, cash:out.length ? null : cash, batch})); rest = r2(rest - a); }
-  CDX[pre] = 0;
+  for (const b of bills){ if (!(rest > 0)) break; const a = Math.min(rest, billDue(b)); if (!(a > 0)) continue; out.push(await recordPayment(b, {amount:a, mode, date, txnRef, note, batch})); rest = r2(rest - a); }
+  out.change = change;
   return out;
 }
 /* cancel a payment (reason required): the payment stays, marked cancelled, and a reversal record (−amount, same date) undoes it, so
@@ -9652,7 +9492,7 @@ async function cancelPayment(x, ctx){
   bt.update(cDoc('payments', x.id), {reversedBy:rref.id, history:(x.history || []).concat([{at:now, by, change:'cancelled', reason:why.trim()}])});
   const b = x.billId ? (ctx.B || []).find(y => y.id === x.billId) : null;
   if (b){ const paid = paidAfter((+b.paid || 0) - x.amount, b.total); bt.update(cDoc('bills', b.id), {paid, status:billStatusFor(paid, b.total), lastPay:rref.id, history:(b.history || []).concat([{at:now, by, change:`payment ${x.receiptNo} cancelled`, reason:why.trim()}])}); }
-  let chg = !!(x.cash && +x.cash.petty > 0);                 // the change taken from petty cash goes back (audit copy in the same write)
+  let chg = !!(x.cash && +x.cash.petty > 0);                 // older payments only: change booked out of petty cash goes back (audit copy in the same write)
   if (chg) try { chg = (await F.getDoc(cDoc('ledger', 'chg-' + x.id))).exists(); } catch(e){}       // someone who only bills can't read the ledger
   if (chg){ auditInto(bt, 'ledger', 'chg-' + x.id, {kind:'pettyspend', change:true, paymentId:x.id, date:x.date, mode:'cash', amount:+x.cash.petty}); bt.delete(cDoc('ledger', 'chg-' + x.id)); }
   await bt.commit(); accDirty(); moneyAudit('payment', {id:x.id, receiptNo:x.receiptNo, billId:x.billId || '', patientId:x.patientId}, {amount:x.amount, status:'paid'}, {status:'cancelled'}, why.trim());
@@ -9697,20 +9537,22 @@ function payForm(pre, ctx, sel){
   const PB = payableBills(ctx.B), U = unbilledOf(ctx.T, ctx.P, ctx.B); if (!PB.length && !U.total) return '';
   const on = b => !sel || sel.includes(b.id), onNB = !sel || sel.includes(''), due = r2(PB.filter(on).reduce((s, b) => s + billDue(b), 0) + (onNB ? U.total : 0));
   return `<form class="aform payf" id="${pre === 'vb' ? 'clVBill' : 'clPayForm'}" novalidate style="margin-top:8px">
-  <div class="full pbills">${PB.map(b => `<label class="ckl"><input type="checkbox" data-pb="${pre}" value="${esc(b.id)}"${on(b) ? ' checked' : ''}> <b>${esc(b.billNo)}</b> · ${esc(fmtShort(b.date))} · ${esc(itemsLine(b))} · <span class="neg">${inr2(billDue(b))} due</span></label>`).join('')}
-    ${U.total > 0 ? `<label class="ckl"><input type="checkbox" id="${pre}NB" data-pb="${pre}" value=""${onNB ? ' checked' : ''}> <b>Not billed yet</b> · ${esc(U.T.map(t => t.typeName).join(', '))} · <span class="neg">${inr2(U.total)}</span> <span class="stat">(ticked: a bill is made for them, dated the payment day)</span></label>` : ''}
+  <div class="full pbills">${PB.map(b => `<label class="ckl"><input type="checkbox" data-pb="${pre}" value="${esc(b.id)}"${on(b) ? ' checked' : ''}><span><b>${esc(b.billNo)}</b> · ${esc(fmtShort(b.date))} · ${esc(itemsLine(b))} · <span class="neg">${inr2(billDue(b))} due</span></span></label>`).join('')}
+    ${U.total > 0 ? `<label class="ckl"><input type="checkbox" id="${pre}NB" data-pb="${pre}" value=""${onNB ? ' checked' : ''}><span><b>Not billed yet</b> · ${esc(U.T.map(t => t.typeName).join(', '))} · <span class="neg">${inr2(U.total)}</span> <span class="stat">(ticked: a bill is made for them, dated the payment day)</span></span></label>` : ''}
     <div class="stat">Due on what is ticked: <b id="${pre}PDue">${inr2(due)}</b></div></div>
+  <div class="full paym"><span>Paid how</span><div class="bk-chips vb-modes">${PMODES.map(([k, l], i) => `<button type="button" class="bk-c${i ? '' : ' on'}" data-payfor="${pre}" data-paymode="${k}">${l}</button>`).join('')}</div><select id="${pre}Mode" hidden>${PMODES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+  <label class="full"><span id="${pre}AmtL">Amount received (₹)</span><input type="text" inputmode="decimal" autocomplete="off" id="${pre}Amt" value="${due || ''}" placeholder="0" title="Filled with what is due on the ticked items; change it for what was actually given"></label>
+  <div class="full paychg" id="${pre}St" role="status" hidden></div>
   <label>Date<input type="date" id="${pre}Date" value="${todayKey}" max="${todayKey}"></label>
-  <label>Amount (₹)<input type="text" inputmode="decimal" autocomplete="off" id="${pre}Amt" value="${due || ''}" placeholder="Amount received" title="Filled with what is due on the ticked items; change it for a part payment"></label>
-  <label>Method<select id="${pre}Mode">${PMODES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-  <label>Ref.<input id="${pre}Ref" placeholder="UPI / card ref"></label>
+  <label id="${pre}RefL" hidden>Ref.<input id="${pre}Ref" placeholder="UPI / card ref"></label>
   <label class="grow">Note<input id="${pre}Note"></label>
-  <button class="primary" type="submit">Save payment</button>${cashPanel(pre, true)}</form>`;
+  <button class="primary" type="submit">Save payment</button></form>`;
 }
 // ticking a bill updates what is due, and the amount too until someone types their own amount
 document.addEventListener('change', e => { const p = e.target.dataset && e.target.dataset.pb; if (!p || !$('#' + p + 'PDue')) return;
   const d = pbDue(p), am = $('#' + p + 'Amt'); $('#' + p + 'PDue').textContent = inr2(d);
-  if (am && !am.dataset.typed){ am.value = d || ''; if (typeof cashRefresh === 'function' && $('#' + p + 'Cash')) cashRefresh(p); } });
+  if (am && !am.dataset.typed) am.value = d || '';
+  payLive(p); });
 document.addEventListener('input', e => { if (/^(py|vb)Amt$/.test(e.target.id || '')) e.target.dataset.typed = '1'; });
 /* ---------- patient card: Bills ---------- */
 function clBills(){
@@ -9808,7 +9650,7 @@ async function savePayEdit(x){
   const b = x.billId ? (cl.pB || []).find(y => y.id === x.billId) : null;
   if (b && amount !== x.amount && r2((+b.paid || 0) - x.amount + amount) > r2(b.total)) throw custom(`That would be more than the bill's total ${inr2(b.total)}.`);
   const desc = diff.map(k => k === 'amount' ? `amount ${inr2(x.amount)} → ${inr2(amount)}` : `${k} ${x[k] || '—'} → ${upd[k] || '—'}`).join(', '), now = Date.now(), by = cloud.user.email || '';
-  if (x.cash && (amount !== x.amount || upd.mode !== 'cash')) upd.cash = null;                   // the counted notes no longer match: recount in the tally
+  if (x.cash && (amount !== x.amount || upd.mode !== 'cash')) upd.cash = null;                   // the received / change recorded on an older payment no longer match
   upd.history = (x.history || []).concat([{at:now, by, change:'edited: ' + desc, reason:why, before:{date:x.date, amount:x.amount, mode:x.mode}}]);
   const {F, fs} = cloud, bt = F.writeBatch(fs); bt.update(cDoc('payments', x.id), upd);
   if (b && amount !== x.amount){ const paid = paidAfter((+b.paid || 0) - x.amount + amount, b.total); bt.update(cDoc('bills', b.id), {paid, status:billStatusFor(paid, b.total), editPay:x.id, history:(b.history || []).concat([{at:now, by, change:`edited: payment ${x.receiptNo} ${inr2(x.amount)} → ${inr2(amount)}`, reason:why}])}); }
@@ -9865,11 +9707,11 @@ async function billCleanup(pid, B){
   try { await bt.commit(); X.forEach(b => Object.assign(b, upd(b))); info(`Tidied ${plural(X.length, 'old bill')} (${X.map(b => b.billNo).join(', ')}): cancelled, nothing was paid on them.`); }
   catch(e){ cl.cleaned.delete(pid); }
 }
-/* ---------- Printed Bill and Payment receipt (half A4, or full A4 when the content is long) ----------
-   printBill(bill, p, P): treatments and medicines in separate tables, totals at the bottom, clinic seal box. No payments on it.
-   printReceipt(x, ctx): what was done (the bill's items), the payments on that bill up to this one, paid now / paid so far / balance.
-   The size is picked from the number of lines (SHEET_HALF_MAX); the print window has Half A4 / Full A4 buttons to change it. */
-const SHEET_HALF_MAX = 6, SHEET_INK = '#8a3324';
+/* ---------- Printed Bill, Estimate and Payment receipt (half A4, or full A4 when the content is long) ----------
+   One document: clinic header, patient block, items (treatments, then medicines), totals with the amount in words, seal and signature.
+   printBill(bill, p, P, kind): the bill (or an ESTIMATE). printReceipt(x, ctx): the same items with what was paid now / so far / due.
+   The print window measures the sheet and picks Full A4 when it doesn't fit half; its Half A4 / Full A4 buttons change it. */
+const SHEET_HISTORY = 6;                                  // payments without a bill (older records): the last few are listed
 const sheetDate = (d, y = true) => d ? parseDay(d).toLocaleDateString('en-GB', y ? {day:'2-digit', month:'short', year:'numeric'} : {day:'2-digit', month:'short'}) : '—';
 const sheetMode = m => (PMODES.find(x => x[0] === m) || [0, m || ''])[1];
 // Indian numbering: 1,23,45,678 → "One Lakh Twenty-Three Thousand ..."
@@ -9887,64 +9729,96 @@ function inWords(n){
 const rupeesWords = n => { const v = r2(Math.abs(+n || 0)), ps = Math.round(v * 100) % 100; return `Rupees ${inWords(Math.floor(v))}${ps ? ` and ${inWords(ps)} Paise` : ''} only`; };
 // the visit an item list belongs to (for "Visit:" on the bill)
 const sheetVisit = id => id ? [].concat(cl.pA || [], cl.bill && cl.bill.appt ? [cl.bill.appt] : []).find(a => a.id === id) : null;
-function sheetHead(kind, no, date){
+// the clinic's colour (organization theme) for the few accents on paper
+const sheetAccent = () => { const c = (orgCtx().org || {}).color || ''; return /^#[0-9a-f]{6}$/i.test(c) ? c : '#0D7D72'; };
+function sheetHead(kind, no, date, note){
   const s = cl.settings || {}, org = orgCtx().org || {}, name = s.clinicName || org.name || '';
-  return `<div class="hd"><div class="brand">${safeSrc(org.logo) ? `<img class="logo" src="${esc(safeSrc(org.logo))}" alt="">` : `<div class="logo ini">${esc((name || '?').trim().charAt(0).toUpperCase())}</div>`}
-    <div><div class="cn">${esc(name)}</div><div class="ca">${esc([s.address, s.phone, s.gstin && 'GSTIN ' + s.gstin].filter(Boolean).join(' · '))}</div></div></div>
-    <div class="doc"><b>${esc(kind)}</b>${no ? `<div>No. <b class="no">${esc(no)}</b></div>` : ''}<div>Date: ${esc(sheetDate(date))}</div></div></div>`;
+  const reg = [s.regNo && 'Reg. No. ' + s.regNo, s.gstin && 'GSTIN ' + s.gstin].filter(Boolean).join('  ·  ');
+  return `<header class="hd">${safeSrc(org.logo) ? `<img class="logo" src="${esc(safeSrc(org.logo))}" alt="">` : `<div class="logo ini">${esc((name || '?').trim().charAt(0).toUpperCase())}</div>`}
+    <div class="cl"><div class="cn">${esc(name)}</div>${s.address ? `<div>${esc(s.address)}</div>` : ''}${s.phone ? `<div>Phone ${esc(s.phone)}</div>` : ''}${reg ? `<div>${esc(reg)}</div>` : ''}</div>
+    <div class="doc"><h1>${esc(kind)}</h1>${no ? `<div class="no">${esc(no)}</div>` : ''}<div>${esc(sheetDate(date))}</div>${note ? `<div class="flag">${esc(note)}</div>` : ''}</div></header>`;
 }
-const sheetFoot = (sign, tot) => `<div class="foot"><div class="seal">Clinic seal</div><div class="sign"><i></i>${esc(sign)}</div><div class="tot">${tot}</div></div><div class="note">Thank you</div>`;
-function sheetWindow(title, body, half, voided){
+// patient block; more = further [label, value] pairs (empty values are left out)
+function sheetPatient(p, more){
+  const F = [['Patient', pName(p), 'who'], ['Patient ID', p.code], ['Age / Gender', [ageOf(p), p.gender].filter(Boolean).join(' / ')], ['Phone', p.phone]].concat(more);
+  return `<section class="pt">${F.filter(f => f[1]).map(([l, v, c]) => `<div${c ? ` class="${c}"` : ''}><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</section>`;
+}
+const sheetDoctorVisit = bill => { const v = sheetVisit(bill.appointmentId), d = bill.doctorId || (v && v.doctorId) || (((bill.items || []).find(i => !i.med)) || {}).doctorId || '';
+  return [['Doctor', d ? dName(d) : ''], ['Visit date', sheetDate((v && v.date) || bill.date)]]; };
+const amt = v => inr2(v);
+// treatments, then medicines, one numbered table
+function sheetItems(I){
+  let n = 0;
+  const row = i => { const qty = i.med ? +i.qty || 0 : 1, rate = i.med ? +i.unitPrice || (qty ? r2((+i.cost || 0) / qty) : 0) : +i.cost || 0;
+    return `<tr><td class="i">${++n}</td><td>${esc(i.name || 'Earlier balance')}${i.tooth ? ` <small>Tooth ${esc(i.tooth)}</small>` : ''}</td><td class="n">${qty || '—'}</td><td class="n">${rate ? amt(rate) : '—'}</td><td class="n">${+i.discount ? amt(i.discount) : '—'}</td><td class="n">${amt(i.net)}</td></tr>`; };
+  const TR = I.filter(i => !i.med), MD = I.filter(i => i.med);
+  return `<table class="items"><thead><tr><th class="i">#</th><th>Treatment</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Discount</th><th class="n">Amount</th></tr></thead>
+    <tbody>${TR.map(row).join('')}${MD.length ? `<tr class="grp"><td></td><td colspan="5">Medicines</td></tr>${MD.map(row).join('')}` : ''}</tbody></table>`;
+}
+// Subtotal and discount of a bill (its saved sums, else added up from the items)
+const sheetSums = bill => { const I = bill.items || [], sum = k => r2(I.reduce((a, i) => a + (+i[k] || 0), 0));
+  const subtotal = bill.subtotal != null ? +bill.subtotal : sum('cost'), discount = bill.discount != null ? +bill.discount : sum('discount');
+  return [['Subtotal', amt(subtotal)], ['Discount', discount ? '− ' + amt(discount) : amt(0)], ['Total', amt(bill.total != null ? +bill.total : sum('net')), 'sum']]; };
+const sheetTotals = rows => `<dl class="tot">${rows.map(([l, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+const sheetWords = (label, text) => `<div class="words"><span>${label}</span>${esc(text)}</div>`;
+// below the items: words (and payment history) on the left, totals on the right; then thank you, seal and signature
+function sheetEnd(left, rows, small){
+  const s = cl.settings || {}, name = s.clinicName || (orgCtx().org || {}).name || '';
+  return `<section class="end"><div class="l">${left}</div>${sheetTotals(rows)}</section>
+    <footer><div class="ty"><b>Thank you for visiting ${esc(name)}</b><span>${esc(small)}</span></div><div class="seal">Clinic seal</div><div class="sign"><i></i>Authorised signature</div></footer>`;
+}
+function sheetWindow(title, body, voided){
   const w = window.open('', '_blank', 'width=900,height=900'); if (!w) return info('Allow pop-ups to print.');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style id="pg">@page{size:210mm ${half ? '148.5mm' : '297mm'};margin:0}</style><style>
-    *{box-sizing:border-box}body{margin:0;background:#e9e7e3;font:11px/1.45 "Segoe UI",Inter,-apple-system,Arial,sans-serif;color:#1d1d1f}
-    .bar{position:sticky;top:0;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;background:#fff;border-bottom:1px solid #ddd;font:13px Inter,Arial,sans-serif;z-index:2}
-    .bar button{font:inherit;padding:6px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}.bar button.on{background:${SHEET_INK};border-color:${SHEET_INK};color:#fff}.bar .pr{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
-    .page{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.15);margin:20px auto;width:210mm;min-height:297mm;padding:9mm 11mm;display:flex;flex-direction:column}
+  const A = sheetAccent();
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style id="pg">@page{size:210mm 148.5mm;margin:0}</style><style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#e8e8e6;font:10.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#1c1c1e;font-variant-numeric:tabular-nums}
+    .bar{position:sticky;top:0;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;background:#fff;border-bottom:1px solid #ddd;font-size:13px;z-index:2}
+    .bar button{font:inherit;padding:6px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}.bar button.on{border-color:#1c1c1e;font-weight:600}.bar .pr{background:#1c1c1e;color:#fff;border-color:#1c1c1e}
+    .page{position:relative;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.14);margin:20px auto;width:210mm;min-height:297mm;padding:6mm 12mm 5mm;display:flex;flex-direction:column;border-top:1.6mm solid ${A}}
     body.half .page{min-height:148.5mm}
-    .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid ${SHEET_INK};padding-bottom:6px}
-    .brand{display:flex;gap:10px;align-items:center}.logo{width:38px;height:38px;border-radius:9px;object-fit:contain}
-    .logo.ini{background:${SHEET_INK};color:#fff;display:grid;place-items:center;font:700 17px Inter,Arial}
-    .cn{font:700 16px Inter,Arial;letter-spacing:.2px}.ca{color:#666;font-size:9.5px}
-    .doc{text-align:right}.doc>b{font:700 15px Inter,Arial;letter-spacing:2px;color:${SHEET_INK}}.doc div{color:#555;font-size:10px}.doc .no{font-size:11px;color:#1d1d1f}
-    .meta{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:2px 16px;margin:7px 0 6px;font-size:10.5px}.meta span{color:#777}
-    h4{margin:7px 0 3px;font:600 10.5px Inter,Arial;text-transform:uppercase;letter-spacing:.6px;color:${SHEET_INK}}
-    table{width:100%;border-collapse:collapse}th{font-weight:600;color:#555;text-align:left;border-bottom:1px solid #bbb;padding:3px 5px;font-size:10px}
-    td{padding:3px 5px;border-bottom:1px solid #eee}.n{text-align:right;white-space:nowrap}tr.st td{font-weight:600;border-top:1px solid #bbb;border-bottom:0}
-    tr.now td{font-weight:700}tr.gone td{color:#999}
-    .row{display:flex;gap:24px;align-items:flex-start}
-    .foot{margin-top:auto;padding-top:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;break-inside:avoid}
-    .tot{min-width:62mm}.tot>div{display:flex;justify-content:space-between;padding:2px 0}.tot .g{border-top:1.5px solid #1d1d1f;margin-top:3px;padding-top:4px;font:700 13px Inter,Arial}
-    .tot .due{color:#b42318}.words{font-size:9.5px;color:#555;margin-top:3px;max-width:90mm;display:block!important}
-    .seal{width:44mm;height:24mm;border:1px dashed #aaa;border-radius:6px;display:flex;align-items:flex-end;justify-content:center;color:#999;font-size:9px;padding-bottom:3px}
-    .sign{text-align:center;font-size:9.5px;color:#555}.sign i{display:block;width:45mm;border-top:1px solid #777;margin-bottom:2px}
-    .note{font-size:9px;color:#888;margin-top:5px;text-align:center}
-    .void{margin:8px 0;padding:6px 10px;border:2.5px solid #b42318;border-radius:6px;color:#b42318;font:700 15px Inter,Arial;letter-spacing:2px;text-align:center}
-    .page.voided{position:relative}.page.voided::after{content:'CANCELLED';position:absolute;top:45%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font:800 76px Inter,Arial;letter-spacing:8px;color:rgba(180,35,24,.16);pointer-events:none}
-    @media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;min-height:297mm}body.half .page{min-height:148.5mm}
+    .hd{display:flex;gap:12px;align-items:flex-start;padding-bottom:6px;border-bottom:1px solid #1c1c1e}
+    .logo{width:46px;height:46px;border-radius:10px;object-fit:contain;flex:none}.logo.ini{background:${A};color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+    .cl{flex:1;min-width:0;color:#55555a;font-size:9.5px;line-height:1.5}.cn{color:#1c1c1e;font-size:17px;font-weight:700;line-height:1.3}
+    .doc{text-align:right;color:#55555a;font-size:10px}.doc h1{font-size:14px;letter-spacing:.22em;margin-right:-.22em;font-weight:700;color:color-mix(in srgb,${A} 80%,#000)}
+    .doc .no{color:#1c1c1e;font-size:12px;font-weight:700;margin-top:2px}.doc .flag{display:inline-block;margin-top:3px;padding:1px 7px;border:1px solid #b42318;border-radius:4px;color:#b42318;font-weight:700;font-size:9px}
+    .pt{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:4px 16px;padding:6px 0 7px}
+    .pt div{display:flex;flex-direction:column;min-width:0}.pt span,.words span,.hist caption{font-size:8px;text-transform:uppercase;letter-spacing:.09em;color:#86868b}.pt b{font-weight:600;font-size:10.5px}.pt .who b{font-size:12px}
+    table{width:100%;border-collapse:collapse}
+    th{text-align:left;font-size:8.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:600;color:#55555a;padding:4px 6px}
+    .items th{background:#f4f4f2}.items td{padding:3px 6px;border-bottom:1px solid #e6e6e3;vertical-align:top}
+    .items .i{width:22px;color:#86868b}td.n,th.n{text-align:right;white-space:nowrap;width:1%;padding-left:12px}
+    td.nw{white-space:nowrap}td small{color:#86868b;font-size:9px;margin-left:4px}
+    tr{break-inside:avoid}.grp td{font-size:8.5px;text-transform:uppercase;letter-spacing:.09em;color:#86868b;font-weight:600;padding-top:4px}
+    .end{display:flex;justify-content:space-between;align-items:flex-start;gap:22px;margin-top:5px;break-inside:avoid}
+    .end .l{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+    .words{display:flex;flex-direction:column;gap:1px;font-size:10px}
+    .hist{font-size:9.5px}.hist caption{text-align:left;padding-bottom:2px}.hist td{padding:2px 6px 2px 0;border-bottom:1px solid #eee}.hist tr.now td{font-weight:700}.hist tr.gone td{color:#999}
+    .tot{width:68mm;flex:none}.tot div{display:flex;justify-content:space-between;gap:12px;padding:0 8px;line-height:1.55}.tot dt{color:#55555a}
+    .tot .sum{border-top:1px solid #1c1c1e;margin-top:2px;padding-top:3px;font-weight:700}.tot .sum dt{color:#1c1c1e}
+    .tot .due{background:#f4f4f2;border-radius:5px;margin-top:2px;padding:3px 8px;font-size:12px;font-weight:700}.tot .due dt{color:#1c1c1e}
+    footer{margin-top:auto;padding-top:6px;display:flex;align-items:flex-end;gap:18px;break-inside:avoid}
+    .ty{flex:1;display:flex;flex-direction:column;gap:2px}.ty b{font-size:10.5px}.ty span{font-size:8.5px;color:#86868b}
+    .seal{width:36mm;height:15mm;border:1px dashed #c4c4c0;border-radius:6px;display:flex;align-items:flex-end;justify-content:center;color:#a5a5a0;font-size:8.5px;padding-bottom:2px}
+    .sign{width:46mm;text-align:center;font-size:9px;color:#55555a}.sign i{display:block;border-top:1px solid #77777a;margin-bottom:3px}
+    .page.voided::after{content:'CANCELLED';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-22deg);font-size:72px;font-weight:800;letter-spacing:10px;color:rgba(180,35,24,.11);border:4px solid rgba(180,35,24,.11);border-radius:14px;padding:0 14px 0 24px;pointer-events:none;white-space:nowrap}
+    @media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none;min-height:296mm}body.half .page{min-height:148mm}
       *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-  </style></head><body class="${half ? 'half' : ''}"><div class="bar"><span>Paper:</span><button data-sz="half"${half ? ' class="on"' : ''}>Half A4</button><button data-sz="full"${half ? '' : ' class="on"'}>Full A4</button><button class="pr" onclick="print()">🖨 Print</button></div>
-  <div class="page${voided ? ' voided' : ''}">${body}</div>
-  <script>document.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{const h=b.dataset.sz==='half';document.body.classList.toggle('half',h);document.getElementById('pg').textContent='@page{size:210mm '+(h?'148.5mm':'297mm')+';margin:0}';document.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',x===b));});<\/script></body></html>`);
+  </style></head><body class="half"><div class="bar"><span>Paper:</span><button data-sz="half" class="on">Half A4</button><button data-sz="full">Full A4</button><button class="pr" onclick="print()">🖨 Print</button></div>
+  <main class="page${voided ? ' voided' : ''}">${body}</main>
+  <script>const size=h=>{document.body.classList.toggle('half',h);document.getElementById('pg').textContent='@page{size:210mm '+(h?'148.5mm':'297mm')+';margin:0}';document.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',(x.dataset.sz==='half')===h));};
+    document.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>size(b.dataset.sz==='half'));
+    if(document.querySelector('.page').offsetHeight>148.5*96/25.4+1)size(false);<\/script></body></html>`);
   w.document.close(); return w;
 }
 // the bill (or, before a bill exists, an estimate built from the same items)
 function printBill(bill, p, P, kind){
-  const I = bill.items || [], TR = I.filter(i => !i.med), MD = I.filter(i => i.med), disc = TR.some(i => +i.discount);
-  const sum = xs => xs.reduce((a, i) => a + (+i.net || 0), 0), trT = sum(TR), mdT = sum(MD), total = bill.total != null ? +bill.total : trT + mdT;
-  const v = sheetVisit(bill.appointmentId), doc = bill.doctorId || (v && v.doctorId) || (TR[0] && TR[0].doctorId) || '';
-  const body = sheetHead(kind || 'BILL', bill.billNo, bill.date)
-    + `<div class="meta"><div><span>Patient:</span> <b>${esc(pName(p))}</b>${p.code ? ` (${esc(p.code)})` : ''}</div><div><span>Age / Sex:</span> ${esc([ageOf(p), p.gender].filter(Boolean).join(' · ') || '—')}</div><div><span>Phone:</span> ${esc(p.phone || '—')}</div>
-      <div><span>Doctor:</span> ${esc(dName(doc) || '—')}</div><div><span>Visit:</span> ${esc(sheetDate((v && v.date) || bill.date))}</div><div></div></div>`
-    + (TR.length ? `<h4>Treatment</h4><table><tr><th>#</th><th>Treatment</th><th>Tooth</th><th class="n">Charge</th>${disc ? '<th class="n">Discount</th>' : ''}<th class="n">Amount</th></tr>
-      ${TR.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.legacy ? i.name || 'Earlier balance' : i.name)}</td><td>${esc(i.tooth || '—')}</td><td class="n">${inr2(i.cost)}</td>${disc ? `<td class="n">${+i.discount ? inr2(i.discount) : '—'}</td>` : ''}<td class="n">${inr2(i.net)}</td></tr>`).join('')}
-      <tr class="st"><td></td><td colspan="${disc ? 4 : 3}">Treatment total</td><td class="n">${inr2(trT)}</td></tr></table>` : '')
-    + (MD.length ? `<h4>Medicines</h4><table><tr><th>#</th><th>Medicine</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Amount</th></tr>
-      ${MD.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.name)}</td><td class="n">${+i.qty || '—'}</td><td class="n">${i.unitPrice ? inr2(i.unitPrice) : '—'}</td><td class="n">${inr2(i.net)}</td></tr>`).join('')}
-      <tr class="st"><td></td><td colspan="3">Medicines total</td><td class="n">${inr2(mdT)}</td></tr></table>` : '')
-    + sheetFoot('Authorised signature', `${TR.length ? `<div><span>Treatment</span><span>${inr2(trT)}</span></div>` : ''}${MD.length ? `<div><span>Medicines</span><span>${inr2(mdT)}</span></div>` : ''}
-      <div class="g"><span>Total</span><span>${inr2(total)}</span></div><div class="words">${esc(rupeesWords(total))}</div>`);
-  return sheetWindow((kind === 'ESTIMATE' ? 'Estimate ' : 'Bill ') + (bill.billNo || pName(p)), body, TR.length + MD.length <= SHEET_HALF_MAX);
+  const est = kind === 'ESTIMATE', total = bill.total != null ? +bill.total : r2((bill.items || []).reduce((a, i) => a + (+i.net || 0), 0)), paid = est ? 0 : +bill.paid || 0;
+  const rows = sheetSums(bill).concat(paid > 0 ? [['Paid so far', amt(paid)], ['Balance due', amt(Math.max(0, r2(total - paid))), 'due']] : []);
+  const body = sheetHead(kind || 'BILL', bill.billNo, bill.date, bill.status === 'cancelled' ? 'CANCELLED' : '')
+    + sheetPatient(p, sheetDoctorVisit(bill)) + sheetItems(bill.items || [])
+    + sheetEnd(sheetWords('Amount in words', rupeesWords(total)), rows, est ? 'This is an estimate, not a bill. Charges may change with the treatment.' : 'This is a computer-generated bill.');
+  return sheetWindow((est ? 'Estimate ' : 'Bill ') + (bill.billNo || pName(p)), body, bill.status === 'cancelled');
 }
 // payment receipt: ctx {p, T, P, B} (defaults: the open patient card, or the visit being billed)
 function printReceipt(x, c){
@@ -9961,34 +9835,22 @@ function printReceipt(x, c){
   const pair = y => y.id === x.id || y.id === x.reversedBy || y.id === x.reverses || y.reverses === x.id;   // this payment and its own cancellation
   const counts = y => pair(y) || !(y.reversedBy || y.kind === 'reversal');                               // other cancelled payments are left off
   const upto = y => counts(y) && (ord(y) <= ord(x) || (cancelled && pair(y)));
-  let left, list, total, soFar;
-  if (bill){
-    const I = bill.items || [], TR = I.filter(i => !i.med), md = I.filter(i => i.med).reduce((s, i) => s + (+i.net || 0), 0);
-    total = +bill.total || 0;
-    left = `<h4>Treatment done</h4><table><tr><th>Treatment</th><th class="n">Amount</th></tr>
-      ${TR.map(i => `<tr><td>${esc(i.name || 'Earlier balance')}${i.tooth ? ` (${esc(i.tooth)})` : ''}</td><td class="n">${inr2(i.net)}</td></tr>`).join('')}
-      ${md ? `<tr><td>Medicines</td><td class="n">${inr2(md)}</td></tr>` : ''}<tr class="st"><td>Bill total</td><td class="n">${inr2(total)}</td></tr></table>`;
-    list = P.filter(y => y.billId === bill.id && upto(y)).sort((a, b) => ord(a).localeCompare(ord(b)));
-  } else {
-    // a payment with no bill (older records): what it was for, and the patient's balance
-    total = billed(T); left = `<h4>Payment for</h4><table><tr><th>Description</th><th class="n">Amount</th></tr><tr><td>${esc(x.note || 'Dental treatment')}</td><td class="n">${inr2(x.amount)}</td></tr><tr class="st"><td>Treatment cost to date</td><td class="n">${inr2(total)}</td></tr></table>`;
-    list = P.filter(y => !y.billId && upto(y)).sort((a, b) => ord(a).localeCompare(ord(b))).slice(-SHEET_HALF_MAX);
-  }
-  soFar = bill ? list.reduce((s, y) => s + (+y.amount || 0), 0) : paidSum(P.filter(upto));
+  const list = (bill ? P.filter(y => y.billId === bill.id && upto(y)) : P.filter(y => !y.billId && upto(y))).sort((a, b) => ord(a).localeCompare(ord(b)));
+  const total = bill ? +bill.total || 0 : billed(T), soFar = bill ? r2(list.reduce((s, y) => s + (+y.amount || 0), 0)) : paidSum(P.filter(upto));
   const bal = Math.max(0, r2(total - soFar));
   // what the patient still owes on other bills / from before bills (as of today)
-  const other = bill ? B.filter(b => billLive(b) && b.id !== bill.id).reduce((s, b) => s + billDue(b), 0) : 0;
-  const body = sheetHead('RECEIPT', x.receiptNo, x.date)
-    + (cancelled ? `<div class="void">CANCELLED · reversal receipt ${esc(revNo)}</div>` : '')
-    + `<div class="meta"><div><span>Received from:</span> <b>${esc(pName(p))}</b>${p.code ? ` (${esc(p.code)})` : ''}</div><div><span>Phone:</span> ${esc(p.phone || '—')}</div><div>${bill ? `<span>Against bill:</span> ${esc(bill.billNo)}` : x.doctorId ? `<span>Doctor:</span> ${esc(dName(x.doctorId))}` : ''}</div></div>`
-    + `<div class="row"><div style="flex:1.3">${left}</div><div style="flex:1"><h4>Payments</h4><table><tr><th>Date</th><th>Receipt</th><th>Mode</th><th class="n">Amount</th></tr>
-      ${list.map(y => `<tr class="${y.id === x.id ? 'now' : ''}${y.reversedBy || y.kind === 'reversal' ? ' gone' : ''}"><td>${esc(sheetDate(y.date, false))}</td><td>${esc(y.receiptNo || '')}</td><td>${esc(y.kind === 'reversal' ? 'Cancelled' : y.kind === 'refund' ? 'Refund' : sheetMode(y.mode))}</td><td class="n">${inr2(y.amount)}</td></tr>`).join('')}</table></div></div>`
-    + sheetFoot('Received by', `<div><span>${bill ? 'Bill total' : 'Treatment cost'}</span><span>${inr2(total)}</span></div><div><span>${cancelled ? 'Cancelled amount' : 'Paid now'}</span><span>${inr2(x.amount)}</span></div><div><span>Paid so far</span><span>${inr2(soFar)}</span></div>
-      <div class="g${bal > 0 ? ' due' : ''}"><span>Balance to pay</span><span>${inr2(bal)}</span></div>
-      ${other > 0 ? `<div><span>Other bills due</span><span>${inr2(other)}</span></div><div class="g due"><span>Total to pay</span><span>${inr2(bal + other)}</span></div>` : ''}
-      <div class="words">${cancelled ? `This payment was cancelled (reversal ${esc(revNo)}). Not a valid receipt.` : `Received with thanks ${esc(rupeesWords(x.amount))} (${esc(sheetMode(x.mode))}${x.txnRef ? ' · ' + esc(x.txnRef) : ''})`}</div>`);
-  const lines = Math.max((bill ? (bill.items || []).filter(i => !i.med).length + 1 : 1), list.length);
-  return sheetWindow((cancelled ? 'CANCELLED receipt ' : 'Receipt ') + (x.receiptNo || ''), body, lines <= SHEET_HALF_MAX, cancelled);
+  const other = bill ? r2(B.filter(b => billLive(b) && b.id !== bill.id).reduce((s, b) => s + billDue(b), 0)) : 0;
+  const mode = sheetMode(x.mode) + (x.txnRef ? ' · ' + x.txnRef : '');
+  const rows = (bill ? sheetSums(bill) : [['Treatment cost to date', amt(total), 'sum']])
+    .concat([[cancelled ? 'Cancelled amount' : `Paid now · ${sheetMode(x.mode)}`, amt(x.amount)], ['Paid so far', amt(soFar)], ['Balance due', amt(bal), 'due']],
+      other > 0 ? [['Other bills due', amt(other)], ['Total to pay', amt(r2(bal + other)), 'due']] : []);
+  const hist = list.length > 1 || cancelled ? `<table class="hist"><caption>Payments${bill ? ' on this bill' : ''}</caption><tbody>${list.slice(-SHEET_HISTORY).map(y => `<tr class="${y.id === x.id ? 'now' : ''}${y.reversedBy || y.kind === 'reversal' ? ' gone' : ''}"><td>${esc(sheetDate(y.date, false))}</td><td>${esc(y.receiptNo || '')}</td><td>${esc(y.kind === 'reversal' ? 'Cancelled' : y.kind === 'refund' ? 'Refund' : sheetMode(y.mode))}</td><td class="n">${amt(y.amount)}</td></tr>`).join('')}</tbody></table>` : '';
+  const words = cancelled ? sheetWords('Cancelled', `This payment was cancelled (reversal ${revNo}). Not a valid receipt.`) : sheetWords('Received with thanks', `${rupeesWords(x.amount)} (${mode})`);
+  const items = bill ? sheetItems(bill.items || []) : sheetItems([{name:x.note || 'Dental treatment', cost:x.amount, net:x.amount}]);
+  const body = sheetHead('RECEIPT', x.receiptNo, x.date, cancelled ? `CANCELLED · reversal ${revNo}` : '')
+    + sheetPatient(p, (bill ? sheetDoctorVisit(bill).concat([['Against bill', bill.billNo]]) : [['Doctor', x.doctorId ? dName(x.doctorId) : '']])) + items
+    + sheetEnd(words + hist, rows, 'This is a computer-generated receipt.');
+  return sheetWindow((cancelled ? 'CANCELLED receipt ' : 'Receipt ') + (x.receiptNo || ''), body, cancelled);
 }
 // one payment that covered several bills: one receipt, a line per bill
 function printCombined(xs, p, P, B){
@@ -9997,14 +9859,13 @@ function printCombined(xs, p, P, B){
     return {x, b, bal:Math.max(0, r2((+b.total || 0) - soFar))}; });
   const x0 = rows[0].x, total = paidSum(xs), bal = r2(rows.reduce((s, r) => s + r.bal, 0)), ids = new Set(xs.map(x => x.billId));
   const other = r2(B.filter(b => billLive(b) && !ids.has(b.id)).reduce((s, b) => s + billDue(b), 0));
-  const body = sheetHead('RECEIPT', rows.map(r => r.x.receiptNo).join(', '), x0.date)
-    + `<div class="meta"><div><span>Received from:</span> <b>${esc(pName(p))}</b>${p.code ? ` (${esc(p.code)})` : ''}</div><div><span>Phone:</span> ${esc(p.phone || '—')}</div><div><span>Mode:</span> ${esc(sheetMode(x0.mode))}</div></div>`
-    + `<table><tr><th>Receipt</th><th>Bill</th><th>Treatment</th><th class="n">Bill total</th><th class="n">Paid now</th><th class="n">Balance</th></tr>
-      ${rows.map(r => `<tr><td>${esc(r.x.receiptNo)}</td><td>${esc(r.x.billNo || '')}</td><td>${esc(itemsLine(r.b))}</td><td class="n">${inr2(r.b.total)}</td><td class="n">${inr2(r.x.amount)}</td><td class="n">${inr2(r.bal)}</td></tr>`).join('')}</table>`
-    + sheetFoot('Received by', `<div><span>Paid now</span><span>${inr2(total)}</span></div><div class="g${bal > 0 ? ' due' : ''}"><span>Balance to pay</span><span>${inr2(bal)}</span></div>
-      ${other > 0 ? `<div><span>Other bills due</span><span>${inr2(other)}</span></div><div class="g due"><span>Total to pay</span><span>${inr2(bal + other)}</span></div>` : ''}
-      <div class="words">Received with thanks ${esc(rupeesWords(total))} (${esc(sheetMode(x0.mode))}${x0.txnRef ? ' · ' + esc(x0.txnRef) : ''})</div>`);
-  return sheetWindow('Receipt ' + rows.map(r => r.x.receiptNo).join(', '), body, rows.length <= SHEET_HALF_MAX);
+  const mode = sheetMode(x0.mode) + (x0.txnRef ? ' · ' + x0.txnRef : '');
+  const table = `<table class="items"><thead><tr><th class="i">#</th><th>Treatment</th><th>Receipt / Bill</th><th class="n">Bill total</th><th class="n">Balance</th><th class="n">Paid now</th></tr></thead><tbody>
+    ${rows.map((r, n) => `<tr><td class="i">${n + 1}</td><td>${esc(itemsLine(r.b))}</td><td class="nw">${esc([r.x.receiptNo, r.x.billNo].filter(Boolean).join(' / '))}</td><td class="n">${amt(r.b.total)}</td><td class="n">${amt(r.bal)}</td><td class="n">${amt(r.x.amount)}</td></tr>`).join('')}</tbody></table>`;
+  const tot = [[`Paid now · ${sheetMode(x0.mode)}`, amt(total), 'sum'], ['Balance due', amt(bal), 'due']].concat(other > 0 ? [['Other bills due', amt(other)], ['Total to pay', amt(r2(bal + other)), 'due']] : []);
+  const body = sheetHead('RECEIPT', rows.map(r => r.x.receiptNo).join(', '), x0.date) + sheetPatient(p, []) + table
+    + sheetEnd(sheetWords('Received with thanks', `${rupeesWords(total)} (${mode})`), tot, 'This is a computer-generated receipt.');
+  return sheetWindow('Receipt ' + rows.map(r => r.x.receiptNo).join(', '), body);
 }
 /* ---------- Live copies of the big collections: patients, treatments, payments, bills ----------
    Firestore charges one read per document a query returns. Reports and the patient list used to fetch these whole
@@ -10040,148 +9901,133 @@ async function inRange(c, from, to){
   const L = liveDocs(c); if (L) return L.filter(x => x.date >= from && x.date <= to);
   const {F} = cloud; return docsOf(await F.getDocs(F.query(cCol(c), F.where('date', '>=', from), F.where('date', '<=', to))));
 }
-/* ---------- Petty cash: one purse, counted in notes ----------
-   Ledger entries (never the main drawer): top-up {kind:'petty', den}, spend {kind:'pettyspend', den (given), back (change back)} and a count of the
-   purse {count, tally:true | fix:true}: a count sets the balance and the notes; its difference is saved as opening / adjust so it is never an expense.
+/* ---------- Petty cash: one purse ----------
+   Ledger entries (never the main drawer): top-up {kind:'petty', source, note}, spend {kind:'pettyspend', note (spent on), memo}, the Owner's
+   correction {fix:true, counted}, which sets the balance (its difference is saved as opening / adjust, so it is never an expense), and the
+   daily tally {tally:true, amount:0, counted, open, topups, spent, ackBy, ackName, ackAt}, which only records who checked the purse.
    Reception (perm petty) tops up, spends and tallies; only the Owner / Account Manager edits or deletes (rules too). Entries before
-   pettyStart() are history only. Entries without notes (older ones, change given at billing) make the notes unknown until the next count. */
+   pettyStart() are history only. Older entries carry note counts (`count`, `den`, `back`): only their totals are used. */
 const pettyStart = () => { const o = orgCtx() || {}; return ameta().pettyStart || (/abbi/i.test(o.orgId + ' ' + ((o.org || {}).name || '')) ? '2026-12-06' : ''); };
-const ptIsCount = x => !!x.count;
+const ptSetsBal = x => !!(x.count || x.fix);                              // `count`: an older tally / correction, counted in notes
+const ptCounted = x => x.count ? Object.entries(x.count).reduce((s, [v, n]) => s + v * n, 0) : +x.counted || 0;
+const ptIsAck = x => !!(x.tally && x.ackBy);
 const ptSort = L => L.slice().sort((x, y) => String(x.date).localeCompare(String(y.date)) || (x.at || 0) - (y.at || 0));
 function pettyRun(L){
-  const from = pettyStart(), R = {bal:0, n:{}, known:true, diff:{}};
+  const from = pettyStart(), R = {bal:0, diff:{}};
   ptSort(L).filter(x => (x.date || '') >= from).forEach(x => {
-    if (ptIsCount(x)){ const t = denSum(x.count); R.diff[x.id] = t - Math.round(R.bal); R.bal = t; R.n = Object.assign({}, x.count); R.known = true; return; }
-    const s = x.kind === 'petty' ? 1 : -1, amt = +x.amount || 0; R.bal = r2(R.bal + s * amt);
-    if (x.den) DENOMS.forEach(v => { R.n[v] = (+R.n[v] || 0) + s * ((+x.den[v] || 0) - (+(x.back || {})[v] || 0)); });
-    else if (amt) R.known = false;
+    if (ptSetsBal(x)){ const t = ptCounted(x); R.diff[x.id] = r2(t - R.bal); R.bal = t; return; }
+    R.bal = r2(R.bal + (x.kind === 'petty' ? 1 : -1) * (+x.amount || 0));
   });
   return R;
 }
 const ptAll = () => { const d = cl.acc.d || {}; return (d.pin || []).concat(d.pout || []); };
 const ptCanAdd = () => canW('petty') || canW('accounts');
-const denTxt = c => DENOMS.filter(v => +(c || {})[v]).map(v => `₹${v} × ${+c[v]}`).join(', ');
 const PT_SRC = {drawer:'Main cash drawer', bank:'Bank'};
+const ptRunTo = k => pettyRun(ptAll().filter(x => (x.date || '') <= k));
+// a day's purse: opening, money in, money out, what it should hold at the end; and its latest tally
+function ptDay(k){
+  const L = ptAll().filter(x => x.date === k && k >= pettyStart() && !ptSetsBal(x) && !ptIsAck(x)), sum = kind => r2(paidSum(L.filter(x => x.kind === kind)));
+  const open = ptRunTo(shiftDay(k, -1)).bal, top = sum('petty'), spent = sum('pettyspend'), close = ptRunTo(k).bal;
+  const t = ptSort(ptAll().filter(x => x.tally && x.date === k)).pop();
+  // money recorded after the tally was acknowledged: it has to be checked again
+  const stale = !!t && ptIsAck(t) && (r2(t.counted) !== close || r2(t.topups) !== top || r2(t.spent) !== spent);
+  return {open, top, spent, close, corr:r2(close - open - top + spent), t, stale};
+}
+const ptLine = f => `Opening ${inr2(f.open)} · Top-ups ${inr2(f.top)} · Spent ${inr2(f.spent)}${f.corr ? ` · Corrected ${f.corr > 0 ? '+' : '−'}${inr2(Math.abs(f.corr))}` : ''} · In purse ${inr2(f.close)}`;
 
 function accPetty(){
-  const a = cl.acc, admin = isOwner(), R = pettyRun(ptAll()), add = ptCanAdd(), show = a.ptShow || 'all';
-  const kindOf = x => ptIsCount(x) ? 'count' : x.kind === 'petty' ? 'top' : 'spend';
+  const a = cl.acc, admin = isOwner(), R = pettyRun(ptAll()), add = ptCanAdd(), show = a.ptShow || 'all', td = ptDay(todayKey);
+  const kindOf = x => ptSetsBal(x) || ptIsAck(x) ? 'count' : x.kind === 'petty' ? 'top' : 'spend';
   const L = ptSort(ptAll().filter(x => (x.date || '').slice(0, 7) === a.month && (show === 'all' || kindOf(x) === show))).reverse();
-  const t = ptSort(ptAll().filter(x => x.tally && x.date === todayKey)).pop(), td = t ? R.diff[t.id] || 0 : 0;
-  const chips = R.known ? DENOMS.filter(v => R.n[v] > 0).map(v => `<span class="pt-chip"><b>₹${v}</b> × ${R.n[v]}</span>`).join('') : '<span class="stat">Notes not counted yet. Do the daily tally once.</span>';
-  const what = x => ptIsCount(x) ? x.fix ? 'Cash in purse edited' : 'Tally · ' + (!R.diff[x.id] ? 'matched' : R.diff[x.id] < 0 ? 'missing' : 'extra') : x.kind === 'petty' ? x.opening ? 'Opening' : 'Top-up' : x.change ? 'Change to a patient' : x.adjust ? 'Count correction' : esc(x.note || 'Spend');
-  const notes = x => ptIsCount(x) ? esc(x.note || denTxt(x.count)) : x.kind === 'petty' ? [denTxt(x.den), esc(x.note || '')].filter(Boolean).join(' · ') : x.change || x.adjust ? esc(x.note || '') : x.den ? 'Gave ' + denTxt(x.den) + (denSum(x.back) ? ' · change ' + denTxt(x.back) : '') : '';
-  const amt = x => ptIsCount(x) ? R.diff[x.id] || 0 : (x.kind === 'petty' ? 1 : -1) * (+x.amount || 0);
+  const what = x => ptIsAck(x) ? 'Daily tally' : x.fix ? 'Cash in purse edited' : x.count ? 'Tally · ' + (!R.diff[x.id] ? 'matched' : R.diff[x.id] < 0 ? 'missing' : 'extra')
+    : x.kind === 'petty' ? x.opening ? 'Opening' : 'Top-up' : x.change ? 'Change to a patient' : x.adjust ? 'Count correction' : esc(x.note || 'Spend');
+  const notes = x => ptIsAck(x) ? esc([`${inr2(x.counted)} in purse`, x.note].filter(Boolean).join(' · ')) : esc(x.kind === 'pettyspend' && !x.change && !x.adjust && !ptSetsBal(x) ? x.memo || '' : x.note || '');
+  const amt = x => ptIsAck(x) ? 0 : ptSetsBal(x) ? R.diff[x.id] || 0 : (x.kind === 'petty' ? 1 : -1) * (+x.amount || 0);
   const who = x => esc(x.byName || (x.by || '').split('@')[0]);
+  const status = !td.t ? '<b class="wait">Not tallied today</b>' : td.stale ? '<b class="wait">Changed after the tally: check again</b>' : `<b class="ok">${ptIsAck(td.t) ? esc(ackText(td.t)) : 'Tallied today'}</b>`;
   return `<div class="pt-card"><div class="pt-top"><div><div class="stat">Cash in purse</div><div class="pt-balr"><div class="pt-bal">${inr2(R.bal)}</div>${admin ? '<button class="pt-ed" data-pt="fix">Edit cash in purse</button>' : ''}</div></div>
       ${add ? '<div class="pt-act"><button class="primary" data-pt="spend">Add spend</button><button data-pt="top">Top up</button><button data-pt="tally">Daily tally</button></div>' : ''}</div>
-    <div class="pt-notes"><div>${chips}</div><b class="${t && !td ? 'ok' : 'wait'}">${t ? 'Tallied today' + (td ? ` · ${inr(Math.abs(td))} ${td < 0 ? 'missing' : 'extra'}` : '') : 'Not tallied today'}</b></div></div>
+    <div class="pt-notes"><span>Today: ${ptLine(td)}</span>${status}</div></div>
     <div class="pt-card pt-list"><div class="pt-tabs">${[['all', 'All'], ['top', 'Top-ups'], ['spend', 'Spent'], ['days', 'Daily tally']].map(([k, l]) => `<button data-ptshow="${k}" aria-pressed="${show === k}">${l}</button>`).join('')}</div>
       ${show === 'days' ? ptDays(R, add) : L.map(x => { const n = amt(x); return `<div class="pt-row" data-led="${esc(x.id)}"><span class="stat">${esc(parseDay(x.date).toLocaleDateString([], {day:'numeric', month:'short'}))}</span><b>${what(x)}</b><span class="stat nt">${notes(x)}</span>
-        <span class="stat by">${who(x)}${x.editedName ? `<br>Edited by ${esc(x.editedName)}` : ''}</span><b class="am${n > 0 ? ' in' : ''}">${n ? (n > 0 ? '+' : '−') + inr2(Math.abs(n)) : ''}</b><span class="ac">${admin && !ptIsCount(x) && !x.change ? `<button class="pt-ed" data-pted="${esc(x.id)}">Edit</button>` : ''}</span></div>`; }).join('') || '<p class="stat">No entries this month.</p>'}</div>`;
+        <span class="stat by">${who(x)}${x.editedName ? `<br>Edited by ${esc(x.editedName)}` : ''}</span><b class="am${n > 0 ? ' in' : ''}">${n ? (n > 0 ? '+' : '−') + inr2(Math.abs(n)) : ''}</b><span class="ac">${admin && !ptSetsBal(x) && !ptIsAck(x) && !x.change ? `<button class="pt-ed" data-pted="${esc(x.id)}">Edit</button>` : ''}</span></div>`; }).join('') || '<p class="stat">No entries this month.</p>'}</div>`;
 }
 
-// one line a day: Tallied / Not tallied (today and yesterday can be counted)
-const ptRunTo = k => pettyRun(ptAll().filter(x => (x.date || '') <= k));
+// one line a day: Tallied / Not tallied (today and yesterday can be tallied)
 function ptDays(R, add){
   const a = cl.acc, all = ptSort(ptAll()), m0 = a.month + '-01', st = pettyStart() || (all[0] || {}).date || todayKey, from = st > m0 ? st : m0, to = mEnd(a.month) < todayKey ? mEnd(a.month) : todayKey;
-  return days(from, to).reverse().map(k => { const t = all.filter(x => x.tally && x.date === k).pop(), n = t ? R.diff[t.id] || 0 : 0;
-    return `<div class="pt-row day"><span class="stat">${esc(parseDay(k).toLocaleDateString([], {day:'numeric', month:'short'}))}</span><span><span class="upill ${!t ? 'gone' : n ? 'pend' : 'on'}">${!t ? 'Not tallied' : 'Tallied'}</span></span>
-      <span class="stat nt">${t ? n ? `${inr(Math.abs(n))} ${n < 0 ? 'missing' : 'extra'}${t.note ? ' · ' + esc(t.note) : ''}` : 'Matched' : ''}</span><span class="stat by">${t ? esc(t.byName || (t.by || '').split('@')[0]) : ''}</span>
-      <b class="am">${inr(t ? t.counted : ptRunTo(k).bal)}</b><span class="ac">${add && k >= shiftDay(todayKey, -1) && (!t || k === todayKey) ? `<button class="pt-ed" data-pt="tally" data-ptday="${k}">${t ? 'Redo' : 'Tally'}</button>` : ''}</span></div>`; }).join('') || '<p class="stat">Nothing to tally this month.</p>';
+  return days(from, to).reverse().map(k => { const f = ptDay(k), t = f.t, n = t && t.count ? R.diff[t.id] || 0 : 0, done = !!t && !f.stale;
+    const by = !t ? '' : ptIsAck(t) ? ackText(t) : [t.byName || (t.by || '').split('@')[0], n ? `${inr(Math.abs(n))} ${n < 0 ? 'missing' : 'extra'}` : '', t.note].filter(Boolean).join(' · ');
+    return `<div class="pt-row day"><span class="stat">${esc(parseDay(k).toLocaleDateString([], {day:'numeric', month:'short'}))}</span><span><span class="upill ${!t ? 'gone' : f.stale || n ? 'pend' : 'on'}">${!t ? 'Not tallied' : f.stale ? 'Changed' : 'Tallied'}</span></span>
+      <span class="stat nt">${ptLine(f)}</span><span class="stat by">${esc(by)}</span>
+      <b class="am">${inr2(f.close)}</b><span class="ac">${add && !done && k >= shiftDay(todayKey, -1) ? `<button class="pt-ed" data-pt="tally" data-ptday="${k}">${t ? 'Redo' : 'Tally'}</button>` : ''}</span></div>`; }).join('') || '<p class="stat">No days yet this month.</p>';
 }
-
-/* ----- the form: top-up, spend, daily tally, edit cash in purse ----- */
-let pt = null;                                            // {m:'top'|'spend'|'tally'|'fix', x (entry being edited), give, back, side, ask, busy}
+/* ----- the pop-up: top up, spend, the daily tally, and the Owner's correction of the cash in purse ----- */
+let pt = null;                                            // {m:'top'|'spend'|'tally'|'fix', x (entry being edited), day, fig, counted, ask, busy, f}
 function ptOpen(m, x, day){
-  const R = m === 'tally' ? ptRunTo(day || todayKey) : pettyRun(ptAll());
-  pt = {m, x:x || null, day:day || todayKey, side:'give', ask:false, busy:false, R, give:Object.assign({}, x ? x.den : m === 'fix' && R.known ? R.n : {}), back:Object.assign({}, x ? x.back : {}),
-    f:{date:x ? x.date : todayKey, amount:x ? String(x.amount || '') : '', src:x ? x.source || 'drawer' : 'drawer', note:x ? x.note || '' : ''}};
-  DENOMS.forEach(v => { if (!(pt.give[v] > 0)) delete pt.give[v]; });
+  pt = {m, x:x || null, day:day || todayKey, fig:m === 'tally' ? ptDay(day || todayKey) : null, counted:false, ask:false, busy:false,
+    f:{date:x ? x.date : todayKey, amount:x ? String(x.amount || '') : '', src:x ? x.source || 'drawer' : 'drawer', note:x ? x.note || '' : '', memo:x ? x.memo || '' : ''}};
   ptPaint(); $('#ptOv').classList.add('on');
 }
 function ptClose(){ pt = null; $('#ptOv').classList.remove('on'); $('#ptBox').innerHTML = ''; }
-const ptSide = () => pt.m === 'spend' ? pt.side : 'give';
-// how many of a note are in the purse (an edited spend's own notes count as back in it); null when the notes are unknown
-const ptHave = v => !pt.R.known ? null : Math.max(0, (+pt.R.n[v] || 0) + (pt.x && pt.m === 'spend' ? (+(pt.x.den || {})[v] || 0) - (+(pt.x.back || {})[v] || 0) : 0));
-// an entry from before the latest count (or before the fresh start) no longer moves today's notes: don't limit it by them
-const ptPast = () => { if (!pt.x) return false; const L = ptSort(ptAll()), i = L.findIndex(y => y.id === pt.x.id); return pt.x.date < pettyStart() || L.slice(i + 1).some(ptIsCount); };
-const ptLater = () => ptAll().filter(x => !ptIsCount(x) && (x.date || '') > pt.day);      // money moved after the day being tallied
-const ptEntry = () => pt.m === 'top' ? {kind:'petty', date:pt.f.date, amount:parseAmt(pt.f.amount) || 0, source:pt.f.src, note:pt.f.note.trim(), den:Object.assign({}, pt.give)}
-  : {kind:'pettyspend', date:pt.f.date, amount:parseAmt(pt.f.amount) || 0, note:pt.f.note.trim(), den:Object.assign({}, pt.give), back:Object.assign({}, pt.back)};
+const ptEntry = () => Object.assign({kind:pt.m === 'top' ? 'petty' : 'pettyspend', date:pt.f.date, amount:parseAmt(pt.f.amount) || 0, note:pt.f.note.trim()},
+  pt.m === 'top' ? {source:pt.f.src} : pt.f.memo.trim() || (pt.x || {}).memo ? {memo:pt.f.memo.trim()} : {});
+// can it be saved? and why not (only once something has been filled in)
 function ptCheck(){
-  const g = denSum(pt.give), b = denSum(pt.back), note = pt.f.note.trim(), money = pt.m === 'top' || pt.m === 'spend', total = pt.m === 'spend' ? g - b : g;
-  const want = money ? Math.round(parseAmt(pt.f.amount) || 0) : pt.m === 'fix' ? total : Math.round(pt.R.bal);
-  const old = money && pt.x && !pt.x.den && !g && !b;                             // an older entry without notes may stay without them
-  const match = total === want && (!money || want > 0), started = g > 0 || b > 0 || (money && want > 0);
-  let lack = '';
-  if (money && (match || (old && want > 0))){
-    const e = ptEntry(); if (old){ delete e.den; delete e.back; }
-    const N = pettyRun(pt.x ? ptAll().map(x => x.id === pt.x.id ? Object.assign({id:x.id, at:x.at}, e) : x) : ptAll().concat([Object.assign({id:'new', at:Date.now()}, e)]));
-    const neg = N.known ? DENOMS.filter(v => N.n[v] < 0) : [];
-    lack = !pt.f.date || pt.f.date > todayKey ? 'Pick a date up to today.' : Math.round(N.bal) < 0 && N.bal < pt.R.bal ? (pt.x ? 'The purse would go below ₹0.' : `Only ${inr2(Math.max(0, pt.R.bal))} in the purse.`)
-      : neg.length ? `Not enough ${neg.map(v => '₹' + v).join(', ')} in the purse.` : '';
-  }
-  const diff = g - Math.round(pt.R.bal), ready = !lack && !pt.busy && (pt.m === 'fix' ? true : pt.m === 'tally' ? match || !!note : (match || (old && want > 0)) && (pt.m !== 'spend' || !!note));
-  return {g, b, total, want, match, started, lack, diff, ready, old};
+  if (pt.m === 'tally') return {ready:pt.counted && !pt.busy, lack:''};
+  const amt = parseAmt(pt.f.amount), R = pettyRun(ptAll());
+  if (pt.m === 'fix') return {ready:!pt.busy && String(pt.f.amount).trim() !== '' && amt >= 0, lack:''};
+  if (!(amt > 0)) return {ready:false, lack:''};
+  const e = ptEntry(), N = pettyRun(pt.x ? ptAll().map(x => x.id === pt.x.id ? Object.assign({}, x, e) : x) : ptAll().concat([Object.assign({id:'new', at:Date.now()}, e)]));
+  const lack = !pt.f.date || pt.f.date > todayKey ? 'Pick a date up to today.' : !pt.x && pt.f.date < pettyStart() ? `The petty cash starts on ${fmtShort(pettyStart())}.`
+    : N.bal < 0 && N.bal < R.bal ? (pt.x ? 'The purse would go below ₹0.' : `Only ${inr2(Math.max(0, R.bal))} in the purse.`) : '';
+  return {ready:!lack && !pt.busy && (pt.m !== 'spend' || !!pt.f.note.trim()), lack};
 }
 function ptPaint(){
-  const title = pt.m === 'top' ? pt.x ? 'Edit top-up' : 'Top up' : pt.m === 'spend' ? pt.x ? 'Edit spend' : 'Add spend' : pt.m === 'tally' ? 'Daily tally' + (pt.day !== todayKey ? ' · ' + esc(fmtShort(pt.day)) : '') : 'Edit cash in purse', f = pt.f, k = ptSide(), srcs = Object.entries(PT_SRC);
+  const title = pt.m === 'top' ? pt.x ? 'Edit top-up' : 'Top up' : pt.m === 'spend' ? pt.x ? 'Edit spend' : 'Add spend' : pt.m === 'tally' ? 'Daily tally · ' + esc(fmtShort(pt.day)) : 'Edit cash in purse', f = pt.f, srcs = Object.entries(PT_SRC);
   if (!PT_SRC[f.src]) srcs.push([f.src, 'Other']);                                // older top-ups only
-  const amount = `<label>Amount (₹)<input data-ptf="amount" inputmode="decimal" value="${esc(f.amount)}"></label>`, text = l => `<label>${l}<input data-ptf="note" value="${esc(f.note)}"></label>`;
-  $('#ptBox').innerHTML = `<form id="ptForm" class="pt-form" novalidate><div class="pt-h"><h2>${title}</h2><b id="ptTotal" aria-live="polite"></b></div>
-    ${pt.x ? `<label>Date<input type="date" data-ptf="date" value="${esc(f.date)}" max="${todayKey}"></label>` : ''}
-    ${pt.m === 'spend' ? `<div class="pt-f">${amount}${text('Spent on')}</div><div class="seg"><button type="button" data-ptside="give" class="${k === 'give' ? 'on' : ''}" aria-pressed="${k === 'give'}">Given <span id="ptGive"></span></button><button type="button" data-ptside="back" class="${k === 'back' ? 'on' : ''}" aria-pressed="${k === 'back'}">Change back <span id="ptBack"></span></button></div>` : ''}
-    ${pt.m === 'top' ? `<div class="pt-f">${amount}<label>Taken from<select data-ptf="src">${srcs.map(([v, l]) => `<option value="${esc(v)}"${v === f.src ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${text('Note')}</div>` : ''}
-    <div class="pt-grid">${DENOMS.map(v => { const h = pt.m === 'tally' || (pt.m === 'spend' && k === 'give' && !ptPast()) ? ptHave(v) : null;
-      return `<div class="pt-den"><span><b>₹${v}</b>${h == null ? '' : ` <small data-pth="${v}">of ${h}</small>`}</span><button type="button" data-ptd="${v}" data-by="-1" aria-label="One less ₹${v}">−</button><input inputmode="numeric" data-ptn="${v}" aria-label="Number of ₹${v}" value="${+pt[k][v] || 0}"><button type="button" data-ptd="${v}" data-by="1" aria-label="One more ₹${v}">+</button></div>`; }).join('')}</div>
-    ${pt.m === 'tally' || pt.m === 'fix' ? `<div class="pt-diff" id="ptDiff"><span>${pt.m === 'fix' ? 'As per the entries' : pt.day !== todayKey ? 'Should have been in purse at close of ' + esc(fmtDM(pt.day)) : 'Should be in purse'} ${inr2(pt.R.bal)}</span><b></b></div><div id="ptWhy">${text(pt.m === 'fix' ? 'Reason (optional)' : 'Reason for the difference')}</div>` : ''}
-    ${pt.m === 'tally' && ptLater().length ? `<p class="stat">Enter the notes as they were at the end of ${esc(fmtShort(pt.day))}. ${ptLater().length} later ${ptLater().length === 1 ? 'entry' : 'entries'} (${inr2(ptLater().reduce((s, x) => s + (+x.amount || 0), 0))}) ${ptLater().length === 1 ? 'is' : 'are'} not part of this count.</p>` : ''}
+  const inp = (k, l, extra) => `<label>${l}<input data-ptf="${k}" value="${esc(f[k])}"${extra || ''}></label>`, amount = l => inp('amount', l, ' inputmode="decimal" autocomplete="off"');
+  const date = inp('date', 'Date', ` type="date" max="${todayKey}"${pt.x ? '' : ` min="${pettyStart()}"`}`), g = pt.fig, row = (l, v, cls) => `<div class="${cls || ''}"><span>${l}</span><b>${v}</b></div>`;
+  const body = pt.m === 'top' ? `<div class="pt-f">${amount('Amount (₹)')}${date}<label>Taken from<select data-ptf="src">${srcs.map(([v, l]) => `<option value="${esc(v)}"${v === f.src ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>${inp('note', 'Note')}`
+    : pt.m === 'spend' ? `<div class="pt-f">${amount('Amount (₹)')}${date}</div>${inp('note', 'Spent on')}${inp('memo', 'Note (optional)')}`
+    : pt.m === 'fix' ? `<div class="pt-sum">${row('As per the entries', inr2(pettyRun(ptAll()).bal))}</div>${amount('Cash in purse (₹)')}${inp('note', 'Reason (optional)')}`
+    : `<div class="pt-sum">${row('Opening', inr2(g.open))}${row('Top-ups', inr2(g.top))}${row('Spent', inr2(g.spent))}${g.corr ? row('Corrected', (g.corr > 0 ? '+' : '−') + inr2(Math.abs(g.corr))) : ''}${row('In purse', inr2(g.close), 'tot')}</div>
+      <label class="pt-tick"><input type="checkbox" data-ptcounted> Counted: the purse has ${inr2(g.close)}</label>${inp('note', 'Note (optional)')}
+      <p class="stat">If the purse doesn't match, don't acknowledge: add the missing spend or top-up, or ask the Account Manager.</p>`;
+  $('#ptBox').innerHTML = `<form id="ptForm" class="pt-form" novalidate><div class="pt-h"><h2>${title}</h2></div>${body}
     <div class="pt-err" id="ptErr" role="alert"></div>
-    <div class="pt-foot">${pt.m === 'fix' ? '<button type="button" class="pt-del" data-ptzero>Set to ₹0</button>' : ''}${pt.x ? `<button type="button" class="pt-del" data-ptdel>${pt.ask ? 'Confirm delete' : 'Delete'}</button>` : ''}<span class="sp"></span><button type="button" class="ghost" data-ptx>Cancel</button><button class="primary" type="submit" id="ptSave">Save</button></div></form>`;
+    <div class="pt-foot">${pt.x ? `<button type="button" class="pt-del" data-ptdel>${pt.ask ? 'Confirm delete' : 'Delete'}</button>` : ''}<span class="sp"></span><button type="button" class="ghost" data-ptx>Cancel</button><button class="primary" type="submit" id="ptSave">${pt.m === 'tally' ? 'Acknowledge' : 'Save'}</button></div></form>`;
   ptSync();
 }
 function ptSync(){
-  const c = ptCheck(), T = $('#ptTotal'), money = pt.m === 'top' || pt.m === 'spend';
-  T.textContent = pt.m === 'fix' ? inr(c.total) : c.match ? inr(c.total) + ' ✓' : inr(Math.max(0, c.total)) + (c.want ? ' of ' + (money ? inr2(parseAmt(pt.f.amount)) : inr(c.want)) : '');
-  T.className = pt.m === 'fix' ? '' : c.match ? 'ok' : c.started && !c.old ? 'bad' : '';
-  if ($('#ptGive')){ $('#ptGive').textContent = inr(c.g); $('#ptBack').textContent = inr(c.b); }
-  if (!money){
-    const D = $('#ptDiff'), none = !c.g && Math.round(pt.R.bal) > 0 && pt.m === 'tally';
-    D.className = 'pt-diff ' + (none ? '' : c.diff ? 'warn' : 'ok'); D.lastElementChild.textContent = none ? 'Count the notes' : c.diff ? `${inr(Math.abs(c.diff))} ${c.diff < 0 ? 'missing' : 'extra'}` : 'Matched';
-    $('#ptWhy').hidden = pt.m === 'tally' && !c.diff;
-    document.querySelectorAll('#ptBox [data-pth]').forEach(s => s.classList.toggle('off', c.g > 0 && (+pt.give[s.dataset.pth] || 0) !== ptHave(s.dataset.pth)));
-  }
-  $('#ptErr').textContent = c.lack; $('#ptSave').disabled = !c.ready;
-}
-function ptSet(v, n){
-  const k = ptSide(), max = pt.m === 'spend' && k === 'give' && !ptPast() ? ptHave(v) : null;
-  n = Math.max(0, Math.floor(+n || 0)); if (max != null) n = Math.min(n, max);
-  if (n) pt[k][v] = n; else delete pt[k][v];
-  ptSync(); return n;
+  const c = ptCheck(), go = $('#ptSave');
+  $('#ptErr').textContent = c.lack; go.disabled = !c.ready; go.hidden = pt.m === 'tally' && !pt.counted;
 }
 function ptDone(msg){ ptClose(); info(msg); cl.acc.key = ''; cl.clear = true; renderClinic(); clinicSync(true); }
 async function ptSave(){
-  const c = ptCheck(); if (!c.ready) return;
-  const {F} = cloud, me = fullName(orgCtx().me) || '', now = Date.now(), who = {at:now, by:cloud.user.email || '', byName:me, mode:'cash'};
-  if (pt.m === 'tally' && ptLater().length && !confirm(`Is this what was in the purse at the END of ${fmtLong(pt.day)}? Money spent or added since then must not be in this count.`)) return;
-  pt.busy = true; ptSync();
+  if (!ptCheck().ready) return;
+  const {F} = cloud, me = fullName(orgCtx().me) || '', now = Date.now(), who = {at:now, by:cloud.user.email || '', byName:me, mode:'cash'}, p = pt;
+  p.busy = true; ptSync();
   try {
-    if (pt.m === 'top' || pt.m === 'spend'){
+    if (p.m === 'top' || p.m === 'spend'){
       const e = ptEntry();
-      if (pt.x){
-        if (c.old){ delete e.den; delete e.back; }
-        const was = {}; Object.keys(e).forEach(k => { const o = pt.x[k] === undefined ? null : pt.x[k]; if (stable(o) !== stable(e[k])) was[k] = {from:o, to:e[k]}; });
-        await F.updateDoc(cDoc('ledger', pt.x.id), Object.assign(e, {editedName:me, editedAt:now}, withHist(pt.x, was)));
+      if (p.x){
+        const was = {}; Object.keys(e).forEach(k => { const o = p.x[k] === undefined ? null : p.x[k]; if (stable(o) !== stable(e[k])) was[k] = {from:o, to:e[k]}; });
+        await F.updateDoc(cDoc('ledger', p.x.id), Object.assign(e, {editedName:me, editedAt:now}, withHist(p.x, was)));
         return ptDone('Entry updated.');
       }
-      const m = pt.m; await F.addDoc(cCol('ledger'), Object.assign(who, e)); return ptDone(m === 'top' ? 'Topped up.' : 'Spend added.');
+      await F.addDoc(cCol('ledger'), Object.assign(who, e)); return ptDone(p.m === 'top' ? 'Topped up.' : 'Spend added.');
     }
-    const x = Object.assign(who, {date:pt.day, count:Object.assign({}, pt.give), counted:c.g, note:pt.m === 'fix' || c.diff ? pt.f.note.trim() : ''}, pt.m === 'fix' ? {fix:true} : {tally:true},
-      c.diff < 0 ? {kind:'pettyspend', adjust:true, amount:-c.diff} : {kind:'petty', opening:true, amount:c.diff});
-    const msg = pt.m === 'fix' ? `Cash in purse is now ${inr(c.g)}.` : c.diff ? `Tally saved: ${inr(Math.abs(c.diff))} ${c.diff < 0 ? 'missing' : 'extra'}.` : 'Tally matched.';
-    await F.addDoc(cCol('ledger'), x); return ptDone(msg);
-  } catch(e){ if (pt){ pt.busy = false; ptSync(); $('#ptErr').textContent = 'Could not save: ' + errText(e); } }
+    if (p.m === 'fix'){
+      const counted = parseAmt(p.f.amount), diff = r2(counted - pettyRun(ptAll()).bal);
+      await F.addDoc(cCol('ledger'), Object.assign(who, {date:todayKey, counted, fix:true, note:p.f.note.trim()}, diff < 0 ? {kind:'pettyspend', adjust:true, amount:-diff} : {kind:'petty', opening:true, amount:diff}));
+      return ptDone(`Cash in purse is now ${inr2(counted)}.`);
+    }
+    if (!await tallyAuth()){ p.busy = false; if (pt === p) ptSync(); return; }
+    const g = p.fig;
+    await F.addDoc(cCol('ledger'), Object.assign(who, {kind:'petty', opening:true, amount:0, tally:true, date:p.day, open:g.open, topups:g.top, spent:g.spent, counted:g.close, note:p.f.note.trim(), ackBy:cloud.uid, ackName:me || who.by, ackAt:now}));
+    return ptDone('Petty cash tally acknowledged ✓');
+  } catch(e){ p.busy = false; if (pt === p){ ptSync(); $('#ptErr').textContent = 'Could not save: ' + errText(e); } else info('Could not save: ' + errText(e)); }
 }
 async function ptDelete(){
   if (pt.busy) return;
@@ -10194,23 +10040,76 @@ $('#ptOv').addEventListener('click', e => {
   if (!pt) return; const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.ptx !== undefined) return ptClose();
   if (t.dataset.ptdel !== undefined) return ptDelete();
-  if (t.dataset.ptzero !== undefined){ pt.give = {}; return ptPaint(); }
-  if (t.dataset.ptside){ pt.side = t.dataset.ptside; return ptPaint(); }
-  if (t.dataset.ptd){ const v = t.dataset.ptd; $(`#ptBox [data-ptn="${v}"]`).value = ptSet(v, (+pt[ptSide()][v] || 0) + +t.dataset.by); }
 });
-$('#ptOv').addEventListener('input', e => {
+['input', 'change'].forEach(ev => $('#ptOv').addEventListener(ev, e => {
   if (!pt) return; const t = e.target, d = t.dataset;
-  if (d.ptn){ const n = ptSet(d.ptn, t.value.replace(/\D/g, '')); if (t.value !== '') t.value = n; return; }
+  if (d.ptcounted !== undefined){ pt.counted = t.checked; return ptSync(); }
   if (d.ptf){ if (d.ptf === 'amount') t.value = t.value.replace(/[^\d.,]/g, ''); pt.f[d.ptf] = t.value; ptSync(); }
-});
-$('#ptOv').addEventListener('focusin', e => { if (e.target.dataset.ptn) e.target.select(); });
+}));
 $('#ptOv').addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); if (pt) ptSave(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && pt){ e.stopPropagation(); ptClose(); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pt && !e.target.closest('dialog')){ e.stopPropagation(); ptClose(); } }, true);
 $('#clBody').addEventListener('click', e => {
   const b = e.target.closest('[data-pt],[data-pted],[data-ptshow]'); if (!b || b.closest('.htabs')) return;     // patient-record tabs also carry data-pt
   if (b.dataset.ptshow){ cl.acc.ptShow = b.dataset.ptshow; return renderClinic(); }
   if (b.dataset.pted){ const x = ptAll().find(y => y.id === b.dataset.pted); if (x && isOwner()) ptOpen(x.kind === 'petty' ? 'top' : 'spend', x); return; }
   if (b.dataset.pt === 'fix' ? isOwner() : ptCanAdd()) ptOpen(b.dataset.pt, null, b.dataset.ptday);
+});
+/* ---------- tally password ----------
+   Each person's own password, asked to acknowledge a daily tally or a petty cash tally. Only a salted PBKDF2-SHA-256 hash is
+   stored (tallyPins/{uid}, readable by that person alone); the Owner / Account Manager can delete it to reset. */
+const TPW_ITER = 100000, TPW_MIN = 6;
+const tpwB64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const tpwBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function tpwHash(pw, salt, iter){
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return tpwB64(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:iter}, k, 256));
+}
+let tpwFails = 0, tpwUntil = 0;                      // 5 wrong tries: wait 30 seconds
+// asks for the password (the first time: sets it). Resolves true when it was right or has just been set, false when closed
+async function tallyAuth(){
+  const {F} = cloud, ref = cDoc('tallyPins', cloud.uid), s = await F.getDoc(ref), pin = s.exists() ? s.data() : null;
+  return new Promise(done => {
+    const d = document.createElement('dialog'); d.className = 'paydlg askdlg tpwdlg';
+    const field = (n, l) => `<label>${l}<input type="password" name="${n}" autocomplete="new-password"></label>`;       // never filled in by the browser
+    d.innerHTML = `<form novalidate><h3>${pin ? 'Enter your tally password' : 'Set your tally password'}</h3>
+      <p>${pin ? 'Your name and the time are recorded with this tally.' : `Only you should know it (not your sign-in password). At least ${TPW_MIN} characters.`}</p>
+      ${field('pw', pin ? 'Tally password' : 'New tally password')}${pin ? '' : field('pw2', 'Type it again')}
+      <p class="paydlg-e" role="alert"></p>${pin ? '<p class="stat">Forgot it? The Account Manager can reset it: Clinic setup → People.</p>' : ''}
+      <div class="paydlg-f"><button type="button" data-x>Cancel</button><button class="primary" type="submit">${pin ? 'Acknowledge' : 'Set and acknowledge'}</button></div></form>`;
+    let busy = false;
+    const end = v => { if (!d.isConnected) return; d.close(); d.remove(); done(v); }, err = t => { d.querySelector('.paydlg-e').textContent = t; }, val = n => (d.querySelector(`[name="${n}"]`) || {}).value || '';
+    d.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-x]')) end(false); });
+    d.addEventListener('cancel', e => { e.preventDefault(); end(false); });
+    d.addEventListener('keydown', e => e.stopPropagation());
+    d.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault(); e.stopPropagation(); if (busy) return;
+      const pw = val('pw');
+      if (!pin && pw.length < TPW_MIN) return err(`Use at least ${TPW_MIN} characters.`);
+      if (!pin && pw !== val('pw2')) return err("The two don't match.");
+      if (pin && Date.now() < tpwUntil) return err(`Too many wrong tries: wait ${Math.ceil((tpwUntil - Date.now()) / 1000)} seconds.`);
+      busy = true;
+      try {
+        if (!pin){
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          await F.setDoc(ref, {salt:tpwB64(salt), hash:await tpwHash(pw, salt, TPW_ITER), iter:TPW_ITER, at:Date.now()});
+        } else if (await tpwHash(pw, tpwBytes(pin.salt), pin.iter) !== pin.hash){
+          busy = false;
+          if (++tpwFails >= 5){ tpwFails = 0; tpwUntil = Date.now() + 30000; }
+          return err('Wrong tally password');
+        }
+        tpwFails = 0; end(true);
+      } catch(x){ busy = false; err('Could not check: ' + errText(x)); }
+    });
+    document.body.appendChild(d); d.showModal();
+  });
+}
+// who acknowledged a tally, and when: "Acknowledged by Kavitha · 24 Dec 9:41 pm"
+const ackText = t => `Acknowledged by ${((cl.dir || []).find(p => p.uid === t.ackBy) || {}).name || t.ackName || '—'} · ${new Date(t.ackAt).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true}).replace(',', '')}`;
+// People → Edit person → Clinic access: the Owner / Account Manager clears a forgotten tally password
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-tpreset]'); if (!b) return;
+  if (!await askDlg({title:`Reset ${b.dataset.tpname}'s tally password?`, text:'They choose a new one the next time they acknowledge a tally.', ok:'Reset', no:'Back'})) return;
+  try { await cloud.F.deleteDoc(cDoc('tallyPins', b.dataset.tpreset)); info('Tally password reset.'); } catch(x){ info('Could not reset: ' + errText(x)); }
 });
 /* ================= Dental Clinic: how this feature plugs into core (see core/js/03-feature-registry.js) ================= */
 ZL.add({

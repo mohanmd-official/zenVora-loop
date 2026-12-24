@@ -154,7 +154,7 @@ async function clSavePatient(){
 const asNamesFor = tid => { const xs = (cl.pAs || []).filter(x => x.treatmentId === tid && x.status !== 'void'); return xs.length ? `<span class="sub2">👥 ${xs.map(x => esc(x.name) + (asSeeStatus() ? ` <i class="upill ${AS_ST[x.status || 'pending'][1]}" style="font-style:normal;font-size:10.5px">${AS_ELIG[x.status || 'pending']}</i>` : '')).join(', ')}</span>` : ''; };
 function clTreatments(){
   const T = (cl.pT || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || isMed(a) - isMed(b) || (b.createdAt || 0) - (a.createdAt || 0));
-  const w = canW('treatments'), money = can('billing') || can('treatments'), wb = canW('billing') && cl.pB !== null && cl.pP !== null, cov = wb || can('billing') ? treatCover(cl.pT, cl.pP, cl.pB) : {};
+  const w = canTrt(), money = can('billing') || can('treatments'), wb = canW('billing') && cl.pB !== null && cl.pP !== null, cov = wb || can('billing') ? treatCover(cl.pT, cl.pP, cl.pB) : {};
   const types = cl.types.filter(t => t.active !== false);
   const lastAppt = (cl.pA || []).filter(a => a.date <= todayKey && a.status !== 'cancelled').sort((a, b) => String(b.date + b.time).localeCompare(String(a.date + a.time)))[0];
   const defDoc = (lastAppt && lastAppt.doctorId) || cl.p.primaryDoctorId || '';
@@ -203,7 +203,7 @@ function clTreatments(){
 }
 /* tablets / prescriptions */
 function clRx(){
-  const M = (cl.pT || []).filter(isMed).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0)), w = canW('treatments'), money = can('billing') || can('treatments');
+  const M = (cl.pT || []).filter(isMed).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0)), w = canTrt(), money = can('billing') || can('treatments');
   const groups = []; M.forEach(m => { const k = m.date + '|' + (m.appointmentId || ''); let g = groups.find(x => x.k === k); if (!g) groups.push(g = {k, date:m.date, appt:m.appointmentId, doc:m.doctorId, items:[]}); g.items.push(m); });
   const lastAppt = (cl.pA || []).filter(a => a.date <= todayKey && a.status !== 'cancelled').sort((a, b) => String(b.date + b.time).localeCompare(String(a.date + a.time)))[0];
   return `<div class="sect">

@@ -353,8 +353,11 @@ allow(G, 'chief clears the consultant cost (with audit)', () => delWithAudit('ch
 deny(G, 'billing-only cannot take petty money without a payment', () => set('billonly', O('ledger/chg-none'), { kind: 'pettyspend', change: true, paymentId: 'none', date: D, mode: 'cash', amount: 5, at: 1 }));
 
 G = 'Daily tally';
-const tally = o => ({ date: D, opening: 0, counted: 100, expected: 100, diff: 0, at: NOW, by: 'tal@t.t', ...o });
-for (const u of ['tal', 'front', 'acc']) allow(G, `${u} saves a new tally`, () => set(u, O('tallies/' + D), tally({})));
+const tally = (o, u = 'tal') => ({ date: D, lines: [{ mode: 'cash', expected: 100, checked: true }], cashIn: 100, ackBy: u, ackName: u, ackAt: NOW, at: NOW, by: u + '@t.t', ...o });
+for (const u of ['tal', 'front', 'acc']) allow(G, `${u} saves a new tally`, () => set(u, O('tallies/' + D), tally({}, u)));
+deny(G, 'a tally cannot be acknowledged in another name', () => set('tal', O('tallies/' + D), tally({}, 'front')));
+deny(G, 'a tally without an acknowledgement is refused', () => set('tal', O('tallies/' + D), { date: D, counted: 100, at: NOW, by: 'tal@t.t' }));
+deny(G, 're-save acknowledged in another name', () => set('tal', O('tallies/2026-12-09'), tally({ date: '2026-12-09', history: [{ at: NOW, by: 'tal@t.t', prev: {} }] }, 'acc')));
 allow(G, 're-save keeps what it was before (history grows)', () => set('tal', O('tallies/2026-12-09'), tally({ date: '2026-12-09', history: [{ at: NOW, by: 'tal@t.t', prev: { counted: 100 } }] })));
 deny(G, 're-save without growing history', () => set('tal', O('tallies/2026-12-09'), tally({ date: '2026-12-09' })));
 deny(G, 'tally-only cannot delete a tally', () => del('tal', O('tallies/2026-12-09')));
@@ -400,9 +403,9 @@ const payOps = (billId, amount, paid, status, extra = {}, pid = 'y2') => [['set'
 allow(G, 'part payment', async () => { await counter('front', 'receipt'); await batch('front', payOps('b0', 200, 200, 'partly')); });
 allow(G, 'full payment', () => batch('front', payOps('b0', 500, 500, 'paid')));
 allow(G, 'second payment on a part-paid bill', () => batch('front', payOps('b1', 3500, 4500, 'paid')));
-allow(G, 'cash payment with change from petty cash', () => batch('billonly', [...payOps('b0', 500, 500, 'paid', { mode: 'cash', cash: { petty: 500 } }),
+deny(G, 'billing can no longer book a change spend in petty cash', () => batch('billonly', [...payOps('b0', 500, 500, 'paid', { mode: 'cash', cash: { petty: 500 } }),
   ['set', O('ledger/chg-y2'), { kind: 'pettyspend', change: true, paymentId: 'y2', date: D, mode: 'cash', amount: 500, note: '', by: 'billonly@t.t', at: NOW }]]));
-allow(G, 'chief with billing: cash payment with petty change', () => batch('chiefbill', [...payOps('b0', 500, 500, 'paid', { mode: 'cash' }),
+deny(G, 'chief with billing cannot book a change spend either', () => batch('chiefbill', [...payOps('b0', 500, 500, 'paid', { mode: 'cash' }),
   ['set', O('ledger/chg-y2'), { kind: 'pettyspend', change: true, paymentId: 'y2', date: D, mode: 'cash', amount: 500, by: 'chiefbill@t.t', at: NOW }]]));
 const TOT = 10.1 * 3;    // 30.299999999999997
 const paise = (paid, status) => ({ [O('bills/bp')]: bill({ items: [item('tp', TOT)], subtotal: TOT, total: TOT, paid, status }) });
@@ -445,7 +448,7 @@ const editOps2 = u => [['update', O('bills/b0'), { items: [item('t0', 400)], dat
   ['update', O('treatments/t0'), { cost: 400, discount: 0 }]];
 allow(G, 'money editor edits an unpaid bill (bill + treatment together)', () => batch('editor', editOps2('editor')));
 deny(G, 'billing-only cannot edit an issued bill', () => batch('billonly', editOps2('billonly')));
-deny(G, 'billing-only cannot change a treatment charge', () => upd('billonly', O('treatments/t2'), { cost: 1 }));
+deny(G, 'billing-only cannot change a treatment charge (Doctors only)', () => upd('billonly', O('treatments/t2'), { cost: 1 }), { 'orgs/abbi': { trtByFront: false } });
 deny(G, 'charge of a billed treatment is locked', () => upd('doc', O('treatments/t1'), { cost: 1 }));
 
 G = 'Appointments';
@@ -473,7 +476,91 @@ deny(G, 'petty-only cannot save a tally', () => set('petty', O('tallies/' + D), 
 deny(G, 'front desk without Daily tally cannot read tallies', () => list('billonly', O('tallies'), where('date', '<=', D)));
 deny(G, 'front desk without Daily tally cannot save a tally', () => set('billonly', O('tallies/' + D), { date: D, counted: 1, at: NOW, by: 'billonly@t.t' }));
 
+/* ---------- tally passwords and the petty cash tally ---------- */
+G = 'Tally password';
+const pin = (o) => ({ salt: 'c2FsdA==', hash: 'aGFzaA==', iter: 100000, at: NOW, ...o });
+const PIN = u => ({ [O('tallyPins/' + u)]: pin() });
+for (const u of ['tal', 'acc', 'petty', 'am']) allow(G, `${u} sets their own tally password`, () => set(u, O('tallyPins/' + u), pin()));
+allow(G, 'reads their own (none yet)', () => get('tal', O('tallyPins/tal')));
+allow(G, 'reads their own', () => get('tal', O('tallyPins/tal')), PIN('tal'));
+allow(G, 'changes their own', () => set('tal', O('tallyPins/tal'), pin({ hash: 'bmV3' })), PIN('tal'));
+deny(G, 'cannot read another\'s', () => get('front', O('tallyPins/tal')), PIN('tal'));
+deny(G, 'the Account Manager cannot read another\'s', () => get('am', O('tallyPins/tal')), PIN('tal'));
+deny(G, 'nobody lists them', () => list('am', O('tallyPins')), PIN('tal'));
+deny(G, 'cannot set another\'s', () => set('front', O('tallyPins/tal'), pin()));
+deny(G, 'the Account Manager cannot set another\'s', () => set('am', O('tallyPins/tal'), pin()), PIN('tal'));
+deny(G, 'no extra fields (never the password itself)', () => set('tal', O('tallyPins/tal'), pin({ password: 'secret1' })));
+deny(G, 'someone without tally, accounts or petty cannot set one', () => set('emp', O('tallyPins/emp'), pin()));
+allow(G, 'the Account Manager resets (deletes) one', () => del('am', O('tallyPins/tal')), PIN('tal'));
+allow(G, 'the Owner resets one', () => del('owner', O('tallyPins/tal')), PIN('tal'));
+deny(G, 'the person cannot delete their own', () => del('tal', O('tallyPins/tal')), PIN('tal'));
+deny(G, 'accounts cannot delete another\'s', () => del('acc', O('tallyPins/tal')), PIN('tal'));
+
+G = 'Petty cash tally and entries';
+const ptAck = (u, o) => ({ kind: 'petty', opening: true, amount: 0, tally: true, date: D, mode: 'cash', counted: 370, open: 0, topups: 500, spent: 130, ackBy: u, ackName: u, ackAt: NOW, at: NOW, by: u + '@t.t', ...o });
+allow(G, 'petty-only tops up', () => add('petty', O('ledger'), { kind: 'petty', amount: 500, date: D, mode: 'cash', source: 'drawer', note: '', at: NOW }));
+allow(G, 'petty-only spends, with what and a note', () => add('petty', O('ledger'), { kind: 'pettyspend', amount: 130, date: D, mode: 'cash', note: 'Milk', memo: 'two packets', at: NOW }));
+allow(G, 'petty-only acknowledges the petty tally', () => add('petty', O('ledger'), ptAck('petty')));
+deny(G, 'petty tally in another name', () => add('petty', O('ledger'), ptAck('front')));
+deny(G, 'the Account Manager cannot acknowledge in another name', () => add('am', O('ledger'), ptAck('petty')));
+deny(G, 'petty tally without an acknowledgement', () => add('petty', O('ledger'), { kind: 'petty', amount: 0, tally: true, date: D, mode: 'cash', counted: 370, at: NOW }));
+deny(G, 'petty-only cannot correct the cash in purse', () => add('petty', O('ledger'), { kind: 'petty', amount: 100, fix: true, counted: 100, date: D, mode: 'cash', at: NOW }));
+allow(G, 'the Account Manager corrects the cash in purse', () => add('am', O('ledger'), { kind: 'petty', opening: true, amount: 100, fix: true, counted: 100, date: D, mode: 'cash', at: NOW }));
+deny(G, 'an acknowledgement cannot be re-signed', () => upd('am', O('ledger/pa1'), { ackBy: 'am' }), { [O('ledger/pa1')]: ptAck('petty') });
+allow(G, 'the Account Manager still edits a petty entry', () => upd('am', O('ledger/ps1'), { amount: 40 }));
+deny(G, 'petty-only cannot edit their tally', () => upd('petty', O('ledger/pa1'), { counted: 1 }), { [O('ledger/pa1')]: ptAck('petty') });
+
 /* ---------- run ---------- */
+/* ---------- who adds treatments & medicines (orgs/{o}.trtByFront) ---------- */
+G = 'Who adds treatments and medicines';
+{
+  const DOCS_ONLY = { 'orgs/abbi': { trtByFront: false } }, FRONT = { 'orgs/abbi': { trtByFront: true } };
+  const med = trt({ appointmentId: 'a2', kind: 'medicine', typeName: 'Amox', qty: 6, unitPrice: 8, cost: 48 });
+  const as = (by) => ({ uid: 'emp', name: 'Emp', date: D, patientId: 'p1', patientName: 'Meena', appointmentId: 'a2', treatmentId: 't2', typeId: 'ty', typeName: 'RCT', doctorId: 'd1', approverUid: '', note: '', status: 'pending', addedBy: by + '@t.t', addedByName: by, at: NOW, history: [] });
+  const note = { summaryPending: false, summary: { notes: 'n', by: 'billonly@t.t', at: NOW }, noTr: false, noMed: false, noCost: false };
+  for (const [label, x] of [['default', {}], ['front allowed', FRONT]]) {
+    for (const u of ['front', 'billonly']) {
+      allow(G, `${label}: ${u} adds a treatment`, () => add(u, O('treatments'), trt({ appointmentId: 'a2' })), x);
+      allow(G, `${label}: ${u} adds a medicine`, () => add(u, O('treatments'), med), x);
+      allow(G, `${label}: ${u} edits a treatment`, () => upd(u, O('treatments/t2'), { cost: 900, tooth: '16', status: 'progress' }), x);
+      allow(G, `${label}: ${u} deletes an unbilled treatment`, () => del(u, O('treatments/t2')), x);
+      allow(G, `${label}: ${u} records an assistant`, () => set(u, O('assists/t-t2-emp'), as(u)), x);
+      allow(G, `${label}: ${u} lists a visit's assists`, () => list(u, O('assists'), where('appointmentId', '==', 'a2')), x);
+      deny(G, `${label}: ${u} cannot change a billed charge`, () => upd(u, O('treatments/t1'), { cost: 1 }), x);
+      deny(G, `${label}: ${u} cannot delete a billed treatment`, () => del(u, O('treatments/t1')), x);
+    }
+    allow(G, `${label}: billing-only saves the visit summary`, () => upd('billonly', O('appointments/a2'), note), x);
+    deny(G, `${label}: billing-only cannot move a visit`, () => upd('billonly', O('appointments/a2'), { time: '11:00' }), x);
+  }
+  for (const u of ['front', 'billonly']) {
+    deny(G, `doctors only: ${u} cannot add a treatment`, () => add(u, O('treatments'), trt({ appointmentId: 'a2' })), DOCS_ONLY);
+    deny(G, `doctors only: ${u} cannot add a medicine`, () => add(u, O('treatments'), med), DOCS_ONLY);
+    deny(G, `doctors only: ${u} cannot edit a treatment`, () => upd(u, O('treatments/t2'), { cost: 900 }), DOCS_ONLY);
+    deny(G, `doctors only: ${u} cannot delete a treatment`, () => del(u, O('treatments/t2')), DOCS_ONLY);
+    deny(G, `doctors only: ${u} cannot record someone's assist`, () => set(u, O('assists/t-t2-emp'), as(u)), DOCS_ONLY);
+  }
+  deny(G, 'doctors only: billing cannot change a medicine quantity', () => upd('billonly', O('treatments/t2'), { qty: 2, unitPrice: 8, cost: 16 }), { ...DOCS_ONLY, [O('treatments/t2')]: med });
+  deny(G, 'doctors only: billing-only cannot save the visit summary', () => upd('billonly', O('appointments/a2'), note), DOCS_ONLY);
+  allow(G, 'doctors only: front desk closes the appointment', () => upd('front', O('appointments/a2'), { status: 'billing', summarizedAt: NOW }), DOCS_ONLY);
+  allow(G, 'doctors only: front desk bills an existing treatment', () => batch('front', [['set', O('bills/b2'), bill({ appointmentId: 'a2', items: [item('t2', 1000)], subtotal: 1000, total: 1000, createdBy: 'front@t.t', createdAt: NOW })], ['update', O('treatments/t2'), { billId: 'b2' }], ['update', O('appointments/a2'), { billId: 'b2' }]]), DOCS_ONLY);
+  for (const [label, x] of [['default', {}], ['doctors only', DOCS_ONLY]]) {
+    allow(G, `${label}: doctor adds a treatment`, () => add('doc', O('treatments'), trt({ appointmentId: 'a2' })), x);
+    allow(G, `${label}: doctor adds a medicine`, () => add('doc', O('treatments'), med), x);
+    allow(G, `${label}: doctor edits a treatment`, () => upd('doc', O('treatments/t2'), { cost: 900 }), x);
+    deny(G, `${label}: doctor cannot change a billed charge`, () => upd('doc', O('treatments/t1'), { cost: 1 }), x);
+    for (const u of ['emp', 'acc', 'tal', 'rep', 'petty', 'out']) {
+      deny(G, `${label}: ${u} (no billing, no treatments) cannot add a treatment`, () => add(u, O('treatments'), trt({})), x);
+      deny(G, `${label}: ${u} cannot edit a treatment`, () => upd(u, O('treatments/t2'), { cost: 1 }), x);
+    }
+  }
+  allow(G, 'Account Manager chooses Doctors only', () => upd('am', 'orgs/abbi', { trtByFront: false }));
+  allow(G, 'Owner switches it back', () => upd('owner', 'orgs/abbi', { trtByFront: true }), DOCS_ONLY);
+  deny(G, 'front desk cannot change it', () => upd('front', 'orgs/abbi', { trtByFront: true }), DOCS_ONLY);
+  deny(G, 'doctor cannot change it', () => upd('doc', 'orgs/abbi', { trtByFront: false }));
+  deny(G, 'Chief doctor cannot change it', () => upd('chief', 'orgs/abbi', { trtByFront: false }));
+  deny(G, 'it must be true or false', () => upd('am', 'orgs/abbi', { trtByFront: 'no' }));
+}
+
 const results = [];
 for (const t of T) {
   await env.clearFirestore();

@@ -40,8 +40,11 @@ function csDetails(){
   const f = (k, l, def, extra) => `<label>${l}<input data-csf="${k}" value="${esc(v(k) ?? def ?? '')}"${w ? '' : ' disabled'}${extra || ''}></label>`;
   const elig = cs.d.asElig || (Array.isArray(s.asElig) ? s.asElig : (cl.dir || []).map(p => p.uid));
   return `${isOwner() ? `<div class="cs-logo">${lg ? `<img src="${esc(lg)}" alt="Clinic logo">` : '<span class="stat">Logo</span>'}<button id="lgUpBtn">${lg ? 'Change logo' : 'Upload logo'}</button><input type="file" id="stLogo" accept="image/*" hidden></div>` : ''}
-    <div class="cs-grid">${f('clinicName', 'Clinic name', orgCtx().org.name)}${f('phone', 'Phone')}${f('address', 'Address')}${f('gstin', 'GSTIN')}${f('prefix', 'Patient ID prefix', 'PT', ' maxlength="6"')}
+    <div class="cs-grid">${f('clinicName', 'Clinic name', orgCtx().org.name)}${f('phone', 'Phone')}${f('address', 'Address')}${f('gstin', 'GSTIN')}${f('regNo', 'Registration no.')}${f('prefix', 'Patient ID prefix', 'PT', ' maxlength="6"')}
       <div class="cs-two">${f('open', 'Opens', '09:00', ' type="time"')}${f('close', 'Closes', '21:00', ' type="time"')}</div></div>
+    ${isOwner() ? `<h4 class="cs-sub">Who adds treatments &amp; medicines</h4>
+    <label class="cs-row cs-opt"><span><b>Who can add and edit</b><span class="stat">Reception = people with Billing access</span></span>
+      <select data-cstrt>${[['front', 'Reception and doctors'], ['doc', 'Doctors only']].map(([k, l]) => `<option value="${k}"${(k === 'front') === (cs.d.trtByFront !== undefined ? cs.d.trtByFront : trtByFront()) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
     <h4 class="cs-sub">Clinic options</h4>
     ${CMODS.map(([k, t, sub]) => `<label class="cs-row cs-opt"><span><b>${esc(t)}</b><span class="stat">${esc(sub)}</span></span><input type="checkbox" data-csmod="${k}"${mods[k] === false ? '' : ' checked'}${w ? '' : ' disabled'}></label>`).join('')}
     ${isOwner() ? csPlanner() : ''}
@@ -147,13 +150,14 @@ async function csSave(){
   try {
     if (cs.tab === 'details'){
       const x = {};
-      ['clinicName', 'address', 'phone', 'gstin', 'open', 'close'].forEach(k => { if (d[k] !== undefined) x[k] = String(d[k]).trim(); });
+      ['clinicName', 'address', 'phone', 'gstin', 'regNo', 'open', 'close'].forEach(k => { if (d[k] !== undefined) x[k] = String(d[k]).trim(); });
       if (d.prefix !== undefined) x.prefix = (String(d.prefix).trim() || 'PT').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (d.mods) x.mods = Object.assign({}, (cl.settings || {}).mods || {}, d.mods);
       if (d.asElig) x.asElig = d.asElig;
       if (Object.keys(x).length) await F.setDoc(cDoc('clinicMeta', 'settings'), x, {merge:true}); cl.settings = Object.assign({}, cl.settings, x);
       if (d.planner){ const oc = orgCtx(), cur = plannerCfg(), next = Object.assign({}, cur, d.planner, {remOff:Object.assign({}, cur.remOff || {}, d.planner.remOff || {})});
         await F.updateDoc(F.doc(fs, 'orgs', oc.orgId), {planner:next}); oc.org.planner = next; setTimeout(render, 0); }
+      if (d.trtByFront !== undefined){ const oc = orgCtx(); await F.updateDoc(F.doc(fs, 'orgs', oc.orgId), {trtByFront:d.trtByFront}); oc.org.trtByFront = d.trtByFront; }
       if (x.mods && cl.acc) cl.acc.key = ''; cl.asKey = '';
     } else if (cs.tab === 'incentives'){
       const rates = Object.assign({}, cl.asRates || {}); Object.keys(d).forEach(k => { rates[k.slice(2)] = Math.round(parseAmt(d[k].rate) || 0); });
@@ -181,6 +185,7 @@ $('#clBody').addEventListener('input', e => {
 });
 $('#clBody').addEventListener('change', e => {
   const t = e.target; if (cl.sec !== 'setup') return;
+  if (t.matches('[data-cstrt]')){ cs.d.trtByFront = t.value === 'front'; return csMark(); }
   if (t.dataset.csmod){ cs.d.mods = Object.assign({}, cs.d.mods, {[t.dataset.csmod]:t.checked}); return csMark(); }
   if (t.dataset.cspl){ cs.d.planner = Object.assign({}, cs.d.planner, {[t.dataset.cspl]:t.checked}); cs.saved = false; if (t.dataset.cspl === 'rem'){ cl.clear = true; return renderClinic(); } return csMark(); }
   if (t.dataset.csplk){ const p = cs.d.planner || {}; cs.d.planner = Object.assign({}, p, {remOff:Object.assign({}, p.remOff, {[t.dataset.csplk]:!t.checked})}); return csMark(); }

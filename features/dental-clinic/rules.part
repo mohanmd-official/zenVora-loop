@@ -1,4 +1,10 @@
 // ── Clinic (feature: clinic). Who may do what is set per person by the Account Manager (members/{uid}.perms).
+// Who adds treatments & medicines: the Treatments permission, and also the front desk (Billing) unless the Account Manager chose
+// "Doctors only" (orgs/{o}.trtByFront == false; absent = front desk too). d, m = the organization and member documents, already read.
+function byFrontIn(d, m) { return d.get('trtByFront', true) != false && permIn(d, m, 'billing'); }
+function trtIn(d, m) { return clinicIn(d, m) && (isAdminRole(m.role) || m.get('perms', {}).get('treatments', false) == true
+  || (d.get('trtByFront', true) != false && m.get('perms', {}).get('billing', false) == true)); }
+function canTrt(o) { return signedIn() && trtIn(orgDoc(o), mem(o)); }
 match /patients/{pid} {
   allow read: if perm(o, 'patients') || perm(o, 'appointments') || perm(o, 'treatments') || perm(o, 'billing') || supportOpen(o);
   allow create: if perm(o, 'patients');
@@ -25,7 +31,10 @@ match /appointments/{a} {
   allow read: if perm(o, 'appointments') || perm(o, 'treatments') || perm(o, 'reports') || perm(o, 'doctorReports') || supportOpen(o);
   allow create: if perm(o, 'appointments') || perm(o, 'treatments');
   // once a visit points at a bill (billId) it stays there, unless that bill is (being) cancelled: one live bill per visit
-  allow update: if permAny(o, ['appointments', 'treatments'])
+  // front desk saving a visit summary without Appointments access: the summary fields only
+  function visitNotes() { return changed().hasOnly(['summaryPending', 'summary', 'skippedBy', 'noTr', 'noMed', 'noCost'])
+    && signedIn() && byFrontIn(orgDoc(o), mem(o)); }
+  allow update: if (permAny(o, ['appointments', 'treatments']) || visitNotes())
     && (resource.data.get('billId', '') == '' || request.resource.data.get('billId', '') == resource.data.billId
       || billAfter(resource.data.billId).status == 'cancelled');
   // only deleting a whole patient removes visits
@@ -42,22 +51,20 @@ function reasonAdded() { return request.resource.data.history.size() == resource
 function tFree() { return resource.data.get('billId', '') == '' || billDoc(resource.data.billId).status in ['cancelled', 'draft']; }
 match /treatments/{t} {
   allow read: if perm(o, 'treatments') || perm(o, 'billing') || perm(o, 'reports') || perm(o, 'doctorReports') || perm(o, 'accounts') || supportOpen(o);
-  allow create: if perm(o, 'treatments');
-  allow delete: if perm(o, 'treatments') && tFree();
+  allow create: if canTrt(o);
+  allow delete: if canTrt(o) && tFree();
   // one function, so the organization, the member document and the changed keys are read once (Firestore's 1000-expression limit)
   function trtUpdate() {
     let d = orgDoc(o);
     let m = mem(o);
     let ch = changed();
-    let pT = permIn(d, m, 'treatments');
+    let pT = trtIn(d, m);                 // may add / edit treatments and medicines
     let pB = permIn(d, m, 'billing');
     return (pT && tFree())
       || (ch.hasOnly(['docAttached']) && permIn(d, m, 'patients'))
       || (ch.hasOnly(['date']) && (pT || pB))
       // a visit's doctor corrected: its treatments follow (even when billed)
       || (ch.hasOnly(['doctorId', 'doctorName']) && (pT || pB || permIn(d, m, 'appointments')))
-      // billing may set a medicine's quantity / price before it is on a bill
-      || (pB && resource.data.get('kind', '') == 'medicine' && ch.hasOnly(['qty', 'unitPrice', 'cost']) && tFree())
       // an edit of its (issued) bill changes the charge / discount, in the same write as the bill
       || (ch.hasOnly(['cost', 'discount']) && editorIn(d, m) && billDoc(resource.data.billId).paid == 0
           && billAfter(resource.data.billId).history.size() > billDoc(resource.data.billId).get('history', []).size())
@@ -165,6 +172,9 @@ match /payments/{p} {
 // Petty cash: front desk (perm petty) adds top-ups, spends and counts; only the Owner / Account Manager edits or deletes them.
 match /ledger/{l} {
   function isPetty(d) { return d.get('kind', '') in ['petty', 'pettyspend']; }
+  // the petty cash tally records who checked the purse: it must be the person writing it
+  function ackOk() { return (request.resource.data.get('tally', false) != true && !('ackBy' in request.resource.data))
+    || request.resource.data.get('ackBy', '') == request.auth.uid; }
   function pettyAdmin() { return isOrgAdmin(o) && clinicOn(o); }
   // a deleted entry leaves its audit copy, written in the same batch: auditLog/del-ledger-<id>-<at> (change spends: del-ledger-chg-<paymentId>)
   function delAudit() { return 'del-ledger-' + l + (l.matches('^chg-.*') ? '' : '-' + string(resource.data.get('at', 0))); }
@@ -199,19 +209,18 @@ match /ledger/{l} {
     // the daily tally: expenses other than salary, petty cash top-ups and consultant payments taken from the drawer
     || (perm(o, 'tally') && ((resource.data.kind == 'expense' && resource.data.category != 'Staff salary') || resource.data.kind in ['petty', 'cpayout', 'cashout']));
   // the Chief doctor (owner) may enter the per-patient cost of a consultant's visit (ledger id cf-<appointmentId>)
-  allow create: if (isCashOut(request.resource.data) && mirrorOk()) || (!isCashOut(request.resource.data) && (
+  allow create: if ackOk() && ((isCashOut(request.resource.data) && mirrorOk()) || (!isCashOut(request.resource.data) && (
     pettyAdmin() || (!isSalaryRow(request.resource.data) && (
     (perm(o, 'accounts') && request.resource.data.get('fix', false) != true)
     || (perm(o, 'petty') && isPetty(request.resource.data) && request.resource.data.get('fix', false) != true)
-    || (isOwner(o) && l == 'cf-' + request.resource.data.appointmentId && request.resource.data.kind == 'expense')
-    // billing: a patient's change taken from the petty box (ledger chg-<paymentId>, written with the payment)
-    || (perm(o, 'billing') && l == 'chg-' + request.resource.data.paymentId && request.resource.data.kind == 'pettyspend' && request.resource.data.change == true
-      && existsAfter(/databases/$(database)/documents/orgs/$(o)/payments/$(request.resource.data.paymentId)))))));
-  allow update: if (isCashOut(resource.data) && isCashOut(request.resource.data) && mirrorOk())
+    || (isOwner(o) && l == 'cf-' + request.resource.data.appointmentId && request.resource.data.kind == 'expense'))))));
+  // who acknowledged a petty tally is never changed afterwards
+  allow update: if request.resource.data.get('ackBy', '') == resource.data.get('ackBy', '')
+    && ((isCashOut(resource.data) && isCashOut(request.resource.data) && mirrorOk())
     || (!isCashOut(resource.data) && !isCashOut(request.resource.data) && (
       pettyAdmin() || (!isSalaryRow(resource.data) && !isSalaryRow(request.resource.data) && (
         (perm(o, 'accounts') && !isPetty(resource.data) && !isPetty(request.resource.data))
-        || (isOwner(o) && l == 'cf-' + request.resource.data.appointmentId && request.resource.data.kind == 'expense' && resource.data.appointmentId == request.resource.data.appointmentId)))));
+        || (isOwner(o) && l == 'cf-' + request.resource.data.appointmentId && request.resource.data.kind == 'expense' && resource.data.appointmentId == request.resource.data.appointmentId))))));
   allow delete: if (isCashOut(resource.data) && pettyAdmin() && mirrorGone())
     || (!isCashOut(resource.data)
       && (pettyAdmin() || (perm(o, 'accounts') && !isPetty(resource.data)) || (isOwner(o) && l == 'cf-' + resource.data.appointmentId)
@@ -238,11 +247,18 @@ match /ledgerDocs/{l} {
 }
 match /tallies/{d} {
   allow read: if perm(o, 'accounts') || perm(o, 'tally') || perm(o, 'reports') || supportOpen(o);
-  // a saved tally changes only by adding to its history (what it was before); deleting is for Accounts
-  allow create: if perm(o, 'accounts') || perm(o, 'tally');
-  allow update: if (perm(o, 'accounts') || perm(o, 'tally'))
+  // a saved tally is acknowledged in the writer's own name, and changes only by adding to its history (what it was before); deleting is for Accounts
+  allow create: if (perm(o, 'accounts') || perm(o, 'tally')) && request.resource.data.get('ackBy', '') == request.auth.uid;
+  allow update: if (perm(o, 'accounts') || perm(o, 'tally')) && request.resource.data.get('ackBy', '') == request.auth.uid
     && request.resource.data.get('history', []).size() > resource.data.get('history', []).size();
   allow delete: if perm(o, 'accounts');
+}
+// Tally passwords (salted hash only): each person reads and sets their own; the Owner / Account Manager deletes one to reset it
+match /tallyPins/{uid} {
+  allow read: if signedIn() && request.auth.uid == uid && clinicMember(o);
+  allow create, update: if signedIn() && request.auth.uid == uid && permAny(o, ['tally', 'accounts', 'petty'])
+    && request.resource.data.keys().hasOnly(['salt', 'hash', 'iter', 'at']);
+  allow delete: if isOrgAdmin(o) && clinicOn(o);
 }
 match /vendors/{v} {
   allow read: if perm(o, 'accounts') || perm(o, 'reports') || supportOpen(o);
@@ -278,10 +294,10 @@ match /assists/{x} {
   function asFields() { return ['uid', 'name', 'date', 'patientName', 'patientId', 'appointmentId', 'treatmentId', 'typeId', 'typeName', 'doctorId',
     'approverUid', 'note', 'status', 'addedBy', 'addedByName', 'at', 'history', 'approvedBy', 'approverName', 'approvedAt', 'rejectReason', 'qty']; }
   allow read: if (clinicMember(o) && (resource.data.uid == request.auth.uid || resource.data.get('approverUid', '') == request.auth.uid))
-    || isOrgAdmin(o) || perm(o, 'assistApprove') || perm(o, 'treatments') || (clinicMember(o) && isProxy(o)) || supportOpen(o);
+    || isOrgAdmin(o) || perm(o, 'assistApprove') || canTrt(o) || (clinicMember(o) && isProxy(o)) || supportOpen(o);
   allow create: if clinicMember(o) && request.resource.data.status == 'pending' && request.resource.data.keys().hasOnly(asFields())
     && request.resource.data.get('addedBy', request.auth.token.email) == request.auth.token.email
-    && (request.resource.data.uid == request.auth.uid || perm(o, 'treatments') || isOrgAdmin(o) || (clinicMember(o) && isProxy(o)));
+    && (request.resource.data.uid == request.auth.uid || canTrt(o) || isOrgAdmin(o) || (clinicMember(o) && isProxy(o)));
   allow update: if request.resource.data.keys().hasOnly(asFields()) && (
     // the doctor decides, once
     ((perm(o, 'assistApprove') || isOrgAdmin(o) || (clinicMember(o) && resource.data.get('approverUid', '') == request.auth.uid))
@@ -294,7 +310,7 @@ match /assists/{x} {
     || ((perm(o, 'treatments') || perm(o, 'appointments')) && resource.data.status == 'pending' && changed().hasOnly(['doctorId', 'approverUid']))
     // whoever added a pending record (or its assistant) may withdraw it, or the visit may re-sync it
     || (clinicMember(o) && resource.data.status == 'pending' && request.resource.data.status in ['pending', 'void']
-      && (resource.data.uid == request.auth.uid || resource.data.get('addedBy', '') == request.auth.token.email || perm(o, 'treatments'))
+      && (resource.data.uid == request.auth.uid || resource.data.get('addedBy', '') == request.auth.token.email || canTrt(o))
       && changed().hasOnly(['status', 'history'])));
   allow delete: if false;
 }

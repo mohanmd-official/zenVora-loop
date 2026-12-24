@@ -1,10 +1,9 @@
 /* ---------- Accounts ----------
    Income  = patient payments + any manual / past income entries.
    Clinic expenses = expenses (incl. lab & material bills) + consultant fees from treatments.
-   Petty cash is a separate purse counted in notes (24-petty-cash).
-   Daily tally = counting the main cash drawer by denomination against what the system expects. */
+   Petty cash is a separate purse (24-petty-cash).
+   Daily tally = checking the day's expected total of each payment mode and acknowledging it (09-accounts-daily-tally). */
 const VENDOR_TYPES = ['Lab', 'Materials', 'Other'];
-const DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 const defaultAMeta = () => ({cats:[], commitments:[{id:'rent', name:'Rent', amount:0}]});
 const ameta = () => { const m = Object.assign(defaultAMeta(), cl.ameta || {}); m.commitments = (m.commitments || []).filter(c => c.id !== 'petty'); m.cats = m.cats || []; return m; };
 const expCats = () => { const m = ameta(); return [...new Set(m.commitments.map(c => c.name).concat(m.cats, ['Lab', 'Materials']))]; };
@@ -126,7 +125,6 @@ function clAccLoad(){
     jobs.tPin = q('ledger', W('kind', '==', 'petty'), W('date', '==', d));
     jobs.tCons = q('ledger', W('kind', '==', 'cpayout'), W('date', '==', d)).catch(() => []);      // consultants paid from the drawer
     jobs.tOut = isOwner() ? Promise.resolve([]) : q('ledger', W('kind', '==', 'cashout'), W('date', '==', d)).catch(() => []);   // cash salaries, no names
-    jobs.prevT = q('tallies', W('date', '<', d), F.orderBy('date', 'desc'), F.limit(1)).catch(() => []);
     const m0 = d.slice(0, 7) + '-01', lo = shiftDay(d, -40) < m0 ? shiftDay(d, -40) : m0;
     jobs.tallies = q('tallies', W('date', '>=', lo), W('date', '<=', mEnd(d.slice(0, 7))));
     jobs.mPay = q('payments', W('date', '>=', m0), W('date', '<=', mEnd(d.slice(0, 7))));

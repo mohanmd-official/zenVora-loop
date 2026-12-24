@@ -50,28 +50,21 @@ function drawBill(){
   const newItems = money && unbilledAfterPaid(B);        // the bill is paid and there is more: one line says so, below
   const item = (name, sub, amt) => `<div class="vb-it"><div><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div>${money ? `<b class="num">${amt}</b>` : ''}</div>`;
   const where = t => { const c = money && V.cov[t.id]; if (!c) return ''; if (c.state === 'settled') return 'paid earlier'; if (c.state === 'bill') return B.bill && B.bill.id === c.bill.id ? '' : 'on ' + c.bill.billNo; return c.part > 0 ? inr2(c.part) + ' paid earlier' : ''; };
-  $('#clOvBody').innerHTML = `<div class="vs-h">${canW('treatments') ? '<button type="button" class="vs-back" data-vbback title="Go back and change the treatments or medicines">← Back to summary</button>' : ''}<span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
+  $('#clOvBody').innerHTML = `<div class="vs-h">${canTrt() ? '<button type="button" class="vs-back" data-vbback title="Go back and change the treatments or medicines">← Back to summary</button>' : ''}<span class="sp"></span><button type="button" class="ghost vs-x" data-ovclose aria-label="Close">✕</button></div>
     <h2 class="vs-t">Billing</h2>
     <p class="stat vs-sub"><b>${esc(pName(B.p))}</b>${B.p.code ? ' · ' + esc(B.p.code) : ''} · ${esc(fmtShort(a.date))} ${esc(hm12(a.time))} · ${esc(dName(a.doctorId))}</p>
     <div class="vb">
     <div class="vb-card">
       ${tr.map(t => item(esc(t.typeName), esc([t.tooth ? 'Tooth ' + t.tooth : '', dName(t.doctorId), t.status !== 'completed' ? TSTATUS[t.status][0] : '', money && +t.discount ? inr2(t.cost) + ' − ' + inr2(t.discount) : '', where(t)].filter(Boolean).join(' · ')),
         t.status === 'planned' ? '<span class="stat">not billed</span>' : inr2(net(t)))).join('') || (md.length ? '' : '<div class="vb-it"><span class="stat">No treatments were added for this visit.</span></div>')}
-      ${md.map(t => { const ed = w && !tLocked(t, B.B);   // before the bill: quantity and price can be changed here
+      ${md.map(t => { const ed = w && canTrt() && !tLocked(t, B.B);   // before the bill: quantity and price can be changed here
         return item(esc(t.typeName), `${medDose(t)}${+t.days ? ' · ' + (+t.days) + ' days' : ''}${ed ? ` · qty <input type="number" class="mini" min="0" step="1" data-mq="${esc(t.id)}" value="${+t.qty || 0}"> × ₹<input type="text" inputmode="decimal" class="mini" data-mp="${esc(t.id)}" value="${+t.unitPrice || 0}">` : ` · qty ${+t.qty || 0}${money ? ' × ' + inr2(t.unitPrice) : ''}`}${where(t) ? ' · ' + esc(where(t)) : ''}`, inr2(net(t))); }).join('')}
       ${money && (!newItems || old) ? `<div class="vb-sum">
         ${already > 0 && !newItems ? `<div><span>Already paid</span><span>− ${inr2(already)}</span></div>` : ''}
         ${newItems ? '' : `<div class="vb-due"><span>${V.visitDue > 0 ? 'To pay' : 'Balance'}</span><b class="${V.visitDue > 0 ? '' : 'ok'}">${inr2(V.visitDue)}</b></div>`}
         ${old > 0 ? `<div><span>Old balance${w && !B.collect && oldPick(B).length ? ' · <button type="button" class="vb-link" data-vbcollect>Collect</button>' : ''}</span><span>${inr2(old)}</span></div>` : old < 0 ? `<div><span>Advance with the clinic</span><span>${inr2(-old)}</span></div>` : ''}</div>` : ''}</div>
     ${money ? visitBillHtml(B, visitT, w) : '<p class="stat">The bill and payment are handled by someone with Billing access.</p><button type="button" class="ap-main ghost" id="vbLeave">Leave for billing</button>'}</div>`;
-  if ($('#vbCash')) cashRefresh('vb');
-  vbModeChips();
-}
-// the method <select> shown as chips (the select stays the value the payment form reads)
-function vbModeChips(){
-  const sel = $('#vbMode'); if (!sel) return;
-  sel.closest('label').classList.add('vb-modelbl');
-  sel.insertAdjacentHTML('afterend', `<div class="bk-chips vb-modes">${[...sel.options].map(o => `<button type="button" class="bk-c${o.selected ? ' on' : ''}" data-vbmode="${esc(o.value)}">${esc(o.textContent)}</button>`).join('')}</div>`);
+  payLive('vb');
 }
 // what "Collect" can tick: bills of earlier visits, else the older treatments not billed yet ('' = "Not billed yet")
 const oldPick = B => { const ids = payableBills(B.B).filter(x => !(B.visitBills || []).includes(x.id) && !(B.laterBills || []).includes(x.id) && x.date <= B.appt.date).map(x => x.id);
@@ -119,7 +112,7 @@ async function saveVisitPayment(){
   const {F} = cloud, B = cl.bill, a = B.appt, visitIds = B.visitBills || [];
   try {
     const xs = await payBills('vb', vbCtx()), x = xs[0] || {};
-    xs.forEach(y => B.P.push(y)); B.collect = false; drawBill(); info(xs.map(y => `${inr2(y.amount)} on ${y.billNo} · ${y.receiptNo}`).join(' · '));
+    xs.forEach(y => B.P.push(y)); B.collect = false; drawBill(); info(xs.map(y => `${inr2(y.amount)} on ${y.billNo} · ${y.receiptNo}`).join(' · ') + (xs.change ? ` · give back ${inr2(xs.change)} change` : ''));
     // back-entry: the bill is dated earlier than the visit → offer to move the visit and its treatments to the bill date too,
     // so reports (collection, treatments, new patients, appointments) all show the same day
     if (visitIds.includes(x.billId) && x.date < a.date && confirm(`The bill is dated ${fmtLong(x.date)} but this visit is on ${fmtLong(a.date)}. Move the visit and its treatments to ${fmtLong(x.date)} as well?`)){
@@ -139,8 +132,6 @@ async function vbClick(e){
   const pr = e.target.closest('[data-vbprint]'); if (pr) return printVisitBill(pr.dataset.vbprint);
   const rc = e.target.closest('[data-vbrcpt]'); if (rc){ const x = cl.bill.P.find(p => p.id === rc.dataset.vbrcpt); return printReceipt(x, vbCtx()); }
   if (e.target.id === 'vbNoPay'){ cl.bill.noPay = e.target.checked; const d = $('#vbDone'); d.disabled = !(cl.bill.noPay || cl.bill.bill || cl.bill.settled); d.classList.toggle('ghost', d.disabled); return; }
-  const md = e.target.closest('[data-vbmode]'); if (md){ const s = $('#vbMode'); s.value = md.dataset.vbmode; s.dispatchEvent(new Event('change', {bubbles:true}));
-    md.parentNode.querySelectorAll('.on').forEach(x => x.classList.remove('on')); md.classList.add('on'); return; }
   if (e.target.closest('[data-vbcollect]')){ cl.bill.collect = true; drawBill(); const f = $('#clVBill'); if (f) f.scrollIntoView({block:'nearest'}); return; }
   if (e.target.closest('[data-vbkeep]')){ cl.bill.keepBill = true; return drawBill(); }
   if (e.target.closest('.vb-recent > summary')) cl.bill.openRecent = !e.target.closest('details').open;

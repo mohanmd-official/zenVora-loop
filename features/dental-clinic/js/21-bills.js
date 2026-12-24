@@ -84,13 +84,12 @@ async function ackBill(bill){
   await cloud.F.updateDoc(cDoc('bills', bill.id), upd); return Object.assign(bill, upd);
 }
 // one payment record against a bill, its paid total moving in the same write
-async function recordPayment(bill, {amount, mode, date, txnRef, note, cash, batch}){
+async function recordPayment(bill, {amount, mode, date, txnRef, note, batch}){
   // the payment that settles a bill is exactly total − paid, so paise never leave a bill a fraction short or over
   const before = paidOf(bill); amount = r2(before + amount) >= r2(bill.total) ? r2(bill.total - before) : r2(amount);
   const receiptNo = await nextNumber('receipt', 'R-', 5);
   const x = {patientId:bill.patientId, patientName:bill.patientName, appointmentId:bill.appointmentId || '', billId:bill.id, billNo:bill.billNo, kind:'payment', date:date || todayKey, amount, mode,
     txnRef:txnRef || '', doctorId:bill.doctorId || '', note:note || '', receiptNo, createdAt:Date.now(), by:cloud.user.email || ''};
-  if (cash) x.cash = cash;
   if (batch) x.batch = batch;                 // one payment over several bills: printed together
   const paid = paidAfter(before + amount, bill.total), upd = {paid, status:r2(paid) >= r2(bill.total) ? 'paid' : 'partly'};
   if (bill.status === 'pending') Object.assign(upd, {ackBy:cloud.user.email || '', ackAt:Date.now()});
@@ -101,23 +100,23 @@ async function recordPayment(bill, {amount, mode, date, txnRef, note, cash, batc
 // the patient's bills that can take a payment, oldest first
 const payableBills = B => (B || []).filter(billPayable).sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.createdAt || 0) - (b.createdAt || 0));
 /* one payment over the ticked bills: the amount goes to the oldest ticked bill first. Each bill gets its own payment record
-   (and receipt number), written together with that bill's new paid total. Cash notes are counted once, for the whole amount. */
+   (and receipt number), written together with that bill's new paid total. Cash above what is due is change to give back (20-payments). */
 async function payBills(pre, ctx){
   const B = ctx.B || [], ids = [...document.querySelectorAll(`[data-pb="${pre}"]:checked`)].map(c => c.value).filter(Boolean), bills = payableBills(B).filter(b => ids.includes(b.id));
-  const amt = parseAmt(($('#' + pre + 'Amt') || {}).value) || 0, mode = $('#' + pre + 'Mode').value, date = ($('#' + pre + 'Date') || {}).value || todayKey;
-  const txnRef = (($('#' + pre + 'Ref') || {}).value || '').trim(), note = (($('#' + pre + 'Note') || {}).value || '').trim(), U = unbilledOf(ctx.T, ctx.P, B), nb = !!($('#' + pre + 'NB') || {}).checked && U.total > 0;
+  const typed = parseAmt(($('#' + pre + 'Amt') || {}).value) || 0, mode = $('#' + pre + 'Mode').value, date = ($('#' + pre + 'Date') || {}).value || todayKey;
+  const txnRef = mode === 'cash' ? '' : (($('#' + pre + 'Ref') || {}).value || '').trim(), note = (($('#' + pre + 'Note') || {}).value || '').trim(), U = unbilledOf(ctx.T, ctx.P, B), nb = !!($('#' + pre + 'NB') || {}).checked && U.total > 0;
   const due = r2(bills.reduce((s, b) => s + billDue(b), 0) + (nb ? U.total : 0));
   if (!bills.length && !nb) throw custom('Tick what this payment is for.');
-  if (amt <= 0) throw custom('Enter the amount received.');
-  if (amt > due) throw custom(`That's more than the ${inr2(due)} due on what is ticked.` + (!nb && U.total > 0 ? ` ${inr2(U.total)} of treatments isn't billed yet: tick "Not billed yet" to bill it now.` : ''));
+  if (!(typed > 0)) throw custom('Enter the amount received.');
+  if (mode !== 'cash' && typed > due) throw custom(`That's more than the ${inr2(due)} due on what is ticked.` + (!nb && U.total > 0 ? ` ${inr2(U.total)} of treatments isn't billed yet: tick "Not billed yet" to bill it now.` : ''));
   if (date > todayKey) throw custom("The payment date can't be in the future.");
-  const cash = mode === 'cash' ? cashRead(pre, Math.round(amt)) : null;      // check the notes before a bill is made
+  const {applied:amt, change} = payFig(mode, typed, due);
   if (nb){ const nbill = await createBill({p:ctx.p, appt:null, T:U.T, status:'ack', date, cover:U.part}); B.push(nbill); bills.push(nbill); info(`${nbill.billNo} generated · ${inr2(nbill.total)}`); }
   bills.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.createdAt || 0) - (b.createdAt || 0));
   const out = [], batch = bills.length > 1 ? 'm' + Date.now().toString(36) : '';
   let rest = amt;
-  for (const b of bills){ if (!(rest > 0)) break; const a = Math.min(rest, billDue(b)); if (!(a > 0)) continue; out.push(await recordPayment(b, {amount:a, mode, date, txnRef, note, cash:out.length ? null : cash, batch})); rest = r2(rest - a); }
-  CDX[pre] = 0;
+  for (const b of bills){ if (!(rest > 0)) break; const a = Math.min(rest, billDue(b)); if (!(a > 0)) continue; out.push(await recordPayment(b, {amount:a, mode, date, txnRef, note, batch})); rest = r2(rest - a); }
+  out.change = change;
   return out;
 }
 /* cancel a payment (reason required): the payment stays, marked cancelled, and a reversal record (−amount, same date) undoes it, so
@@ -135,7 +134,7 @@ async function cancelPayment(x, ctx){
   bt.update(cDoc('payments', x.id), {reversedBy:rref.id, history:(x.history || []).concat([{at:now, by, change:'cancelled', reason:why.trim()}])});
   const b = x.billId ? (ctx.B || []).find(y => y.id === x.billId) : null;
   if (b){ const paid = paidAfter((+b.paid || 0) - x.amount, b.total); bt.update(cDoc('bills', b.id), {paid, status:billStatusFor(paid, b.total), lastPay:rref.id, history:(b.history || []).concat([{at:now, by, change:`payment ${x.receiptNo} cancelled`, reason:why.trim()}])}); }
-  let chg = !!(x.cash && +x.cash.petty > 0);                 // the change taken from petty cash goes back (audit copy in the same write)
+  let chg = !!(x.cash && +x.cash.petty > 0);                 // older payments only: change booked out of petty cash goes back (audit copy in the same write)
   if (chg) try { chg = (await F.getDoc(cDoc('ledger', 'chg-' + x.id))).exists(); } catch(e){}       // someone who only bills can't read the ledger
   if (chg){ auditInto(bt, 'ledger', 'chg-' + x.id, {kind:'pettyspend', change:true, paymentId:x.id, date:x.date, mode:'cash', amount:+x.cash.petty}); bt.delete(cDoc('ledger', 'chg-' + x.id)); }
   await bt.commit(); accDirty(); moneyAudit('payment', {id:x.id, receiptNo:x.receiptNo, billId:x.billId || '', patientId:x.patientId}, {amount:x.amount, status:'paid'}, {status:'cancelled'}, why.trim());
@@ -180,20 +179,22 @@ function payForm(pre, ctx, sel){
   const PB = payableBills(ctx.B), U = unbilledOf(ctx.T, ctx.P, ctx.B); if (!PB.length && !U.total) return '';
   const on = b => !sel || sel.includes(b.id), onNB = !sel || sel.includes(''), due = r2(PB.filter(on).reduce((s, b) => s + billDue(b), 0) + (onNB ? U.total : 0));
   return `<form class="aform payf" id="${pre === 'vb' ? 'clVBill' : 'clPayForm'}" novalidate style="margin-top:8px">
-  <div class="full pbills">${PB.map(b => `<label class="ckl"><input type="checkbox" data-pb="${pre}" value="${esc(b.id)}"${on(b) ? ' checked' : ''}> <b>${esc(b.billNo)}</b> · ${esc(fmtShort(b.date))} · ${esc(itemsLine(b))} · <span class="neg">${inr2(billDue(b))} due</span></label>`).join('')}
-    ${U.total > 0 ? `<label class="ckl"><input type="checkbox" id="${pre}NB" data-pb="${pre}" value=""${onNB ? ' checked' : ''}> <b>Not billed yet</b> · ${esc(U.T.map(t => t.typeName).join(', '))} · <span class="neg">${inr2(U.total)}</span> <span class="stat">(ticked: a bill is made for them, dated the payment day)</span></label>` : ''}
+  <div class="full pbills">${PB.map(b => `<label class="ckl"><input type="checkbox" data-pb="${pre}" value="${esc(b.id)}"${on(b) ? ' checked' : ''}><span><b>${esc(b.billNo)}</b> · ${esc(fmtShort(b.date))} · ${esc(itemsLine(b))} · <span class="neg">${inr2(billDue(b))} due</span></span></label>`).join('')}
+    ${U.total > 0 ? `<label class="ckl"><input type="checkbox" id="${pre}NB" data-pb="${pre}" value=""${onNB ? ' checked' : ''}><span><b>Not billed yet</b> · ${esc(U.T.map(t => t.typeName).join(', '))} · <span class="neg">${inr2(U.total)}</span> <span class="stat">(ticked: a bill is made for them, dated the payment day)</span></span></label>` : ''}
     <div class="stat">Due on what is ticked: <b id="${pre}PDue">${inr2(due)}</b></div></div>
+  <div class="full paym"><span>Paid how</span><div class="bk-chips vb-modes">${PMODES.map(([k, l], i) => `<button type="button" class="bk-c${i ? '' : ' on'}" data-payfor="${pre}" data-paymode="${k}">${l}</button>`).join('')}</div><select id="${pre}Mode" hidden>${PMODES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+  <label class="full"><span id="${pre}AmtL">Amount received (₹)</span><input type="text" inputmode="decimal" autocomplete="off" id="${pre}Amt" value="${due || ''}" placeholder="0" title="Filled with what is due on the ticked items; change it for what was actually given"></label>
+  <div class="full paychg" id="${pre}St" role="status" hidden></div>
   <label>Date<input type="date" id="${pre}Date" value="${todayKey}" max="${todayKey}"></label>
-  <label>Amount (₹)<input type="text" inputmode="decimal" autocomplete="off" id="${pre}Amt" value="${due || ''}" placeholder="Amount received" title="Filled with what is due on the ticked items; change it for a part payment"></label>
-  <label>Method<select id="${pre}Mode">${PMODES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-  <label>Ref.<input id="${pre}Ref" placeholder="UPI / card ref"></label>
+  <label id="${pre}RefL" hidden>Ref.<input id="${pre}Ref" placeholder="UPI / card ref"></label>
   <label class="grow">Note<input id="${pre}Note"></label>
-  <button class="primary" type="submit">Save payment</button>${cashPanel(pre, true)}</form>`;
+  <button class="primary" type="submit">Save payment</button></form>`;
 }
 // ticking a bill updates what is due, and the amount too until someone types their own amount
 document.addEventListener('change', e => { const p = e.target.dataset && e.target.dataset.pb; if (!p || !$('#' + p + 'PDue')) return;
   const d = pbDue(p), am = $('#' + p + 'Amt'); $('#' + p + 'PDue').textContent = inr2(d);
-  if (am && !am.dataset.typed){ am.value = d || ''; if (typeof cashRefresh === 'function' && $('#' + p + 'Cash')) cashRefresh(p); } });
+  if (am && !am.dataset.typed) am.value = d || '';
+  payLive(p); });
 document.addEventListener('input', e => { if (/^(py|vb)Amt$/.test(e.target.id || '')) e.target.dataset.typed = '1'; });
 /* ---------- patient card: Bills ---------- */
 function clBills(){
@@ -291,7 +292,7 @@ async function savePayEdit(x){
   const b = x.billId ? (cl.pB || []).find(y => y.id === x.billId) : null;
   if (b && amount !== x.amount && r2((+b.paid || 0) - x.amount + amount) > r2(b.total)) throw custom(`That would be more than the bill's total ${inr2(b.total)}.`);
   const desc = diff.map(k => k === 'amount' ? `amount ${inr2(x.amount)} → ${inr2(amount)}` : `${k} ${x[k] || '—'} → ${upd[k] || '—'}`).join(', '), now = Date.now(), by = cloud.user.email || '';
-  if (x.cash && (amount !== x.amount || upd.mode !== 'cash')) upd.cash = null;                   // the counted notes no longer match: recount in the tally
+  if (x.cash && (amount !== x.amount || upd.mode !== 'cash')) upd.cash = null;                   // the received / change recorded on an older payment no longer match
   upd.history = (x.history || []).concat([{at:now, by, change:'edited: ' + desc, reason:why, before:{date:x.date, amount:x.amount, mode:x.mode}}]);
   const {F, fs} = cloud, bt = F.writeBatch(fs); bt.update(cDoc('payments', x.id), upd);
   if (b && amount !== x.amount){ const paid = paidAfter((+b.paid || 0) - x.amount + amount, b.total); bt.update(cDoc('bills', b.id), {paid, status:billStatusFor(paid, b.total), editPay:x.id, history:(b.history || []).concat([{at:now, by, change:`edited: payment ${x.receiptNo} ${inr2(x.amount)} → ${inr2(amount)}`, reason:why}])}); }
