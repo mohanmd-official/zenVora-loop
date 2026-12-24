@@ -133,13 +133,13 @@ button.ap-hl{cursor:pointer}
 .vs-t{font-size:19px;margin:4px 0 2px}
 .vs-sub{margin:0 0 14px}
 #clSumForm .fhead{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
-#clSumForm .srowf,#clSumForm .mrow{display:block;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;background:var(--paper)}
-#clSumForm .sr-main{display:grid;grid-template-columns:minmax(0,1fr) 110px 34px;gap:8px;align-items:center}
-#clSumForm .mrow .sr-main{grid-template-columns:minmax(0,1fr) auto 34px}
-#clSumForm .sr-main b.num{min-width:60px;text-align:right}
-#clSumForm .sr-main input,#clSumForm .sr-main select{min-width:0;width:100%}
-#clSumForm [data-srdel],#clSumForm [data-mrdel]{width:34px;height:34px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
-#clSumForm [data-srdel]:hover,#clSumForm [data-mrdel]:hover{color:#DC2626}
+#clSumForm .srowf,#clSumForm .mrow,#clRxForm .mrow{display:block;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;background:var(--paper)}
+#clSumForm .sr-main,#clRxForm .sr-main{display:grid;grid-template-columns:minmax(0,1fr) 110px 34px;gap:8px;align-items:center}
+#clSumForm .mrow .sr-main,#clRxForm .sr-main{grid-template-columns:minmax(0,1fr) auto 34px}
+#clSumForm .sr-main b.num,#clRxForm .sr-main b.num{min-width:60px;text-align:right}
+#clSumForm .sr-main input,#clSumForm .sr-main select,#clRxForm .sr-main input,#clRxForm .sr-main select{min-width:0;width:100%}
+#clSumForm [data-srdel],#clSumForm [data-mrdel],#clRxForm [data-mrdel]{width:34px;height:34px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
+#clSumForm [data-srdel]:hover,#clSumForm [data-mrdel]:hover,#clRxForm [data-mrdel]:hover{color:#DC2626}
 #clSumForm .snet{margin:4px 2px 0}
 .sr-more summary{font-size:12px;color:var(--muted);cursor:pointer;margin-top:6px;list-style:none}
 .sr-more summary::before{content:"▸ ";color:var(--accent)}
@@ -148,6 +148,7 @@ button.ap-hl{cursor:pointer}
 .sr-det > *{min-width:0}
 .sr-det input,.sr-det select{width:100%}
 .mrow .sr-det{display:flex;flex-wrap:wrap;align-items:center}
+.mrow .dose{flex-wrap:wrap}
 .mrow .sr-det input{width:80px}
 #smAdd,#smMedAdd{border:1px dashed var(--line);background:none;border-radius:999px;padding:7px 14px;color:var(--accent);cursor:pointer;font-weight:600}
 #clSumForm .smtot{border-radius:14px;background:none}
@@ -227,7 +228,8 @@ button.ap-hl{cursor:pointer}
 /* a selected chip looks the same before and after a tap */
 .bk-c.on:is(:hover,:active,:focus){background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);border-color:var(--accent)}
 /* timeline: the rest of a longer visit (busy, not bookable; a visit can still be dragged onto it) */
-.ap-free.ap-busy:not(.dropok){background:color-mix(in srgb,var(--dc) 6%,transparent);cursor:default;color:var(--muted)}
+.ap-free.ap-busy:not(.dropok),.ap-free.ap-part:not(.dropok):not(:hover){background:color-mix(in srgb,var(--dc) 6.5%,transparent)}
+.ap-free.ap-busy:not(.dropok){cursor:default;color:var(--muted)}
 .ap-busy em,.ap-part em{font-style:normal;font-size:11px;border-left:3px solid var(--dc);padding-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-busy,.ap-part{grid-template-columns:54px minmax(0,1fr)}
 @media (max-width:640px){.ap-busy,.ap-part{grid-template-columns:44px minmax(0,1fr)}

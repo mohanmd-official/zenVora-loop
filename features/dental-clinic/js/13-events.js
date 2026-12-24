@@ -11,16 +11,44 @@ function enhanceSrch(sel){
   const fill = () => { dl.innerHTML = [...sel.options].filter(o => o.value).map(o => `<option value="${esc(o.text)}"></option>`).join(''); };
   fill(); if (sel.value && sel.selectedOptions[0]) inp.value = sel.selectedOptions[0].text;
   sel.hidden = true; sel.after(inp, dl);
+  // the selection always matches the text: an exact name (typed or tapped in the list) picks, anything else picks nothing. Enter picks the first match.
   inp.addEventListener('input', () => {
-    const q = inp.value.trim().toLowerCase(), opts = [...sel.options].filter(o => o.value);
-    const o = opts.find(x => x.text.toLowerCase() === q) || (q.length > 1 ? (opts.filter(x => x.text.toLowerCase().startsWith(q)).length === 1 ? opts.find(x => x.text.toLowerCase().startsWith(q)) : null) : null);
-    const exact = o && o.text.toLowerCase() === q, nv = exact ? o.value : '';
-    if (sel.value !== nv && (nv || sel.options[0].value === '')){ sel.value = nv || ''; sel.dispatchEvent(new Event('change', {bubbles:true})); sel.dispatchEvent(new Event('input', {bubbles:true})); }
-    inp.classList.toggle('bad', !!q && !exact);
+    const q = inp.value.trim().toLowerCase(), cur = sel.selectedOptions[0];
+    const full = x => !!q && (x.text.toLowerCase() === q || String(x.dataset.name || '').toLowerCase() === q);
+    const o = cur && cur.value && full(cur) ? cur : [...sel.options].find(x => x.value && full(x)), nv = o ? o.value : '';
+    if (sel.value !== nv){ sel.value = nv; sel.dispatchEvent(new Event('change', {bubbles:true})); sel.dispatchEvent(new Event('input', {bubbles:true})); }
+    inp.classList.toggle('bad', !!q && !o);
   });
   inp.addEventListener('blur', () => { if (sel.value && sel.selectedOptions[0]) { inp.value = sel.selectedOptions[0].text; inp.classList.remove('bad'); } });
-  inp.addEventListener('focus', () => inp.select());
-  sel.addEventListener('change', () => { if (document.activeElement !== inp && sel.selectedOptions[0]) { inp.value = sel.value ? sel.selectedOptions[0].text : ''; inp.classList.remove('bad'); } });
+  inp.addEventListener('focus', () => { inp.select();
+    const r = sel.closest('.srowf'); if (r && sel.value) r._was = {v:sel.value, cost:r.querySelector('[data-sf="cost"]').value}; });   // picking the same treatment again keeps its cost
+  // Enter picks the first match; it never submits the whole form
+  inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); e.stopPropagation();
+    const q = inp.value.trim().toLowerCase(), opts = [...sel.options].filter(o => o.value);
+    const o = sel.value ? sel.selectedOptions[0] : q ? opts.find(x => x.text.toLowerCase().startsWith(q)) || opts.find(x => x.text.toLowerCase().includes(q)) : null; if (!o) return;
+    const changed = sel.value !== o.value; sel.value = o.value; inp.value = o.text; inp.classList.remove('bad');
+    if (changed){ sel.dispatchEvent(new Event('change', {bubbles:true})); sel.dispatchEvent(new Event('input', {bubbles:true})); }
+  });
+  sel.addEventListener('change', () => { if (sel.value) (sel.closest('[data-mr],[data-sr]') || sel.parentElement).querySelectorAll('.mr-err').forEach(x => x.remove());
+    if (document.activeElement !== inp && sel.selectedOptions[0]) { inp.value = sel.value ? sel.selectedOptions[0].text : ''; inp.classList.remove('bad'); } });
+}
+// a search box whose text is not a picked item blocks the save, with a message on its row (an exact name is taken). A new empty row is left out.
+const PICK_TREATMENT = 'Pick the treatment from the list, or add it in Clinic setup → Treatment pricing.';
+const PICK_MEDICINE = 'Pick the medicine from the list, or add it in Clinic setup → Medicine pricing.';
+function srchUnpicked(sel, msg, saved){
+  const host = sel.closest('[data-mr],[data-sr]') || sel.parentElement, inp = sel.parentElement.querySelector('input.srchin'), typed = ((inp || {}).value || '').trim();
+  host.querySelectorAll('.mr-err').forEach(x => x.remove());
+  if (sel.value || (!typed && !saved)) return false;
+  const o = typed && [...sel.options].find(x => x.value && [x.text, x.dataset.name || ''].some(n => n.trim().toLowerCase() === typed.toLowerCase()));
+  if (o){ sel.value = o.value; inp.value = o.text; inp.classList.remove('bad');
+    const cost = host.querySelector('[data-sf="cost"]'); if (cost && !cost.value.trim()) cost.value = +o.dataset.cost || 0;
+    if (host.matches('[data-mr]')) medCalc(host);
+    return false; }
+  const main = host.querySelector('.sr-main'), html = `<div class="mr-err" role="alert">${esc(msg)}</div>`;
+  if (main) main.insertAdjacentHTML('afterend', html); else host.insertAdjacentHTML('beforeend', html);
+  if (inp){ inp.classList.add('bad'); inp.focus(); }
+  info(msg); return true;
 }
 new MutationObserver(() => document.querySelectorAll('select.srch').forEach(enhanceSrch)).observe(document.body, {childList:true, subtree:true});
 
@@ -71,10 +99,11 @@ function toothCost(el){                 // price of the chosen treatment × numb
   const row = el.closest('.srowf');
   if (row){ const o = row.querySelector('[data-sf="type"]').selectedOptions[0], c = row.querySelector('[data-sf="cost"]'), n = teethCount(row.querySelector('[data-sf="tooth"]').value);
     if (o && o.value && c){ c.value = (+o.dataset.cost || 0) * n; c.title = n > 1 ? `${inr(+o.dataset.cost || 0)} × ${n} teeth` : ''; } return; }
-  if (el.closest('#clTForm')){ const o = $('#tfType').selectedOptions[0]; if (o) $('#tfCost').value = (+o.dataset.cost || 0) * teethCount($('#tfTooth').value); }
+  if (el.closest('#clTForm')){ const o = $('#tfType').selectedOptions[0]; if (o && o.value) $('#tfCost').value = (+o.dataset.cost || 0) * teethCount($('#tfTooth').value); }
 }
 document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input[data-teeth]')) toothCost(e.target); });
-document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-sf="type"],#tfType')) setTimeout(() => toothCost(e.target), 0); });
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-sf="type"],#tfType')) setTimeout(() => { toothCost(e.target);
+  const r = e.target.closest('.srowf'); if (r && r._was && r._was.v === e.target.value) r.querySelector('[data-sf="cost"]').value = r._was.cost; }, 0); });
 
 /* reschedule by dragging an appointment tile (mouse, pen or touch) to another time slot (day view) or another day (week view) */
 { let D = null;
@@ -102,7 +131,7 @@ document.addEventListener('change', e => { if (e.target.matches && e.target.matc
     if (time === a.time && date === a.date) return renderClinic();
     if (date < todayKey) { info("Appointments can't be moved into the past."); return renderClinic(); }
     const clash = apClash((cl.appts || []).filter(x => x.date === date), a.doctorId, time, a.duration, d.id);     // by length, like booking
-    if (clash && !confirm(`${dName(a.doctorId)} already has ${clash.patientName} at ${hm12(time)}. Move anyway?`)) return renderClinic();
+    if (clash && !await askDlg({title:'Move anyway?', text:`${dName(a.doctorId)} already has ${clash.patientName} at ${hm12(time)}.`, ok:'Move anyway'})) return renderClinic();
     const upd = {date, time, movedFrom:a.date + ' ' + a.time, movedAt:Date.now()}; if (a.status === 'missed'){ Object.assign(upd, {status:'scheduled', autoMissed:false}); autoMissed.delete(a.id); }
     try { await cloud.F.updateDoc(cDoc('appointments', d.id), upd); Object.assign(a, upd); info(`${a.patientName} moved to ${date === todayKey ? 'today' : fmtShort(date)} ${hm12(time)}.`); }
     catch(err){ info('Could not move: ' + errText(err)); }
@@ -123,7 +152,7 @@ $('#clBody').addEventListener('input', e => {
 function asFilterSet(t){ const f = cl.asst.f, k = t.dataset.asf; if (f[k] === t.value) return; f[k] = t.value; document.activeElement.blur(); renderClinic(); }
 $('#clBody').addEventListener('change', async e => {
   const {F} = cloud, t = e.target;
-  if (t.id === 'tfType'){ const o = t.selectedOptions[0]; if (o) $('#tfCost').value = o.dataset.cost; }
+  if (t.id === 'tfType'){ const o = t.selectedOptions[0]; $('#tfCost').value = o && o.value ? o.dataset.cost : ''; }
   if (t.matches('[data-dhf]')){ cl.dhF[t.dataset.dhf] = t.value; return renderClinic(); }
   if (t.matches('[data-asf]')) return asFilterSet(t);
   if (t.id === 'aPick' && t.value){ cl.aDate = t.value; t.blur(); renderClinic(); }
@@ -149,7 +178,7 @@ $('#clBody').addEventListener('change', async e => {
   if (t.matches('[data-rpdoc]')){ cl.rep.dfil = t.value; document.activeElement.blur(); return renderClinic(); }
   try {
     if (t.matches('[data-cmamt],[data-asrate],[data-asunit],[data-medprice],[data-tycost]') && isNaN(parseAmt(t.value))) return info('Enter a number, e.g. 6000 or 4500.50.');
-    if (t.matches('[data-tst]')){ await F.updateDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid), {status:t.value}); }
+    if (t.matches('[data-tst]')){ await F.updateDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid), {status:t.value}); accDirty(); }
     if (t.id === 'stDueDay'){ const v = Math.round(+t.value || 0); if (v < 1 || v > 28) return info('Pick a day from 1 to 28.'); const m = ameta(); m.dueDay = v; await saveAMeta(m); cl.ameta = Object.assign({}, cl.ameta || {}, {dueDay:v}); info(`Payments are now due by day ${v} of the next month.`); clinicSync(true); return renderClinic(); }
     if (t.matches('[data-cmamt]')){ const m = ameta(), c = m.commitments.find(x => x.id === t.closest('[data-cm]').dataset.cm); c.amount = parseAmt(t.value); await saveAMeta(m); info('Saved.'); }
     if (t.matches('[data-asrate]')){ const rates = Object.assign({}, cl.asRates || {}, {[t.closest('[data-asr]').dataset.asr]:parseAmt(t.value)});
@@ -173,12 +202,13 @@ async function clBodySubmit(e){
   try {
     if (id === 'clPForm') return clSavePatient();
     if (id === 'clTForm'){
+      if (srchUnpicked($('#tfType'), PICK_TREATMENT)) return;
       const ty = cl.types.find(t => t.id === $('#tfType').value); if (!ty) return info('Choose a treatment.');
       const doctorId = $('#tfDoc').value; if (!doctorId) return info('Choose the doctor who did this treatment.');
       if (['#tfCost', '#tfDisc', '#tfFee'].some(k => isNaN(parseAmt(($(k) || {}).value)))) return info('Enter cost, discount and fee as numbers, e.g. 6000 or 4500.50.');
       const cost = parseAmt($('#tfCost').value), discount = Math.min(cost, parseAmt($('#tfDisc').value));
       await F.addDoc(cCol('treatments'), {patientId:cl.pid, patientName:pName(cl.p), date:$('#tfDate').value || todayKey, typeId:ty.id, typeName:ty.name, tooth:$('#tfTooth').value.trim(),
-        doctorId, doctorName:dName(doctorId), cost, discount, consultantFee:(cl.doctors.find(x => x.id === doctorId) || {}).type === 'consultant' ? parseAmt($('#tfFee').value) : 0, status:$('#tfStatus').value, notes:$('#tfNotes').value.trim(), createdAt:Date.now(), by});
+        doctorId, doctorName:dName(doctorId), cost, discount, consultantFee:(cl.doctors.find(x => x.id === doctorId) || {}).type === 'consultant' ? parseAmt($('#tfFee').value) : 0, status:$('#tfStatus').value, notes:$('#tfNotes').value.trim(), createdAt:Date.now(), by}); accDirty();
       info(`${ty.name} added for ${dName(doctorId)}.`);
     }
     if (id === 'clPayForm'){
@@ -282,7 +312,7 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-asaddopen]')){ cl.asst.addOpen = !cl.asst.addOpen; return renderClinic(); }
     const ass = t.closest('[data-asst]'); if (ass){ cl.asst.f.st = ass.dataset.asst; return renderClinic(); }
     if (t.closest('[data-asincedit]')){ cl.asst.incEdit = t.closest('[data-as]').dataset.as; renderClinic(); const i = $('#clBody [data-asunit]'); if (i){ i.focus(); i.select(); } return; }
-    if (t.closest('[data-tdel]')){ if (!confirm('Delete this treatment?')) return; await F.deleteDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid)); }
+    if (t.closest('[data-tdel]')){ if (!confirm('Delete this treatment?')) return; await F.deleteDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid)); accDirty(); }
     if (t.closest('#gbGo')) return once('genbill', genBillSubmit, t.closest('#gbGo'));
     if (t.closest('[data-bshowx]')){ cl.billShowX = !cl.billShowX; return renderClinic(); }
     if (t.closest('[data-gobill]')){ cl.billOpen = t.closest('[data-gobill]').dataset.gobill; }
@@ -365,11 +395,12 @@ $('#clBody').addEventListener('click', async e => {
 /* booking overlay */
 // unsaved typing in a pop-up: a tap outside (or Esc) asks first. The pop-ups clear dataset.dirty when they are (re)drawn.
 ['input', 'change'].forEach(ev => $('#clOv').addEventListener(ev, e => { $('#clOv').dataset.dirty = '1'; }));
-const ovMayClose = () => !$('#clOv').dataset.dirty || confirm('Discard changes?');
+const ovMayClose = () => askDlg({title:'Discard changes?', text:'What you typed here is not saved.', ok:'Discard', no:'Keep editing', danger:true});
+const ovShut = () => { $('#clOv').dataset.dirty = ''; $('#clOv').classList.remove('on'); cl.book = null; cl.sum = null; cl.bill = null; cl.cz = null; if (state.settings.view === 'clinic') renderClinic(); };
 $('#clOv').addEventListener('click', e => {
   if (e.target.closest('form button:not([type=submit])')) $('#clOv').dataset.dirty = '1';
-  if (e.target.id === 'clOv' && !ovMayClose()) return;
-  if (e.target.id === 'clOv' || e.target.closest('[data-ovclose]')){ $('#clOv').dataset.dirty = ''; $('#clOv').classList.remove('on'); cl.book = null; cl.sum = null; cl.bill = null; cl.cz = null; if (state.settings.view === 'clinic') renderClinic(); return; }
+  if (e.target.id === 'clOv' && $('#clOv').dataset.dirty) return once('ovask', async () => { if (await ovMayClose()) ovShut(); });
+  if (e.target.id === 'clOv' || e.target.closest('[data-ovclose]')) return ovShut();
   if ((e.target.id === 'smNoTr' || e.target.id === 'smNoMed') && cl.sum){ $('#smTrArea').hidden = $('#smNoTr').checked; $('#smMedArea').hidden = $('#smNoMed').checked;
     const both = $('#smNoTr').checked && $('#smNoMed').checked; $('#smSkipWrap').hidden = both; if (both){ $('#smSkipDesc').checked = false; $('#smNotes').focus(); } return; }
   if (e.target.closest('#smAdd')){ const box = $('#smRows'), n = box.children.length; box.insertAdjacentHTML('beforeend', sumRow(n, cl.sum.appt)); return; }
@@ -421,10 +452,12 @@ function sumTotals(){
 $('#clOv').addEventListener('change', e => {
   medEv(e);
   const r = e.target.closest('[data-sr]'); if (!r) return;
-  if (e.target.matches('[data-sf="type"]')){ const o = e.target.selectedOptions[0]; r.querySelector('[data-sf="cost"]').value = o ? o.dataset.cost : ''; }
+  if (e.target.matches('[data-sf="type"]')){ const o = e.target.selectedOptions[0]; r.querySelector('[data-sf="cost"]').value = o && o.value ? o.dataset.cost : ''; }
   if (e.target.matches('[data-sf="doc"]')){ const dd = cl.doctors.find(x => x.id === e.target.value); r.querySelector('[data-sf="fee"]').hidden = !(dd && dd.type === 'consultant'); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clOv').classList.contains('on')){ if (ovMayClose()){ $('#clOv').classList.remove('on'); cl.book = null; } }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#clOv').classList.contains('on')){
+    const shut = () => { $('#clOv').classList.remove('on'); cl.book = null; };
+    if (!$('#clOv').dataset.dirty) shut(); else { e.preventDefault(); once('ovask', async () => { if (await ovMayClose()) shut(); }); } }
   else if (e.key === 'Escape' && (cl.aOpen || cl.aPick)){ cl.aOpen = null; cl.aPick = false; renderClinic(); } });
 
 /* People → Add / Edit person → Clinic access (Account Manager): a preset in one tap, then each area as a switch, in groups */
@@ -469,11 +502,12 @@ document.addEventListener('change', async e => {
 
 /* a small form for recording money: amount, date, method chips (none pre-chosen, so nothing silently becomes "bank"), note.
    Resolves with {amount, mode, date, note}, or null when closed. */
+const grouped = v => { const n = parseAmt(v); return n > 0 ? n.toLocaleString('en-IN', {maximumFractionDigits:2}) : String(v ?? ''); };     // 12000 → 12,000 (parseAmt reads both)
 function payAsk({title, amount, date, note, modes = true}){
   return new Promise(done => {
     const d = document.createElement('dialog'); d.className = 'paydlg';
     d.innerHTML = `<form novalidate><h3>${esc(title)}</h3>
-      ${amount !== undefined ? `<label>Amount (₹)<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(amount)}"></label>` : ''}
+      ${amount !== undefined ? `<label>Amount (₹)<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(grouped(amount))}"></label>` : ''}
       ${date ? `<label>Paid on<input type="date" name="on" value="${todayKey}" max="${todayKey}"></label>` : ''}
       ${modes ? `<span class="paydlg-l">Paid how?</span><div class="paydlg-m">${PMODES.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="false">${esc(l)}</button>`).join('')}</div>` : ''}
       ${note !== undefined ? `<label>Note<input name="nt" value="${esc(note)}"></label>` : ''}
@@ -485,6 +519,7 @@ function payAsk({title, amount, date, note, modes = true}){
       else if (e.target.closest('[data-x]')) end(null); });
     d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
     d.addEventListener('keydown', e => e.stopPropagation());
+    d.addEventListener('focusout', e => { if (e.target.name === 'amt') e.target.value = grouped(e.target.value); });
     d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); e.stopPropagation();
       const amt = parseAmt(val('amt')), on = val('on');
       if (amount !== undefined && !(amt > 0)) return err('Enter the amount, e.g. 6000 or 4500.50.');

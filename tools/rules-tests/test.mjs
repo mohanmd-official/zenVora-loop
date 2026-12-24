@@ -456,6 +456,23 @@ allow(G, 'after the bill is cancelled the billId may change', () => upd('front',
 deny(G, 'front desk cannot delete a visit', () => del('front', O('appointments/a2')));
 allow(G, 'admin deletes a visit', () => del('am', O('appointments/a2')));
 
+G = 'Chief doctor without Accounts: what the Consultants page reads';
+for (const [n, fn] of [['category list', () => get('chief', O('clinicMeta/accounts'))], ['consultant payments', () => list('chief', O('ledger'), where('kind', '==', 'cpayout'))],
+  ['petty top-ups', () => list('chief', O('ledger'), where('kind', '==', 'petty'))], ['petty spends', () => list('chief', O('ledger'), where('kind', '==', 'pettyspend'))],
+  ['other ledger kinds', () => list('chief', O('ledger'), where('kind', 'in', OTHER_KINDS))], ['expenses by category', () => list('chief', O('ledger'), where('kind', '==', 'expense'), where('category', 'in', CATS))],
+  ['fee treatments', () => list('chief', O('treatments'), where('consultantFee', '>', 0))], ['month appointments', () => list('chief', O('appointments'), where('date', '>=', '2026-12-01'))]]) allow(G, 'chief: ' + n, fn);
+
+G = 'Petty-only and reception (no Daily tally)';
+for (const k of ['petty', 'pettyspend']) allow(G, `petty-only reads ${k} entries of the day`, () => list('petty', O('ledger'), where('kind', '==', k), where('date', '==', D)));
+allow(G, 'petty-only tops up', () => add('petty', O('ledger'), { kind: 'petty', amount: 100, date: D, mode: 'cash', at: NOW }));
+allow(G, 'petty-only records a spend', () => add('petty', O('ledger'), { kind: 'pettyspend', amount: 10, date: D, mode: 'cash', at: NOW }));
+deny(G, 'petty-only cannot read today\'s payments', () => list('petty', O('payments'), where('date', '==', D)));
+deny(G, 'petty-only cannot read tallies', () => list('petty', O('tallies'), where('date', '<=', D)));
+deny(G, 'petty-only cannot read one tally', () => get('petty', O('tallies/2026-12-09')));
+deny(G, 'petty-only cannot save a tally', () => set('petty', O('tallies/' + D), { date: D, counted: 1, at: NOW, by: 'petty@t.t' }));
+deny(G, 'front desk without Daily tally cannot read tallies', () => list('billonly', O('tallies'), where('date', '<=', D)));
+deny(G, 'front desk without Daily tally cannot save a tally', () => set('billonly', O('tallies/' + D), { date: D, counted: 1, at: NOW, by: 'billonly@t.t' }));
+
 /* ---------- run ---------- */
 const results = [];
 for (const t of T) {

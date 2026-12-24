@@ -79,7 +79,7 @@ async function consSaveCost(inp){
         date:ap.date, mode:'', paid:true, note:`Consultant fee · ${ap.patientName || ''}`, at:Date.now(), by:cloud.user.email || ''};
       await F.setDoc(ref, x); const o = Object.assign({id:'cf-' + id}, x);
       d.led = d.led.filter(y => y.id !== o.id).concat(o); d.cfeeManual = (d.cfeeManual || []).filter(y => y.id !== o.id).concat(o); }
-    inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 900);
+    accDirty(); inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 900);
     const rows = consRows(d, a.cfSel), set = (sel, v) => { const e = document.querySelector(sel); if (e) e.textContent = v; };     // update the figures in place, so typing is not interrupted
     rows.forEach(r => { if (r.id) set(`[data-camt="${r.id}"]`, inr(consAmt(r))); });
     [...new Set(rows.map(r => r.date))].forEach(k => set(`[data-cdtot="${k}"]`, inr(rows.filter(r => r.date === k).reduce((s, r) => s + consAmt(r), 0))));
@@ -117,7 +117,7 @@ function accSalary(d){
   if (!pay) return '<div class="empty">Salaries need the <b>Payroll</b> feature for this organization (Zenvora Loop Super Admin → Organizations → Edit → Payroll). Attendance, extra hours and Sundays are in the Attendance tab.</div>';
   const T = rows.reduce((t, r) => { t.sal += r.S.salary; t.ex += r.S.extra; t.inc += r.S.inc; t.pay += r.S.pay; t.paid += paidSum(r.paid); return t; }, {sal:0, ex:0, inc:0, pay:0, paid:0});
   return `<div class="kpis">${kpi('Payable ' + esc(monthLabel(a.month)), inr(T.pay), plural(rows.length, 'staff member'))}${kpi('Paid', inr(T.paid), 'recorded as clinic expenses')}${kpi('Still to pay', inr(Math.max(0, T.pay - T.paid)), a.month < todayKey.slice(0, 7) ? 'for this month' : 'so far this month', T.pay - T.paid > 0 ? 'neg' : '')}</div>
-    <div class="awrap"><table class="atbl saltbl"><thead><tr><th>Staff</th><th class="num">Salary</th><th class="num">Extra</th><th class="num">Deducted</th><th class="num">Payable</th><th class="num">Paid</th><th></th></tr></thead><tbody>
+    <div class="awrap"><table class="atbl saltbl" data-num="0"><thead><tr><th>Staff</th><th class="num">Salary</th><th class="num">Extra</th><th class="num">Deducted</th><th class="num">Payable</th><th class="num">Paid</th><th></th></tr></thead><tbody>
     ${rows.map(({a:m, S, paid}) => { const pd = paidSum(paid), due = Math.max(0, Math.round(S.pay) - pd), ex = (S.otHrPay || 0) + (S.otDayPay || 0) + (feat('clinic') ? S.inc || 0 : 0);
       const more = [`Present ${S.P} d`, S.lop ? `leave deducted ${Math.round(S.lop * 100) / 100} d` : '', S.SH ? `${hm(S.SH)} short` : '', S.OT ? `overtime ${hm(S.OT)} · ${inr(S.otHrPay)}` : '',
         S.otDays || S.sun ? `unused leave / Sundays ${Math.round(S.otDays * 100) / 100} d · ${inr(S.otDayPay)}${S.sun ? ` (${plural(S.sun, 'Sunday')} worked)` : ''}` : '', feat('clinic') && S.inc ? `incentive ${inr(S.inc)}` : ''].filter(Boolean);
@@ -125,7 +125,7 @@ function accSalary(d){
           <details class="sr-more"><summary>Details</summary>${more.map(x => `<span class="sub2">${esc(x)}</span>`).join('')}</details></td>
         <td class="num">${inr(S.salary)}</td><td class="num">${ex ? inr(ex) : '—'}</td><td class="num ${S.lopAmt ? 'neg' : ''}">${S.lopAmt ? '− ' + inr(S.lopAmt) : '—'}</td>
         <td class="num"><b>${inr(S.pay)}</b></td><td class="num">${pd ? `<span class="upill on">${inr(pd)}</span>` : '—'}</td>
-        <td style="white-space:nowrap">${w && due > 0 ? `<button class="primary" data-salpay="${Math.round(due)}">Pay ${inr(due)}</button>` : ''}${w && paid.length ? ` <button class="linkb" data-salundo="${esc(paid.map(x => x.id).join(','))}" title="Remove the payment entry">Undo</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="stat">No staff yet.</td></tr>'}
+        <td style="white-space:nowrap">${w && due > 0 ? `<button class="salpay" data-salpay="${Math.round(due)}">Pay ${inr(due)}</button>` : ''}${w && paid.length ? ` <button class="linkb" data-salundo="${esc(paid.map(x => x.id).join(','))}" title="Remove the payment entry">Undo</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="stat">No staff yet.</td></tr>'}
     ${rows.length ? `<tr class="tot"><td>Total</td><td class="num">${inr(T.sal)}</td><td class="num">${inr(T.ex + T.inc)}</td><td></td><td class="num">${inr(T.pay)}</td><td class="num">${inr(T.paid)}</td><td></td></tr>` : ''}
     </tbody></table></div>
     <p class="stat">Payable = salary (less loss of pay beyond ${PAY() ? PAY().OFFS_PER_MONTH : 4} offs, which cover days off and short hours) + extra hours (beyond the work timing) + extra days worked on offs / Sundays${feat('clinic') ? ' + incentives from approved patient assists' : ''}. Set each person's salary and work timing in Attendance → the person. <b>Pay</b> records the salary as a clinic expense (category "Staff salary").</p>`;

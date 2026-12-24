@@ -252,7 +252,7 @@ async function dtImport(){
       DT.busy = {pct:Math.round(Math.min(ops.length, i + 400) / ops.length * 100), msg:`Saved ${Math.min(ops.length, i + 400)} of ${ops.length} records…`}; const bx = $('#dtBox'); if (bx) bx.outerHTML = dtBox();
     }
     try { const ref = cDoc('clinicMeta', 'counter'); await F.runTransaction(fs, async tx => { const s2 = await tx.get(ref), cur = (s2.exists() && s2.data().patient) || 0; if (cur < p.maxNo) tx.set(ref, {patient:p.maxNo}, {merge:true}); }); } catch(e){}
-    cl.allP = null;
+    cl.allP = null; accDirty();
     DT.done = `${p.pats.length} patients (${p.linked.length} linked to existing), ${p.appts.length} appointments, ${p.tr.length} treatments & medicines, ${p.pays.length} payments.`;
     DT.plan = null; DT.file = null; info('Data imported.'); clinicSync(true);
   } catch(e){ info('Import stopped: ' + errText(e) + '. Press Import again: it continues safely.'); }

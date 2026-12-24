@@ -58,7 +58,7 @@ async function createBill({p, appt, T, status, legacy, carry, date, cover, keep}
   b.set(ref, x);
   if (status !== 'draft') T.forEach(t => b.update(cDoc('treatments', t.id), {billId:ref.id}));
   if (appt && !keep) b.update(cDoc('appointments', appt.id), {billId:ref.id});
-  await b.commit();
+  await b.commit(); accDirty();
   return Object.assign({id:ref.id}, x);
 }
 // issue a draft: refresh its items from the treatments now, lock them
@@ -75,7 +75,7 @@ async function issueBill(bill, T){
 async function reopenBill(bill){
   if (!canEditMoney()) throw custom('Only the Owner, Account Manager or someone with "Edit / cancel bills" may reopen a bill.');
   if (paidOf(bill)) throw custom('This bill has payments: cancel it instead.');
-  const why = (prompt(`Reopen ${bill.billNo} to change it? Reason (required):`, '') || '').trim(); if (!why) throw custom('Enter the reason for reopening.');
+  const why = await askDlg({title:`Reopen ${bill.billNo}?`, text:'It goes back to a draft so it can be changed.', input:'Reason (required)', ok:'Reopen bill', no:'Back'}); if (why === null) return null;
   const upd = {status:'draft', history:(bill.history || []).concat([{at:Date.now(), by:cloud.user.email || '', change:'reopened to edit', reason:why}])};
   await cloud.F.updateDoc(cDoc('bills', bill.id), upd); return Object.assign(bill, upd);
 }
@@ -126,7 +126,7 @@ async function payBills(pre, ctx){
 async function cancelPayment(x, ctx){
   if (!canEditMoney()) throw custom('Only the Owner, Account Manager or someone with "Edit / cancel bills" may cancel a payment.');
   if (x.reversedBy || x.kind !== 'payment' && x.kind) throw custom('This payment is already cancelled.');
-  const why = prompt(`Cancel payment ${x.receiptNo} (${inr2(x.amount)})?\n\nIt stays on record, marked cancelled. Reason (required):`, ''); if (why === null) return null;
+  const why = await askDlg({title:`Cancel payment ${x.receiptNo} (${inr2(x.amount)})?`, text:'It stays on record, marked cancelled.', input:'Reason (required)', ok:'Cancel payment', no:'Back', danger:true}); if (why === null) return null;
   if (!why.trim()) throw custom('Enter the reason for cancelling.');
   const {F, fs} = cloud, by = cloud.user.email || '', now = Date.now(), bt = F.writeBatch(fs), rref = F.doc(cCol('payments'));
   const rev = {patientId:x.patientId, patientName:x.patientName, appointmentId:x.appointmentId || '', billId:x.billId || '', billNo:x.billNo || '', kind:'reversal', reverses:x.id, date:x.date, amount:-x.amount, mode:x.mode,
@@ -138,14 +138,14 @@ async function cancelPayment(x, ctx){
   let chg = !!(x.cash && +x.cash.petty > 0);                 // the change taken from petty cash goes back (audit copy in the same write)
   if (chg) try { chg = (await F.getDoc(cDoc('ledger', 'chg-' + x.id))).exists(); } catch(e){}       // someone who only bills can't read the ledger
   if (chg){ auditInto(bt, 'ledger', 'chg-' + x.id, {kind:'pettyspend', change:true, paymentId:x.id, date:x.date, mode:'cash', amount:+x.cash.petty}); bt.delete(cDoc('ledger', 'chg-' + x.id)); }
-  await bt.commit(); moneyAudit('payment', {id:x.id, receiptNo:x.receiptNo, billId:x.billId || '', patientId:x.patientId}, {amount:x.amount, status:'paid'}, {status:'cancelled'}, why.trim());
+  await bt.commit(); accDirty(); moneyAudit('payment', {id:x.id, receiptNo:x.receiptNo, billId:x.billId || '', patientId:x.patientId}, {amount:x.amount, status:'paid'}, {status:'cancelled'}, why.trim());
   return rev;
 }
 // cancel: reason required; payments moved to a fresh draft bill, or refunded (negative payment)
 async function cancelBill(bill, T){
   if (!canEditMoney()) throw custom('Only the Owner, Account Manager or someone with "Edit / cancel bills" may cancel a bill.');
   if (paidOf(bill)) throw custom('Cancel its payments first.');
-  const reason = prompt(`Cancel ${bill.billNo} (${inr2(bill.total)})?\n\nThe bill is kept, marked Cancelled. Reason (required):`, ''); if (reason === null) return null;
+  const reason = await askDlg({title:`Cancel ${bill.billNo} (${inr2(bill.total)})?`, text:'The bill is kept, marked Cancelled.', input:'Reason (required)', ok:'Cancel bill', no:'Back', danger:true}); if (reason === null) return null;
   if (!reason.trim()) throw custom('Enter the reason for cancelling.');
   let how = 'none';
   if (paidOf(bill) > 0){
@@ -168,7 +168,7 @@ async function cancelBill(bill, T){
   }
   b.update(cDoc('bills', bill.id), upd);
   F.addDoc(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'audit'), {at:now, by, byName:fullName(orgCtx().me) || '', type:'bill', target:{id:bill.id, billNo:bill.billNo, patientId:bill.patientId}, before:{status:bill.status, total:bill.total, paid:bill.paid}, after:{status:'cancelled', payments:how, fresh:fresh ? fresh.billNo : ''}, change:'cancelled', reason:reason.trim()}).catch(() => {});
-  await b.commit(); Object.assign(bill, upd);
+  await b.commit(); accDirty(); Object.assign(bill, upd);
   return {fresh, refund, how};
 }
 // printBill: see 22-print-sheets.js
@@ -279,7 +279,7 @@ async function saveBillEdit(b){
   const upd = Object.assign({items, date, status:billStatusFor(+b.paid || 0, sums.total), history:(b.history || []).concat([{at:now, by, change:'edited: ' + desc, reason:why, before:{total:b.total, date:b.date}}])}, sums);
   const {F, fs} = cloud, bt = F.writeBatch(fs); bt.update(cDoc('bills', b.id), upd);
   changes.forEach(([a]) => { if (a.treatmentId) bt.update(cDoc('treatments', a.treatmentId), {cost:a.cost, discount:a.discount}); });
-  await bt.commit(); moneyAudit('bill', {id:b.id, billNo:b.billNo, patientId:b.patientId}, {total:b.total, date:b.date}, {total:sums.total, date}, why);
+  await bt.commit(); accDirty(); moneyAudit('bill', {id:b.id, billNo:b.billNo, patientId:b.patientId}, {total:b.total, date:b.date}, {total:sums.total, date}, why);
   Object.assign(b, upd); return desc;
 }
 // edit a payment: date, amount, method, ref, note. Its bill's paid total moves with it in the same write.
@@ -295,7 +295,7 @@ async function savePayEdit(x){
   upd.history = (x.history || []).concat([{at:now, by, change:'edited: ' + desc, reason:why, before:{date:x.date, amount:x.amount, mode:x.mode}}]);
   const {F, fs} = cloud, bt = F.writeBatch(fs); bt.update(cDoc('payments', x.id), upd);
   if (b && amount !== x.amount){ const paid = paidAfter((+b.paid || 0) - x.amount + amount, b.total); bt.update(cDoc('bills', b.id), {paid, status:billStatusFor(paid, b.total), editPay:x.id, history:(b.history || []).concat([{at:now, by, change:`edited: payment ${x.receiptNo} ${inr2(x.amount)} → ${inr2(amount)}`, reason:why}])}); }
-  await bt.commit(); moneyAudit('payment', {id:x.id, receiptNo:x.receiptNo, billId:x.billId || '', patientId:x.patientId}, {date:x.date, amount:x.amount, mode:x.mode}, {date:upd.date, amount, mode:upd.mode}, why);
+  await bt.commit(); accDirty(); moneyAudit('payment', {id:x.id, receiptNo:x.receiptNo, billId:x.billId || '', patientId:x.patientId}, {date:x.date, amount:x.amount, mode:x.mode}, {date:upd.date, amount, mode:upd.mode}, why);
   return desc;
 }
 async function billAction(e){
@@ -308,7 +308,7 @@ async function billAction(e){
     if (t.closest('[data-bprint]')){ printBill(b, cl.p, cl.pP); return true; }
     if (t.closest('[data-bpay]')){ cl.payPick = [b.id]; cl.ptab = 'payments'; renderClinic(); return true; }
     if (t.closest('[data-bissue]')){ await once('bill', async () => { await issueBill(b, T()); info(`${b.billNo} issued.`); renderClinic(); }, t.closest('button')); return true; }
-    if (t.closest('[data-breopen]')){ await reopenBill(b); info(`${b.billNo} is a draft again: change the treatments, then Issue.`); renderClinic(); return true; }
+    if (t.closest('[data-breopen]')){ if (!await reopenBill(b)) return true; info(`${b.billNo} is a draft again: change the treatments, then Issue.`); renderClinic(); return true; }
     if (t.closest('[data-back]')){ await ackBill(b); info(`${b.billNo} acknowledged.`); renderClinic(); return true; }
     if (t.closest('[data-bcancel]')){ await once('bill', async () => { if (paidOf(b)) throw custom('Cancel its payments first.'); const r = await cancelBill(b, T()); if (r){ info(r.fresh ? `${b.billNo} cancelled: payments moved to ${r.fresh.billNo} (draft: correct the treatments, then Issue).` : r.refund ? `${b.billNo} cancelled and ${inr2(-r.refund.amount)} refunded (${r.refund.receiptNo}).` : `${b.billNo} cancelled.`); if (r.fresh) cl.billOpen = r.fresh.id; renderClinic(); } }, t.closest('button')); return true; }
     if (row.matches('tr.clk[data-bill]') && !t.closest('form,button,input,select')){ cl.billOpen = cl.billOpen === b.id ? null : b.id; renderClinic(); return true; }

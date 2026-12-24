@@ -1,11 +1,13 @@
 /* ---------- Clinic on Home: reminders, today's appointments, today's collections, quick actions ---------- */
 const clHome = {appts:null, pay:null};
 const isClinicUser = () => !!(orgCtx() && feat('clinic'));
+// the clinic's money totals: Owner / Account Manager, or someone with Accounts or Daily cash tally (taking payments is not enough)
+const seeTotals = () => !!(can('accounts') || can('tally'));
 function clHomeReset(){ Object.assign(clHome, {appts:null, pay:null}); }
 function clHomeLoad(again){
   clHomeReset();
   if (feat('clinic') && (can('appointments') || can('treatments'))) cloud.F.getDocs(cloud.F.query(cCol('appointments'), cloud.F.where('date', '==', todayKey))).then(qs => { clHome.appts = docsOf(qs); again(); }).catch(() => { clHome.appts = []; });
-  if (feat('clinic') && (can('billing') || can('reports'))) cloud.F.getDocs(cloud.F.query(cCol('payments'), cloud.F.where('date', '==', todayKey))).then(qs => { clHome.pay = docsOf(qs); again(); }).catch(() => { clHome.pay = []; });
+  if (feat('clinic') && seeTotals()) cloud.F.getDocs(cloud.F.query(cCol('payments'), cloud.F.where('date', '==', todayKey))).then(qs => { clHome.pay = docsOf(qs); again(); }).catch(() => { clHome.pay = []; });
 }
 const remList = list => list.map(r => `<div class="hrem" data-rem="${esc(r.id)}"><span class="epic">${esc(r.epic)}</span><b>${esc(r.title)}</b>${r.link ? '<button>Open</button>' : ''}</div>`).join('') || '<div class="empty">Nothing waiting on you. 🎉</div>';
 function wReminders(){ otWatch(); const O = otOpen(); return (O.length ? `<div class="stat" style="margin:0 0 6px">Organization reminders: closing one closes it for everyone</div>${O.slice(0, 12).map(otRow).join('')}${O.length > 12 ? `<div class="stat">+ ${O.length - 12} more on the Planning Board</div>` : ''}` : '')

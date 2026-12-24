@@ -119,7 +119,7 @@ function orgsDetail(){
           <label class="grow">Organization name<input id="osName" value="${esc(o.name)}"></label>
           <div class="flbl">Theme colour${swatchesHtml('osColor', o.color || PALETTE[0])}</div>
           <label class="grow">Sign-in link <span class="stat">${esc(APP_BASE)}…</span><input id="osLink" value="${esc(linkName(o.id, o))}" placeholder="${esc(o.id)}" title="Lower-case letters, numbers and dashes, e.g. abbisdentalcare"></label>
-          <label>Logo ${safeSrc(o.logo) ? `<img src="${esc(safeSrc(o.logo))}" style="height:28px;vertical-align:middle;border-radius:6px">` : '<span class="neg">missing</span>'}<input type="file" id="osLogo" accept="image/*"></label>
+          <label>Logo ${safeSrc(o.logo) ? `<img src="${esc(safeSrc(o.logo))}" style="height:28px;width:auto;max-width:140px;object-fit:contain;align-self:flex-start;vertical-align:middle;border-radius:6px">` : '<span class="neg">missing</span>'}<input type="file" id="osLogo" accept="image/*"></label>
           <div class="flbl grow">Features${featsHtml('osF', o.features || {})}</div>
           <label>Plan name<input id="osPlan" value="${esc(p.name || 'Standard')}"></label>
           <label>Monthly fee (₹)<input id="osFee" type="number" min="0" step="50" value="${+p.fee || ''}"></label>

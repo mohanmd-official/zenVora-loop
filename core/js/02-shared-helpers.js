@@ -34,11 +34,30 @@ const csvText = rows => '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join(
 const tsMs = v => v == null ? null : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds != null ? v.seconds * 1000 + Math.floor((v.nanoseconds || 0) / 1e6) : +new Date(v);
 const hm = ms => { const m = Math.round((ms || 0) / 60000); return `${Math.floor(m / 60)}h ${pad2(m % 60)}m`; };
 const hms = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`; };
-const inr = n => '₹' + Math.round(n || 0).toLocaleString('en-IN');
+const inr = n => { const v = Math.round(n || 0); return (v < 0 ? '− ' : '') + '₹' + Math.abs(v).toLocaleString('en-IN'); };
 const r2 = n => Math.round((+n || 0) * 100) / 100;                  // money is compared and saved in paise
-const inr2 = n => { const v = r2(n); return Number.isInteger(v) ? inr(v) : '₹' + v.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); };   // shows paise only when there are some
+const inr2 = n => { const v = r2(n); return Number.isInteger(v) ? inr(v) : (v < 0 ? '− ' : '') + '₹' + Math.abs(v).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); };   // shows paise only when there are some
 // what someone typed as money: "6,000", "₹ 4500.50" → number; empty → 0; anything else → NaN
 const parseAmt = v => { const s = String(v ?? '').replace(/₹|,|\s/g, ''); if (s === '') return 0; return /^(\d+(\.\d*)?|\.\d+)$/.test(s) ? r2(s) : NaN; };
+/* one in-app question box: the browser's prompt() / confirm() do nothing in some browsers and app shells.
+   With `input` (the field's label): resolves the typed text (required), or null when dismissed. Without: true / false. */
+function askDlg({title, text = '', input = '', ok = 'OK', no = 'Cancel', danger = false}){
+  return new Promise(done => {
+    const d = document.createElement('dialog'); d.className = 'paydlg askdlg';
+    d.innerHTML = `<form novalidate><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${input ? `<label>${esc(input)}<input name="tx" autocomplete="off"></label>` : ''}
+      <p class="paydlg-e" role="alert"></p><div class="paydlg-f"><button type="button" data-x>${esc(no)}</button><button class="primary${danger ? ' danger' : ''}" type="submit">${esc(ok)}</button></div></form>`;
+    const end = v => { if (!d.isConnected) return; d.close(); d.remove(); done(v); }, dismiss = () => end(input ? null : false);
+    d.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-x]')) dismiss(); });
+    d.addEventListener('cancel', e => { e.preventDefault(); dismiss(); });
+    d.addEventListener('close', () => dismiss());
+    d.addEventListener('keydown', e => e.stopPropagation());
+    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); e.stopPropagation();
+      if (!input) return end(true);
+      const v = d.querySelector('[name="tx"]').value.trim(); if (!v){ d.querySelector('.paydlg-e').textContent = 'Enter the reason.'; return; }
+      end(v); });
+    document.body.appendChild(d); d.showModal();
+  });
+}
 // a save that is running ignores further taps (its button is disabled until it ends, also after an error)
 const BUSY = new Set();
 async function once(key, fn, btn){ if (BUSY.has(key)) return; BUSY.add(key); if (btn) btn.disabled = true; try { return await fn(); } finally { BUSY.delete(key); if (btn && btn.isConnected) btn.disabled = false; } }

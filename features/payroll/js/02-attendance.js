@@ -282,7 +282,7 @@ function attPop(){
       ${pay ? `${ln('Monthly salary', +S.c.salary ? inr(S.c.salary) : 'not set')}${ln('Extra hours / days', S.extra ? '+ ' + inr(S.extra) : '—', 'ot')}${feats ? ln('Patient assist incentive', S.inc ? '+ ' + inr(S.inc) : '—', 'ot') : ''}
       <div class="at-ln at-tot"><b>${S.done ? 'Payable' : 'Payable so far'}</b><b>${inr(S.pay)}</b></div>` : ''}</div>`}
     ${attEditsHtml(a.uid)}
-    <div class="at-foot">${ro ? `<button type="button" data-staff="${esc(a.uid)}">Days &amp; hours</button>` : `${attOwnLocked(a.uid) ? '' : `<button type="button" data-staffed="${esc(a.uid)}">Edit times</button>`}<button type="button" data-staff="${esc(a.uid)}">${attOwnLocked(a.uid) ? 'Days &amp; hours' : pay && canPayAtt() ? 'Shift &amp; salary' : 'Shift'}</button>`}
+    <div class="at-foot">${!S.effMonth ? '' : ro ? `<button type="button" data-staff="${esc(a.uid)}">Days &amp; hours</button>` : `${attOwnLocked(a.uid) ? '' : `<button type="button" data-staffed="${esc(a.uid)}">Edit times</button>`}<button type="button" data-staff="${esc(a.uid)}">${attOwnLocked(a.uid) ? 'Days &amp; hours' : pay && canPayAtt() ? 'Shift &amp; salary' : 'Shift'}</button>`}
       <span class="sp"></span><button type="button" class="primary" data-atclose>Done</button></div>
   </div></div>`;
 }
@@ -426,17 +426,17 @@ function attCsv(){
   download(new Blob([csvText(lines)], {type:'text/csv'}), `${slugify(orgCtx().org.name) || 'team'}-attendance-${att.month}.csv`);
 }
 // leaving the month: unsaved editor rows belong to it, so ask first; then nothing blocks the redraw
-function attDropEdits(){
+async function attDropEdits(){
   const rows = [...document.querySelectorAll('#attBody [data-ed].dirty')];
-  if (rows.length && !confirm('Discard unsaved changes?')) return false;
+  if (rows.length && !await askDlg({title:'Discard unsaved changes?', ok:'Discard', no:'Keep editing', danger:true})) return false;
   rows.forEach(r => r.classList.remove('dirty'));
   if ($('#attBody').contains(document.activeElement)) document.activeElement.blur();
   return true;
 }
-function attStepMonth(n){ if (!attDropEdits()) return; const d = parseDay(att.month + '-01'); d.setMonth(d.getMonth() + n); att.month = dayKey(d).slice(0, 7); renderAttendance(); }
+async function attStepMonth(n){ if (!await attDropEdits()) return; const d = parseDay(att.month + '-01'); d.setMonth(d.getMonth() + n); att.month = dayKey(d).slice(0, 7); renderAttendance(); }
 $('#attPrev').onclick = () => attStepMonth(-1);
 $('#attNext').onclick = () => attStepMonth(1);
-$('#attNow').onclick = () => { if (!attDropEdits()) return; att.month = todayKey.slice(0, 7); renderAttendance(); };
+$('#attNow').onclick = async () => { if (!await attDropEdits()) return; att.month = todayKey.slice(0, 7); renderAttendance(); };
 $('#attMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ att.mode = b.dataset.m; att.detail = null; att.pop = null; renderAttendance(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && att.pop && document.querySelector('.at-ov')){ att.pop = null; renderAttendance(); } });
 $('#attExport').onclick = attCsv;

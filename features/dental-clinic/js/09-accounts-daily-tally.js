@@ -39,7 +39,10 @@ function accTally(){
   const exp = {}; DENOMS.forEach(v => { exp[v] = Math.max(0, (+(openCounts || {})[v] || 0) + (B.denIn[v] || 0) - (B.denOut[v] || 0)); });
   const prefill = !done && !first && openCounts ? exp : null;
   const F0 = done ? tFig(Object.assign({}, done, {cashExp:B.cashExp, toPetty:B.toPetty}), cl.acc.d.tPay || []) : null;
-  const status = done ? (F0.ok ? `<span class="upill on">Tallied ✓ · ${esc((done.by || '').split('@')[0])}</span>` : `<span class="upill gone">Not tallied · ${[F0.dc ? 'cash ' + (F0.dc > 0 ? '+' : '−') + inr(Math.abs(F0.dc)) : '', F0.dd ? 'online ' + (F0.dd > 0 ? '+' : '−') + inr(Math.abs(F0.dd)) : ''].filter(Boolean).join(', ') || 'not counted by hand'} against today's report</span>`)
+  // cash that moved after today's tally was saved (a payment, an expense, petty cash)
+  const moved = !!done && (B.cashIn !== (+done.cashIn || 0) || B.cashExp !== (+done.cashExp || 0) || B.toPetty !== (+done.toPetty || 0));
+  const stale = !!done && first && moved && !F0.ok;          // the first count no longer fits: it has to be confirmed again
+  const status = done ? (F0.ok ? `<span class="upill on">Tallied ✓ · ${esc((done.by || '').split('@')[0])}</span>` : `<span class="upill gone wraps">Not tallied · ${moved ? 'cash changed after it was saved · ' : ''}${[F0.dc ? 'cash ' + (F0.dc > 0 ? '+' : '−') + inr(Math.abs(F0.dc)) : '', F0.dd ? 'online ' + (F0.dd > 0 ? '+' : '−') + inr(Math.abs(F0.dd)) : ''].filter(Boolean).join(', ') || 'not counted by hand'} against today's report</span>`)
     + (canW('accounts') ? ` <button class="linkb danger" data-tldel="${esc(day)}" title="Delete this saved tally (e.g. test entries), then count again">🗑 Delete this tally</button>` : '') : '<span class="upill pend">Not tallied yet</span>';
   const more = fix || (done && (+done.change || +done.added || +done.out)) || B.cashExp || B.toPetty;
   const row = (l, v, id) => `<div class="payrow"><span>${l}</span><span${id ? ` id="${id}"` : ''}>${v}</span></div>`;
@@ -53,7 +56,7 @@ function accTally(){
         ${denGrid(DENOMS, 'den', done ? done.counts : prefill, w)}
         <div class="ttot"><span>Cash in the purse</span><b id="tlCounted">₹0</b></div>
         ${w ? `<label class="tlalt">Not counting notes? Type the total <input type="text" inputmode="decimal" class="tin" id="tlTotal" value="${done && !done.counts ? +done.counted || '' : ''}" placeholder="₹ total"></label>
-        <label class="ack tick" id="tlAckL"><input type="checkbox" id="tlAck"${done && done.manual ? ' checked' : ''}> I counted the cash by hand</label>` : ''}</div>
+        <label class="ack tick" id="tlAckL"><input type="checkbox" id="tlAck"${done && done.manual && !stale ? ' checked' : ''}> I counted the cash by hand</label>` : ''}</div>
       <div class="box tcash"><h3>Does it match?</h3>
         ${first ? row('Opening cash <span class="stat">worked out: what you counted − today\'s cash</span>', '—', 'tlOpenR') : row(`Opening cash <span class="stat">${prev && !done ? 'closing count of ' + esc(fmtDM(prev.date)) : 'as tallied'}${done && done.openingFix ? ' · corrected' : ''}</span>`, inr(opening), 'tlOpenR')}
         ${row(`+ Cash received <span class="stat">Collection report · ${plural(pays.length, 'payment')}</span>`, inr(B.cashIn))}
@@ -130,8 +133,11 @@ function tallyCalc(){
   set('tlExpV', inr(expected)); set('tlCountR', inr(counted));
   const ack = $('#tlAck') ? $('#tlAck').checked : !!(B.done && B.done.manual), dEl = $('#tlDiff');
   const startNow = B.first && !openFix;
-  dEl.className = 'tdiff ' + (startNow && !counted ? 'wait' : diff ? 'bad' : ack ? 'ok' : 'wait');
-  dEl.textContent = startNow && !counted ? 'Count the cash in the purse now (or type the total).' : startNow && !diff ? (ack ? `✓ Starting point: opening ${inr(opening)} + today's cash = ${inr(counted)} in the purse` : `Starting point: ${inr(counted)} in the purse · tick "counted by hand" to save`) : diff ? (diff > 0 ? `Excess ${inr(diff)}: counted is more than expected (against the report)` : `Short ${inr(-diff)}: counted is less than expected (against the report)`) : ack ? '✓ Cash tallied' : 'Matches the report · tick "counted by hand" to tally';
+  // the saved first count, unchanged, after the day's cash moved: not a starting point any more until it is counted / confirmed again
+  const stale = startNow && !!B.done && counted === (+B.done.counted || 0) && (B.cashIn !== (+B.done.cashIn || 0) || B.cashExp !== (+B.done.cashExp || 0) || B.toPetty !== (+B.done.toPetty || 0))
+    && !tFig(Object.assign({}, B.done, {cashExp:B.cashExp, toPetty:B.toPetty}), cl.acc.d.tPay || []).ok;
+  dEl.className = 'tdiff ' + (startNow && !counted ? 'wait' : diff || (stale && !ack) ? 'bad' : ack ? 'ok' : 'wait');
+  dEl.textContent = stale && !ack ? 'Not tallied: cash changed after this first count was saved. Count the purse again, tick "counted by hand" and update.' : startNow && !counted ? 'Count the cash in the purse now (or type the total).' : startNow && !diff ? (ack ? `✓ Starting point: opening ${inr(opening)} + today's cash = ${inr(counted)} in the purse` : `Starting point: ${inr(counted)} in the purse · tick "counted by hand" to save`) : diff ? (diff > 0 ? `Excess ${inr(diff)}: counted is more than expected (against the report)` : `Short ${inr(-diff)}: counted is less than expected (against the report)`) : ack ? '✓ Cash tallied' : 'Matches the report · tick "counted by hand" to tally';
   const digital = {}; let digitalDiff = 0, blank = 0;
   B.dig.forEach(m => {
     const e = $('#dg_' + m.k), raw = e ? e.value.trim() : '', app = e ? (raw === '' ? (m.sys ? null : 0) : parseAmt(raw) || 0) : (((B.done || {}).digital || {})[m.k] || {}).app || 0;

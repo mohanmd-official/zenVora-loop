@@ -161,11 +161,11 @@ function clTreatments(){
   const add = w ? `<details class="box"${cl.pT && cl.pT.length ? '' : ' open'}><summary><h3 style="display:inline">+ Add treatment</h3></summary>
     <form class="aform" id="clTForm" novalidate style="margin-top:8px">
       <label>Date<input type="date" id="tfDate" value="${todayKey}"></label>
-      <label class="grow">Treatment<select id="tfType" class="srch">${types.map(t => `<option value="${esc(t.id)}" data-cost="${+t.cost || 0}">${esc(t.name)}</option>`).join('')}</select></label>
+      <label class="grow">Treatment<select id="tfType" class="srch"><option value="">— Treatment —</option>${types.map(t => `<option value="${esc(t.id)}" data-cost="${+t.cost || 0}">${esc(t.name)}</option>`).join('')}</select></label>
       <label>Tooth / area<input id="tfTooth" data-teeth autocomplete="off" placeholder="🦷 click to pick" style="min-width:120px"></label>
       <label>Doctor<select id="tfDoc">${docOpts(defDoc, '— Select —')}</select></label>
       <label id="tfFeeWrap"${(cl.doctors.find(x => x.id === defDoc) || {}).type === 'consultant' ? '' : ' hidden'}>Consultant fee (₹)<input type="text" inputmode="decimal" id="tfFee" placeholder="paid to consultant"></label>
-      <label>Cost (₹)<input type="text" inputmode="decimal" id="tfCost" value="${types[0] ? +types[0].cost || 0 : ''}"></label>
+      <label>Cost (₹)<input type="text" inputmode="decimal" id="tfCost"></label>
       <label>Discount (₹)<input type="text" inputmode="decimal" id="tfDisc" value="0"></label>
       <label>Status<select id="tfStatus"><option value="planned">Planned</option><option value="progress">In progress</option><option value="completed" selected>Completed</option></select></label>
       <label class="grow">Notes<input id="tfNotes" placeholder="clinical notes"></label>
@@ -228,6 +228,7 @@ function printRx(k){
 async function saveRx(){
   const {F} = cloud, doctorId = $('#rxDoc').value, date = $('#rxDate').value || todayKey, by = cloud.user.email || '', now = Date.now();
   if (!doctorId) return info('Choose the doctor who prescribed these.');
+  for (const r of document.querySelectorAll('#rxMeds [data-mr]')) if (srchUnpicked(r.querySelector('[data-mf="med"]'), PICK_MEDICINE)) return;
   const rows = [...document.querySelectorAll('#rxMeds [data-mr]')].map(r => { const g = k => r.querySelector(`[data-mf="${k}"]`), o = g('med').selectedOptions[0];
     return {medId:g('med').value, dose:Object.fromEntries(DOSE.map(([k]) => [k, g(k).checked])), days:Math.max(0, +g('days').value || 0), qty:Math.max(0, +g('qty').value || 0), price:o && o.value ? +o.dataset.price || 0 : 0, unit:o && o.value ? o.dataset.unit || '' : ''}; }).filter(m => m.medId);
   if (!rows.length) return info('Choose a medicine.');

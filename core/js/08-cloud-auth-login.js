@@ -375,7 +375,8 @@ function bindAuthUI(){
     try { await F.sendPasswordResetEmail(auth, email); authMsg('Password reset email sent. Check your inbox (and spam folder).', true); }
     catch(err){ authMsg(AUTH_ERR[err.code] || err.message); }
   };
-  $('#userBtn').onclick = e => { e.stopPropagation(); $('#userMenu').hidden = !$('#userMenu').hidden; };
+  $('#userBtn').onclick = e => { e.stopPropagation(); $('#userMenu').hidden = !$('#userMenu').hidden; placeUserMenu(); };
+  addEventListener('resize', placeUserMenu);
   document.addEventListener('click', e => { if (!e.target.closest('#userWrap')) $('#userMenu').hidden = true; });
   $('#signOutBtn').onclick = doSignOut;
   $('#changePwBtn').onclick = () => { $('#userMenu').hidden = true; passwordDialog(false); };
@@ -520,4 +521,10 @@ document.addEventListener('click', e => {           // colour swatches
   const box = b.closest('[data-sw]'); box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   document.getElementById(box.dataset.sw).value = b.dataset.c;
 });
-
+// the account menu hangs from the avatar's right edge; where the header wraps it is shifted back inside the screen
+function placeUserMenu(){
+  const m = $('#userMenu'); if (!m || m.hidden) return;
+  m.style.right = '0px';
+  const r = m.getBoundingClientRect(), W = document.documentElement.clientWidth, dx = r.left < 8 ? 8 - r.left : r.right > W - 8 ? W - 8 - r.right : 0;
+  if (dx) m.style.right = -dx + 'px';
+}

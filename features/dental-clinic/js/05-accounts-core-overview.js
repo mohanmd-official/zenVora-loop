@@ -14,6 +14,11 @@ const OTHER_CATS = ['Rent', 'Electricity (EB)', 'Clinic loan', 'Internet & phone
 const otherCats = () => { const m = ameta(); return [...new Set(m.commitments.map(c => c.name).concat(OTHER_CATS, m.cats))].filter(c => !MODULE_CATS.includes(c)); };
 const dueDayOf = () => Math.min(28, Math.max(1, Math.round(+ameta().dueDay || 15)));
 const dueFor = mk => `${mShift(mk, 1)}-${pad2(dueDayOf())}`;
+/* Accounts keeps what it loaded until the month / tab changes: every money write calls this so the next look reads again */
+const accDirty = () => { cl.acc.key = ''; };
+/* nothing is due or overdue for a month before the organization existed */
+const orgFirstMonth = () => { const c = ((orgCtx() || {}).org || {}).createdAt; return c ? dayKey(tsMs(c)).slice(0, 7) : ''; };
+const preOrg = mk => mk < orgFirstMonth();
 const svcMonth = x => x.serviceMonth || (x.date || '').slice(0, 7);
 const xDue = x => x.dueDate || dueFor(svcMonth(x));
 const payState = x => x.paid !== false ? 'paid' : todayKey > xDue(x) ? 'overdue' : todayKey === xDue(x) ? 'today' : shiftDay(todayKey, 3) >= xDue(x) ? 'soon' : 'open';
@@ -31,7 +36,7 @@ async function auditDelete(coll, id){
   const {F, fs} = cloud, s = await F.getDoc(cDoc(coll, id)); if (!s.exists()) return;      // the stored record, not a cached row
   const b = F.writeBatch(fs); auditInto(b, coll, id, s.data()); b.delete(cDoc(coll, id));
   if (coll === 'ledger' && isSalary(s.data()) && (await F.getDoc(cDoc('ledger', 'co-' + id))).exists()) b.delete(cDoc('ledger', 'co-' + id));
-  await b.commit();
+  await b.commit(); accDirty();
 }
 /* A salary paid in cash also has a nameless cash-out entry (ledger co-<salary entry id>): the tally of people who may not see salaries
    counts the amount without knowing who was paid. It is always written and deleted together with its salary entry. */
@@ -59,13 +64,15 @@ function commitStatus(mk, led){
   const due = dueFor(mk);
   return ameta().commitments.map(c => {
     const xs = led.filter(x => svcMonth(x) === mk && x.kind === 'expense' && x.category === c.name);
-    const done = xs.length > 0, late = !done && todayKey > due;
-    return {c, done, late, due, amt:paidSum(xs), unpaid:xs.filter(x => x.paid === false)};
+    const done = xs.length > 0, pre = preOrg(mk), late = !done && !pre && todayKey > due;
+    return {c, done, late, pre, due, amt:paidSum(xs), unpaid:xs.filter(x => x.paid === false)};
   });
 }
 const ACC_TABS = [['overview', 'Overview', 'accounts'], ['tally', 'Daily tally', 'tally'], ['expenses', 'Clinic expenses', 'accounts'], ['petty', 'Petty cash', 'petty'],
   ['lab', 'Lab', 'accounts'], ['materials', 'Materials', 'accounts'], ['consultants', 'Consultants', 'accounts'], ['salary', 'Staff salary', 'accounts'], ['setup', 'Commitments & categories', 'accounts'], ['import', 'Past data & audit', 'accounts']];
-const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'consultants', 'salary'].includes(t[0]) || modOn(t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && isOwnerLike()));
+// the Chief doctor (not an admin) gets Consultants only when they can also read the treatments it is worked out from (rules)
+const consultSee = () => !!(can('accounts') || (isOwnerLike() && ['treatments', 'billing', 'reports', 'doctorReports'].some(can)));
+const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'consultants', 'salary'].includes(t[0]) || modOn(t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && consultSee()));
 /* Salary payment rows (staff name + amount) are the Owner / Account Manager's only: the rules refuse anyone else a query that could
    return one. Everyone else asks by kind (expenses by category, never 'Staff salary') and filters dates here, so no composite index. */
 const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cashout'];
@@ -175,10 +182,10 @@ function clAccounts(){
   if (d.err) return head + `<div class="auth-err">${esc(d.err)}</div>`;
   let banner = '';
   { const pm = mShift(todayKey.slice(0, 7), -1), cm = (ameta().closed || {})[pm];
-    if (canW('accounts') && !cm && remKind('tally')) banner += `<div class="nag${+todayKey.slice(8) > 5 ? ' late' : ''}">${+todayKey.slice(8) > 5 ? '⚠ ' : ''}${esc(monthLabel(pm))} accounts aren't closed yet (due by the 5th). Check its expenses, bills and tallies, then <button class="primary" data-closem="${pm}" style="padding:3px 10px;margin-left:6px">Close ${esc(parseDay(pm + '-01').toLocaleDateString([], {month:'long'}))} accounts</button></div>`;
+    if (canW('accounts') && !cm && remKind('tally') && !preOrg(pm)) banner += `<div class="nag${+todayKey.slice(8) > 5 ? ' late' : ''}">${+todayKey.slice(8) > 5 ? '⚠ ' : ''}${esc(monthLabel(pm))} accounts aren't closed yet (due by the 5th). Check its expenses, bills and tallies, then <button class="primary" data-closem="${pm}" style="padding:3px 10px;margin-left:6px">Close ${esc(parseDay(pm + '-01').toLocaleDateString([], {month:'long'}))} accounts</button></div>`;
     else if (cm && a.month === pm) banner += `<div class="nag" style="border-color:var(--done)">✓ ${esc(monthLabel(pm))} accounts closed by ${esc(cm.name || '')} on ${esc(fmtShort(dayKey(cm.at)))}</div>`; }
   // commitments: a month's reminder shows from the 1st of the next month (December's from 1 January, due by the 15th)
-  if (can('accounts') && d.led && monthly && remKind('money')){
+  if (can('accounts') && d.led && monthly && remKind('money') && !preOrg(a.month)){
     const cs = commitStatus(a.month, d.led), late = cs.filter(x => x.late), due = cs.filter(x => !x.done && !x.late);
     banner += late.length ? `<div class="nag late">⚠ Overdue for ${esc(monthLabel(a.month))}: ${late.map(x => esc(x.c.name)).join(', ')}: these were due by ${esc(fmtLong(dueFor(a.month)))}.</div>`
       : due.length && todayKey.slice(0, 7) > a.month ? `<div class="nag">${esc(monthLabel(a.month))} commitments due by ${esc(fmtLong(dueFor(a.month)))}: ${due.map(x => esc(x.c.name)).join(', ')}</div>` : '';
@@ -207,9 +214,9 @@ function accOverview(d){
     <div class="acards">
       <div class="box wide"><h3>Clinic performance <span class="sub">last 6 months · <i class="lg" style="background:var(--done)"></i>income <i class="lg" style="background:var(--high)"></i>expenses</span></h3>
         <svg viewBox="0 0 ${W} ${H}" class="perf" role="img" aria-label="Income and expenses for the last 6 months"><line x1="0" y1="160" x2="${W}" y2="160" stroke="var(--line)"/>${bars}</svg></div>
-      <div class="box"><h3>Monthly commitments <span class="sub">due by ${esc(fmtLong(dueFor(a.month)))}</span></h3>
+      <div class="box"><h3>Monthly commitments <span class="sub">${preOrg(a.month) ? 'before this clinic started here' : 'due by ' + esc(fmtLong(dueFor(a.month)))}</span></h3>
         ${cs.map(x => `<div class="crow"><span class="cdot ${x.done ? 'ok' : x.late ? 'late' : ''}"></span><b>${esc(x.c.name)}</b><span class="stat">${x.done ? 'Entered ' + inr(x.amt) : x.c.amount ? 'Expected ' + inr(x.c.amount) : ''}</span><span class="sp"></span>
-          ${x.done ? '<span class="upill on">Done</span>' : w ? `<button class="${x.late ? 'primary' : ''}" data-commit="${esc(x.c.id)}">Enter now</button>` : `<span class="upill ${x.late ? 'gone' : 'pend'}">${x.late ? 'Overdue' : 'Due'}</span>`}</div>`).join('') || '<div class="stat">No commitments set.</div>'}</div>
+          ${x.done ? '<span class="upill on">Done</span>' : w ? `<button class="${x.late ? 'primary' : ''}" data-commit="${esc(x.c.id)}">Enter now</button>` : x.pre ? '' : `<span class="upill ${x.late ? 'gone' : 'pend'}">${x.late ? 'Overdue' : 'Due'}</span>`}</div>`).join('') || '<div class="stat">No commitments set.</div>'}</div>
       <div class="box"><h3>Where the money went</h3>
         ${cats.map(([c, v]) => `<div class="catrow"><span>${esc(c)}</span><div class="rbar wide"><i style="width:${ct ? v / ct * 100 : 0}%"></i></div><b>${inr(v)}</b></div>`).join('') || '<div class="stat">No expenses this month.</div>'}</div>
     </div>`;

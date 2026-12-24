@@ -192,12 +192,12 @@ async function clSaveBook1(){
   if (d.date < todayKey && !sameWhen && !pastOk()) return info('That day is over. Pick today or a later day.');
   // a visit entered for a past day did happen: it starts "In chair" (next step: summary, bill); as "Scheduled" it would turn "Missed" at once
   const happened = d.date < todayKey && !sameWhen && (!old || b.reopen || old.status === 'scheduled');
-  if (happened && old && !b.reopen && !confirm(`Move ${old.patientName || 'this visit'} to ${fmtShort(d.date)}? A past visit is saved as done (In chair), ready for its summary and bill.`)) return;
+  if (happened && old && !b.reopen && !await askDlg({title:`Move ${old.patientName || 'this visit'} to ${fmtShort(d.date)}?`, text:'A past visit is saved as done (In chair), ready for its summary and bill.', ok:'Move'})) return;
   try {
     // clash check against that day's visits (any day, not only the one on screen), before a new patient is registered
     if (!sameWhen || old.doctorId !== d.doctorId || (+old.duration || 15) !== d.duration){
       const clash = apClash(await dayAppts(d.date), d.doctorId, d.time, d.duration, b.id);
-      if (clash && !confirm(`${dName(d.doctorId)} already has ${clash.patientName} at ${hm12(clash.time)}. Book anyway?`)) return;
+      if (clash && !await askDlg({title:'Book anyway?', text:`${dName(d.doctorId)} already has ${clash.patientName} at ${hm12(clash.time)}.`, ok:'Book anyway'})) return;
     }
     if (!b.patientId){
       if (b.mode !== 'new') return info('Search and pick the patient, or switch to "+ New patient".');

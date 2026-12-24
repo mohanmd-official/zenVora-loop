@@ -42,12 +42,12 @@ async function clinicSyncNow(){
       }); }
     // ---- owner reminders: Account Manager and Chief doctor only ----
     const owner = isOwnerLike(), rem = remOn();          // the Account Manager can switch organization reminders off for everyone
+    if (isAdminRole(oc.role)) await ensureChiefFlag();
     if (owner && rem){
-      if (isAdminRole(oc.role)) await ensureChiefFlag();
       const pm = mShift(mk, -1), am = cl.ameta || await F.getDoc(cDoc('clinicMeta', 'accounts')).then(s => s.exists() ? s.data() : null).catch(() => null);
       if (am) cl.ameta = am;
       ocats.add('close');
-      if (!((am && am.closed) || {})[pm]) wpush('close', 'close-' + pm, 'Accounts', `Close the accounts for ${monthLabel(pm)}${+todayKey.slice(8) > 5 ? ' (was due by the 5th)' : ' by the 5th of this month'}`, {link:{sec:'accounts', tab:'overview', month:pm}});
+      if (!preOrg(pm) && !((am && am.closed) || {})[pm]) wpush('close', 'close-' + pm, 'Accounts', `Close the accounts for ${monthLabel(pm)}${+todayKey.slice(8) > 5 ? ' (was due by the 5th)' : ' by the 5th of this month'}`, {link:{sec:'accounts', tab:'overview', month:pm}});
       if (can('accounts') === true){
         ['commit', 'vendor', 'lab', 'tally', 'pay', 'paysum', 'conspay'].concat(PAY() && PAY().canPayAtt() ? ['salpay'] : []).forEach(c => ocats.add(c));   // only who can see salaries opens or closes that reminder
         await payReminders(wpush, q, W);
@@ -100,12 +100,13 @@ async function payReminders(wpush, q, W){
     wpush('pay', 'pay-' + x.id, 'Payments due', `Pay ${x.category}${v.name ? ' · ' + v.name : x.note ? ' · ' + x.note.slice(0, 40) : ''} ${inr(x.amount)} for ${monthLabel(svcMonth(x))}: ${whenTxt(due)}`,
       {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'expenses', month:svcMonth(x), led:x.id}}); });
   // 2) commitments (rent, EB …) not entered yet for last month / this month once its due date is near
-  [pm, cm].forEach(mk => { const due = dueFor(mk); if (due > soon) return;
+  [pm, cm].forEach(mk => { const due = dueFor(mk); if (due > soon || preOrg(mk)) return;
     const missing = commitStatus(mk, ledR).filter(x => !x.done).map(x => x.c.name);
     if (missing.length) wpush('commit', 'acct-' + mk, 'Payments due', `Enter & pay ${monthLabel(mk)} commitments (${whenTxt(due)}): ${missing.join(', ')}`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'expenses', month:mk}}); });
   // 3) staff salary for last month (people with a salary and no salary payment recorded)
-  if (PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()){ const due = dueFor(pm);
-    if (due <= soon){ try { await PAY().payLoad(); const mem = docsOf(await cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members'))).filter(m => !m.removed && m.active !== false && +PAY().attCfg(Object.assign({uid:m.id}, m)).salary > 0);
+  if (!preOrg(pm) && PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()){ const due = dueFor(pm);
+    if (due <= soon){ try { await PAY().payLoad(); const mem = docsOf(await cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members'))).filter(m => !m.removed && m.active !== false && +PAY().attCfg(Object.assign({uid:m.id}, m)).salary > 0
+      && !(m.createdAt && dayKey(tsMs(m.createdAt)).slice(0, 7) > pm));          // not for months before they joined
       const paidS = (await q('ledger', W('kind', '==', 'expense'), W('category', '==', 'Staff salary'))).filter(x => x.salMonth === pm);
       const left = mem.filter(m => !paidS.some(x => x.staffUid === m.id));
       if (left.length) wpush('salpay', 'sal-' + pm, 'Payments due', `Pay ${monthLabel(pm)} salary (${whenTxt(due)}): ${left.map(m => fullName(m)).join(', ')}`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'salary', month:pm}}); } catch(e){} } }
@@ -148,7 +149,7 @@ async function otSet(docId, id, done){
     info(done ? 'Closed for everyone in the organization.' : 'Reopened.');
   } catch(e){ info('Could not save: ' + errText(e)); }
 }
-const isOwnerLike = () => { const oc = orgCtx(); return !!(oc && !oc.support && (isAdminRole(oc.role) || (oc.me && oc.me.isChief) || cl.doctors.some(d => d.type === 'chief' && d.memberUid === cloud.uid))); };
+const isOwnerLike = () => { const oc = orgCtx(); return !!(oc && !oc.support && (isAdminRole(oc.role) || (oc.me && oc.me.isChief))); };
 let chiefChecked = false;
 async function ensureChiefFlag(){            // the Chief doctor's login is marked so the rules can show them owner reminders
   if (chiefChecked) return; chiefChecked = true;

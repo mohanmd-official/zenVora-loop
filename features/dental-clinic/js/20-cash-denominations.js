@@ -58,14 +58,14 @@ async function savePaymentDoc(x, billId, billUpd){
   if (billId) b.update(cDoc('bills', billId), Object.assign({}, billUpd, {lastPay:ref.id}));   // the bill's paid total moves with the payment, in one write
   if (x.cash && x.cash.petty > 0) b.set(cDoc('ledger', 'chg-' + ref.id), {kind:'pettyspend', change:true, paymentId:ref.id, date:x.date, mode:'cash', amount:x.cash.petty,
     note:`Change given to ${x.patientName} (${x.receiptNo})`, by:cloud.user.email || '', at:Date.now()});
-  await b.commit();
+  await b.commit(); accDirty();
   return ref;
 }
 async function deletePaymentDoc(id, x){
   const {F, fs} = cloud, b = F.writeBatch(fs);
   b.delete(cDoc('payments', id));
   if (x && x.cash && x.cash.petty > 0) b.delete(cDoc('ledger', 'chg-' + id));          // the change goes back to the petty box
-  await b.commit();
+  await b.commit(); accDirty();
 }
 const cashLine = x => x && x.cash ? `Received ${inr(x.cash.inTotal)}${x.cash.change ? ` · change ${inr(x.cash.change)}${x.cash.xs && x.cash.xs.length ? ' (' + x.cash.xs.map(s => inr(s.amount) + ' from ' + s.name).join(', ') + (x.cash.outTotal ? ', ' + inr(x.cash.outTotal) + ' from the purse' : '') + ')' : ''}` : ''}` : '';
 // show / recount while typing (Bill after a visit: prefix vb, patient's Billing tab: py)

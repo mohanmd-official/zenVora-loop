@@ -1,0 +1,18 @@
+/* in-app dialogs: askDlg (questions) and the money form (payAsk) */
+.paydlg{border:1px solid var(--line);border-radius:22px;padding:18px 20px;width:min(420px,92vw);background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.paydlg::backdrop{background:rgba(10,40,36,.38);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}   /* same as the pop-ups (.ov) */
+.paydlg form{display:flex;flex-direction:column;gap:12px}
+.paydlg h3{margin:0;font-size:16px}
+.paydlg label,.paydlg .paydlg-l{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0}
+.paydlg input{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;background:var(--paper);color:var(--ink)}
+.paydlg-m{display:flex;flex-wrap:wrap;gap:6px}
+.paydlg-m button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;height:34px;padding:0 14px;cursor:pointer;font-size:13px}
+.paydlg-m button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:600}
+.paydlg-e{margin:0;color:#DC2626;font-size:13px}
+.paydlg-e:empty{display:none}
+.paydlg-f{display:flex;justify-content:flex-end;gap:8px}
+.paydlg input[name="amt"]{font-size:18px;font-weight:600}
+.askdlg p{margin:0;font-size:13.5px;color:var(--muted)}
+.askdlg .paydlg-e:empty{display:none}
+.askdlg .paydlg-e{color:#DC2626;font-size:13px}
+.askdlg button.primary.danger{background:#DC2626;border-color:#DC2626;color:#fff}

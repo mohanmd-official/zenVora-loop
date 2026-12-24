@@ -1,16 +1,7 @@
 /* money forms and tables */
-.paydlg{border:1px solid var(--line);border-radius:22px;padding:18px 20px;width:min(420px,92vw);background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.25)}
-.paydlg::backdrop{background:rgba(10,30,28,.45)}
-.paydlg form{display:flex;flex-direction:column;gap:12px}
-.paydlg h3{margin:0;font-size:16px}
-.paydlg label,.paydlg .paydlg-l{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0}
-.paydlg input{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;background:var(--paper);color:var(--ink)}
-.paydlg-m{display:flex;flex-wrap:wrap;gap:6px}
-.paydlg-m button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;height:34px;padding:0 14px;cursor:pointer;font-size:13px}
-.paydlg-m button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:600}
-.paydlg-e{margin:0;color:#DC2626;font-size:13px}
-.paydlg-e:empty{display:none}
-.paydlg-f{display:flex;justify-content:flex-end;gap:8px}
 .saltbl .sr-more summary{margin-top:2px}
 .saltbl td,.saltbl th{padding-left:8px;padding-right:8px}
-.saltbl td:first-child,.saltbl .rn + td{white-space:normal;min-width:150px}
+.saltbl td:first-child{white-space:normal;min-width:150px}
+.saltbl button.salpay{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:999px;padding:4px 14px;font-weight:600}
+.mr-err{color:var(--high);font-size:12px;margin:4px 0 2px;text-transform:none;letter-spacing:0}
+.upill.wraps{white-space:normal;max-width:100%;line-height:1.4;text-align:left}

@@ -19,7 +19,7 @@ const CPERMS = [
 const PAY = () => ZL.api('payroll');
 const CPRESETS = [
   ['receptionist', 'Receptionist', ['patients', 'appointments', 'petty']],
-  ['frontdesk', 'Front desk + billing', ['patients', 'appointments', 'billing', 'petty', 'tally']],
+  ['frontdesk', 'Front desk + billing', ['patients', 'appointments', 'billing', 'petty']],
   ['doctor', 'Doctor', ['patients', 'appointments', 'treatments']],
   ['accountant', 'Accountant', ['billing', 'accounts', 'petty', 'tally', 'reports', 'doctorReports']],
   ['all', 'Full clinic access', CPERMS.map(p => p[0])],
@@ -106,7 +106,7 @@ const CMODS = [['tally', 'Daily tally', 'End-of-day cash count, cash notes (deno
   ['assists', 'Patient assists', 'Assistants on each treatment, doctor approvals and incentives']];
 const modOn = k => ((cl.settings || {}).mods || {})[k] !== false;
 const CSECS = [['patients', 'Patients', () => can('patients') || can('treatments') || can('billing')], ['appointments', 'Appointments', () => can('appointments') || can('treatments')],
-  ['accounts', 'Accounts', () => can('accounts') || can('petty') || can('tally') || isOwnerLike()], ['reports', 'Reports', () => can('reports') || can('doctorReports')], ['assists', 'Patient assists', () => !!(orgCtx() && !orgCtx().support) && modOn('assists')], ['setup', 'Clinic setup', () => can('setup')]];
+  ['accounts', 'Accounts', () => accTabs().length > 0], ['reports', 'Reports', () => can('reports') || can('doctorReports')], ['assists', 'Patient assists', () => !!(orgCtx() && !orgCtx().support) && modOn('assists')], ['setup', 'Clinic setup', () => can('setup')]];
 
 function renderClinic(){
   const oc = orgCtx(); if (!oc || !feat('clinic') || window.__ordDrag || window.__apDrag) return;

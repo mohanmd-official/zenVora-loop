@@ -20,7 +20,8 @@ function clSetup(){
   const tabBar = `<div class="clhead"><h2>Clinic setup</h2></div>
     <div class="cs-tabs">${tabs.map(([k, l]) => `<button data-cstab="${k}" aria-pressed="${cs.tab === k}">${l}${k === 'org' && (orgView.reqs || []).some(r => r.status === 'pending') ? ' •' : ''}</button>`).join('')}</div>`;
   if (csOrgTab(cs.tab)) return `${tabBar}<div class="as-card cs-card orgbody">${orgHostHtml(cs.tab)}</div>`;
-  if (isOwner() && !cl.members && !cl.mLoading){ cl.mLoading = true; cloud.F.getDocs(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members')).then(qs => { cl.members = docsOf(qs).filter(m => !m.removed && m.active && !noLogin(m)); cl.mLoading = false; if (cl.sec === 'setup') renderClinic(); }).catch(() => { cl.mLoading = false; }); }
+  if (isOwner() && !cl.mLoading){ cl.mLoading = true;                    // one live listener: people added or changed later appear without a reload
+    cl.unsub.push(cloud.F.onSnapshot(cloud.F.collection(cloud.fs, 'orgs', orgCtx().orgId, 'members'), qs => { cl.members = docsOf(qs).filter(m => !m.removed && m.active && !noLogin(m)); if (state.settings.view === 'clinic' && cl.sec === 'setup' && !csOrgTab(cs.tab)) renderClinic(); }, () => {})); }
   if (asOwner() && modOn('assists')){
     if (!cl.asRates && !cl.asRLoad){ cl.asRLoad = true; cloud.F.getDoc(cDoc('assistPay', 'rates')).then(s => { cl.asRates = (s.exists() && s.data().rates) || {}; cl.asRLoad = false; if (cl.sec === 'setup') renderClinic(); }).catch(() => { cl.asRates = {}; cl.asRLoad = false; }); }
     if (!cl.dir) asStaff().then(() => { if (cl.sec === 'setup') renderClinic(); });
@@ -88,6 +89,8 @@ function csIncentives(){
   return `${csSearch()}<div class="cs-list">${L.map(t => { const v = cs.d['r:' + t.id];
     return `<div class="cs-row cs-rate" data-csid="r:${esc(t.id)}"><b>${esc(t.name)}</b><input data-csk="rate" inputmode="numeric" aria-label="₹ per tooth for ${esc(t.name)}" value="${esc(v !== undefined ? v.rate : +cl.asRates[t.id] || 0)}"></div>`; }).join('') || '<p class="stat">Nothing matches.</p>'}</div>`;
 }
+// a new doctor starts with the first colour nobody has
+const nextDocColor = () => { const used = new Set(cl.doctors.map(d => String(docColor(d.id)).toUpperCase())); return DOC_COLORS.find(c => !used.has(c)) || DOC_COLORS[cl.doctors.length % DOC_COLORS.length]; };
 /* the small dialog: add / edit a doctor, treatment or medicine */
 function csDialog(){
   const [kind, id] = cs.dlg.split(':'), opt = (L, cur) => L.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
@@ -96,7 +99,7 @@ function csDialog(){
   if (kind === 'doc'){ x = cl.doctors.find(d => d.id === id); title = x ? 'Edit ' + x.name : 'Add doctor';
     fields = `${inp('Name', 'Name', x ? x.name : '', ' placeholder="Dr. …"')}<label>Type<select id="csdType">${opt(Object.entries(DTYPE), x ? x.type || 'primary' : 'primary')}</select></label>
       ${inp('Spec', 'Specialty', x ? x.specialty : '', ' placeholder="e.g. Endodontist"')}${inp('Phone', 'Phone', x ? x.phone : '', ' inputmode="tel"')}
-      <label>Colour<input type="color" id="csdColor" value="${esc(x ? docColor(x.id) : '#1B7348')}"></label>
+      <label>Colour<input type="color" id="csdColor" value="${esc(x ? docColor(x.id) : nextDocColor())}"></label>
       ${cl.members ? `<label>Login<select id="csdLogin"><option value="">— none —</option>${opt(cl.members.map(m => [m.id, fullName(m)]), x ? x.memberUid || '' : '')}</select></label>` : ''}`; }
   if (kind === 'type'){ x = cl.types.find(t => t.id === id); title = x ? 'Edit treatment' : 'Add treatment';
     fields = `<div class="full">${inp('Name', 'Treatment', x ? x.name : '', ' placeholder="e.g. Root canal (RCT)"')}</div>${inp('Cost', 'Default price (₹)', x ? +x.cost || 0 : '', ' inputmode="numeric"')}
@@ -116,6 +119,8 @@ async function csDlgSave(){
       const x = {name, type:val('Type'), specialty:val('Spec'), phone:val('Phone'), color:val('Color')}; if ($('#csdLogin')) x.memberUid = val('Login');
       if (id) await F.updateDoc(cDoc('doctors', id), x); else await F.addDoc(cCol('doctors'), Object.assign(x, {active:true, createdAt:Date.now()}));
       const m = (cl.members || []).find(y => y.id === x.memberUid);
+      // the rules (and so the menus) know the Chief doctor by this mark on their login
+      if (m && x.type === 'chief' && isOwner() && !m.isChief) await F.updateDoc(cloud.F.doc(cloud.fs, 'orgs', orgCtx().orgId, 'members', m.id), {isChief:true}).then(() => { m.isChief = true; }).catch(() => {});
       if (m && x.type === 'chief' && isOwner() && !(m.perms || {}).assistApprove){ await F.updateDoc(cloud.F.doc(cloud.fs, 'orgs', orgCtx().orgId, 'members', m.id), {perms:Object.assign({}, m.perms || {}, {assistApprove:true})}); m.perms = Object.assign({}, m.perms, {assistApprove:true}); }
     }
     if (kind === 'type'){

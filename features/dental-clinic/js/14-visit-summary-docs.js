@@ -52,7 +52,7 @@ function medRow(i, m){
   // a saved medicine keeps its own price (it may have been changed on the bill screen): the list price applies only to a new choice
   const meds = (cl.meds || []).filter(x => x.active !== false || (m && x.id === m.medId)).map(x => m && x.id === m.medId && m.unitPrice != null ? Object.assign({}, x, {price:+m.unitPrice || 0}) : x), d = (m && m.dose) || {};
   return `<div class="mrow" data-mr="${i}"${m ? ` data-tid="${esc(m.id)}"` : ''}>
-    <div class="sr-main"><select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr2(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select><b data-mf="cost" class="num">${m ? inr2(m.cost) : '₹0'}</b><button type="button" class="danger" data-mrdel title="Remove">✕</button></div>
+    <div class="sr-main"><select data-mf="med" class="srch"><option value="">— Medicine —</option>${meds.map(x => `<option value="${esc(x.id)}" data-name="${esc(x.name)}" data-price="${+x.price || 0}" data-unit="${esc(x.unit || 'Tablet')}"${m && x.id === m.medId ? ' selected' : ''}>${esc(x.name)} · ${inr2(x.price)}/${esc((x.unit || 'Tablet').toLowerCase())}</option>`).join('')}</select><b data-mf="cost" class="num">${m ? inr2(m.cost) : '₹0'}</b><button type="button" class="danger" data-mrdel title="Remove">✕</button></div>
     <details class="sr-more"${m ? '' : ' open'}><summary>${m ? esc([DOSE.filter(([k]) => d[k]).map(([, l]) => l).join('-'), m.days ? m.days + ' days' : '', m.qty ? 'qty ' + m.qty : ''].filter(Boolean).join(' · ') || 'Dose, days, quantity') : 'Dose, days, quantity'}</summary><div class="sr-det">
     <span class="dose">${DOSE.map(([k, l]) => `<label title="${l}"><input type="checkbox" data-mf="${k}"${d[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}</span>
     <input type="number" data-mf="days" min="1" max="120" value="${m ? +m.days || '' : ''}" placeholder="Days" title="How many days">
@@ -95,6 +95,9 @@ async function clSaveSummary(){
   const noTr = !!($('#smNoTr') && $('#smNoTr').checked), noMed = !!($('#smNoMed') && $('#smNoMed').checked), noCost = noTr && noMed;
   const notes = ($('#smNotes') || {}).value.trim(), skipDesc = !noCost && !!($('#smSkipDesc') && $('#smSkipDesc').checked);
   if (noCost && !notes) return info('No treatment and no medicine: write the description of what was done.');
+  // a treatment or medicine typed but not picked from the list is never dropped: an exact name is taken, anything else stops the save
+  if (w) for (const [off, rowsSel, pick, msg] of [[noTr, '#smRows [data-sr]', '[data-sf="type"]', PICK_TREATMENT], [noMed, '#smMeds [data-mr]', '[data-mf="med"]', PICK_MEDICINE]])
+    if (!off) for (const r of document.querySelectorAll(rowsSel)) if (srchUnpicked(r.querySelector(pick), msg, !!r.dataset.tid)) return;   // ✕ removes a row
   const rows = w && !noTr ? [...document.querySelectorAll('#smRows [data-sr]')].map(r => { const v = k => r.querySelector(`[data-sf="${k}"]`).value; return {tid:r.dataset.tid || '', uids:[...new Set([...r.querySelectorAll('[data-asel]')].map(c => c.value).filter(Boolean))], typeId:v('type'), tooth:v('tooth').trim(), doctorId:v('doc'), costRaw:v('cost').trim(), cost:parseAmt(v('cost')) || 0, bad:['cost', 'disc', 'fee'].some(k => isNaN(parseAmt(v(k)))), discount:rowDisc(r), discPct:v('dtype') === 'pct' ? Math.min(100, parseAmt(v('disc')) || 0) : 0, status:v('status'), fee:parseAmt(v('fee')) || 0}; }) : [];
   const filled = rows.filter(r => r.typeId);
   if (w && toBill && !noTr && !filled.length) return info('Add the treatment done with its cost, or tick "No treatment".');
@@ -113,7 +116,8 @@ async function clSaveSummary(){
     if (S.checking) return; S.checking = true;
     const clash = apClash(await dayAppts(nd), a.doctorId, nt, a.duration, a.id); S.checking = false;
     if (cl.sum !== S) return;
-    if (clash && !confirm(`${dName(a.doctorId)} already has ${clash.patientName} on ${fmtShort(nd)} at ${hm12(clash.time)}. Book anyway?`)) return;
+    if (clash && !await askDlg({title:'Book anyway?', text:`${dName(a.doctorId)} already has ${clash.patientName} on ${fmtShort(nd)} at ${hm12(clash.time)}.`, ok:'Book anyway'})) return;
+    if (cl.sum !== S) return;
   }
   try {
     if (w){
@@ -133,6 +137,7 @@ async function clSaveSummary(){
         if (m.tid) await F.updateDoc(cDoc('treatments', m.tid), d); else await F.addDoc(cCol('treatments'), Object.assign({}, base, d, {tooth:'', notes:'', createdAt:now, by}));
       }
     }
+    if (w) accDirty();                  // consultant fees come from these
     if (w && saved.length && modOn('assists')) try { await syncTreatmentAssists(a, saved); } catch(e){ info('Saved, but the assistants could not be recorded: ' + errText(e)); }
     const upd = notes ? {summaryPending:false, summary:{notes, by, at:now}} : {summaryPending:true, skippedBy:by};
     Object.assign(upd, {noTr, noMed, noCost});
