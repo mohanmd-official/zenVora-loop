@@ -171,12 +171,8 @@ $('#clBody').addEventListener('change', async e => {
   if (t.id === 'vOnly'){ cl.acc.vonly = t.value; renderClinic(); }
   if (t.id === 'stLogo' && t.files[0]){ try { const logo = await logoFromFile(t.files[0]); await F.updateDoc(cloud.F.doc(cloud.fs, 'orgs', orgCtx().orgId), {logo}); info('Logo updated.'); } catch(err){ info(errText(err)); } return; }
   if (t.id === 'tfDoc'){ const dd = cl.doctors.find(x => x.id === t.value), f = $('#tfFeeWrap'); if (f) f.hidden = !(dd && dd.type === 'consultant'); }
-  if (t.matches('[data-rpgroup]')){ const o = cl.rep; o.group = t.value;
-    if (o.group === 'month' && o.from.slice(0, 7) === o.to.slice(0, 7)){ o.from = todayKey.slice(0, 4) + '-01-01'; o.to = todayKey; o.preset = ''; }
-    if (o.group === 'year' && o.from.slice(0, 4) === o.to.slice(0, 4)){ o.from = (+todayKey.slice(0, 4) - 4) + '-01-01'; o.to = todayKey; o.preset = ''; }
-    document.activeElement.blur(); return renderClinic(); }
-  if (t.matches('[data-rpmode]')){ cl.rep.mode = t.value; document.activeElement.blur(); return renderClinic(); }
-  if (t.matches('[data-rpdoc]')){ cl.rep.dfil = t.value; document.activeElement.blur(); return renderClinic(); }
+  if (t.matches('[data-rpdoc]')){ cl.rep.dfil = t.value; cl.rep.open = ''; document.activeElement.blur(); return renderClinic(); }
+  if (t.matches('[data-rpf],[data-rpt]')){ const o = cl.rep, f = $('[data-rpf]').value, to = $('[data-rpt]').value; if (!f || !to) return; [o.from, o.to] = f > to ? [to, f] : [f, to]; o.open = ''; return renderClinic(); }
   try {
     if (t.matches('[data-cmamt],[data-asrate],[data-asunit],[data-medprice],[data-tycost]') && isNaN(parseAmt(t.value))) return info('Enter a number, e.g. 6000 or 4500.50.');
     if (t.matches('[data-tst]')){ await F.updateDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid), {status:t.value}); accDirty(); }
@@ -269,20 +265,10 @@ $('#clBody').addEventListener('click', async e => {
   const ad = t.closest('[data-ad]'); if (ad){ const n = +ad.dataset.ad; cl.aDate = n ? shiftDay(cl.aDate, n * (cl.aMode === 'week' ? 7 : 1)) : todayKey; return renderClinic(); }
   const am = t.closest('[data-am]'); if (am){ cl.aMode = am.dataset.am; return renderClinic(); }
   const gd = t.closest('[data-goday]'); if (gd){ cl.aDate = gd.dataset.goday; cl.aMode = 'day'; return renderClinic(); }
-  const rp = t.closest('[data-rp]'); if (rp){ const o = cl.rep; o.preset = 'today'; o.group = 'day'; [o.from, o.to] = presetRange(); return renderClinic(); }
-  const rps = t.closest('[data-rpshift]'); if (rps){ const o = cl.rep, n = +rps.dataset.rpshift;
-    if (o.group === 'month' || o.group === 'year'){ const step = o.group === 'year' ? 12 : Math.max(1, (+o.to.slice(0, 4) - +o.from.slice(0, 4)) * 12 + (+o.to.slice(5, 7) - +o.from.slice(5, 7)) + 1);
-      const f = mShift(o.from.slice(0, 7), n * step) + '-01', e = mEnd(mShift(o.to.slice(0, 7), n * step)); o.from = f; o.to = e > todayKey ? todayKey : e; }
-    else { const span = days(o.from, o.to).length || 1; o.from = shiftDay(o.from, n * span); o.to = shiftDay(o.to, n * span); if (o.to > todayKey){ o.to = todayKey; if (o.from > todayKey) o.from = todayKey; } }
-    o.preset = o.from === todayKey && o.to === todayKey ? 'today' : ''; return renderClinic(); }
-  if (t.closest('[data-rpgo]')){ const rg = t.closest('[data-range]'), o = cl.rep, f = rg.querySelector('[data-rf]').value, to = rg.querySelector('[data-rt]').value;
-    if (!f || !to) return info('Choose both dates.'); if (f > to) return info('"From" must be on or before "To".');
-    o.from = f; o.to = to > todayKey ? todayKey : to; o.preset = f === todayKey && to === todayKey ? 'today' : ''; return renderClinic(); }
-  const rpv = t.closest('[data-rpv]'); if (rpv){ cl.rep.view = rpv.dataset.rpv; return renderClinic(); }
-  const dr = t.closest('[data-drill]'); if (dr){ const o = cl.rep, k = dr.dataset.drill;
-    if (k.length === 7){ o.from = k + '-01'; o.to = mEnd(k) > todayKey ? todayKey : mEnd(k); o.group = 'day'; }
-    else { o.from = k + '-01-01'; o.to = k + '-12-31' > todayKey ? todayKey : k + '-12-31'; o.group = 'month'; }
-    o.preset = ''; return renderClinic(); }
+  const rpp = t.closest('[data-rpp]'); if (rpp){ const o = cl.rep; o.preset = rpp.dataset.rpp; o.open = ''; if (o.preset !== 'custom'){ o.anchor = todayKey; [o.from, o.to] = repRange(o.preset, todayKey); } return renderClinic(); }
+  const rps = t.closest('[data-rpshift]'); if (rps){ repShift(+rps.dataset.rpshift); cl.rep.open = ''; return renderClinic(); }
+  const rpw = t.closest('[data-rpvw]'); if (rpw){ cl.rep.vw = Object.assign({}, cl.rep.vw, {[cl.rep.kind]:rpw.dataset.rpvw}); cl.rep.open = ''; const el = $('#repOut'); if (el) el.innerHTML = clReportHtml(); return; }
+  const rpo = t.closest('[data-rpo]'); if (rpo){ cl.rep.open = cl.rep.open === rpo.dataset.rpo ? '' : rpo.dataset.rpo; const el = $('#repOut'); if (el) el.innerHTML = clReportHtml(); return; }
   const cmb = t.closest('[data-closem]'); if (cmb){ const pm = cmb.dataset.closem; if (!confirm(`Close the accounts for ${monthLabel(pm)}? This tells the team the month is checked and done.`)) return;
     const m = ameta(); m.closed = Object.assign({}, m.closed || {}, {[pm]:{by:cloud.uid, name:fullName(orgCtx().me) || '', at:Date.now()}});
     try { await saveAMeta(m); cl.ameta = m; info(`${monthLabel(pm)} accounts closed.`); clinicSync(true); } catch(err){ info(errText(err)); } return renderClinic(); }
@@ -295,10 +281,9 @@ $('#clBody').addEventListener('click', async e => {
     if (bill) Object.assign(a, {tab:bill.toLowerCase(), billAdd:true, pre}); else Object.assign(a, {tab:['expenses', 'clinic'].includes(a.tab) ? a.tab : 'clinic', exAdd:true, pre});
     cl.clear = true; renderClinic(); const fm = $('#accExpForm'); if (fm) fm.scrollIntoView({block:'nearest'}); return; }
   const vb = t.closest('[data-vbill]'); if (vb){ const v = cl.acc.d.vendors.find(x => x.id === vb.closest('[data-ven]').dataset.ven); cl.acc.tab = 'expenses'; cl.acc.pre = {vendorId:v.id, category:v.type === 'Other' ? (expCats()[0] || '') : v.type, note:v.name + ' bill'}; return renderClinic(); }
-  const rk = t.closest('[data-rk]'); if (rk){ cl.rep.kind = rk.dataset.rk; cl.rep.doc = ''; return renderClinic(); }
-  const rd = t.closest('[data-repdoc]'); if (rd){ cl.rep.doc = rd.dataset.repdoc; const el = $('#repOut'); if (el){ el.innerHTML = clReportHtml(); numberTables(el); } return; }
-  if (t.closest('[data-repcsv]') && repCsv){ download(new Blob([csvText(repCsv)], {type:'text/csv'}), `${slugify(orgCtx().org.name)}-${cl.rep.kind}-${cl.rep.from}-to-${cl.rep.to}.csv`); return; }
-  if (t.closest('[data-repprint]')){ const el = $('#repOut').cloneNode(true); el.querySelectorAll('button,.rbar').forEach(b => b.remove()); return printDoc(el.querySelector('strong') ? el.querySelector('strong').textContent : 'Report', `<p>${esc(el.querySelector('.stat') ? el.querySelector('.stat').textContent : '')}</p>` + el.innerHTML.replace(/class="[^"]*"/g, '')); }
+  const rk = t.closest('[data-rk]'); if (rk){ cl.rep.kind = rk.dataset.rk; cl.rep.open = ''; return renderClinic(); }
+  if (t.closest('[data-repcsv]') && repCsv){ t.closest('details').open = false; download(new Blob([csvText(repCsv)], {type:'text/csv'}), `${slugify(orgCtx().org.name)}-${cl.rep.kind}-${cl.rep.kind === 'outstanding' ? todayKey : cl.rep.from + '-to-' + cl.rep.to}.csv`); return; }
+  if (t.closest('[data-repprint]') && repCsv){ t.closest('details').open = false; const [h, ...rows] = repCsv; return printDoc(repTitle, `<h2>${esc(repTitle)}</h2><table><thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x == null ? '' : String(x))}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
   const ph = t.closest('[data-ph]');
   if (ph && !t.closest('[data-phdel]')) return clViewPhoto(ph.dataset.ph);
   try {
@@ -564,3 +549,6 @@ function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true,
     document.body.appendChild(d); d.showModal();
   });
 }
+
+/* a ⋯ menu closes when you tap anywhere else */
+document.addEventListener('click', e => document.querySelectorAll('details.cmenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }), true);
