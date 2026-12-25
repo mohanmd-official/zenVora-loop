@@ -1,14 +1,16 @@
 /* ---------- Accounts ----------
+   Five tabs (ACC_GROUPS), each with chips; a chip is a "page" (cl.acc.tab, also the address #/clinic/accounts/<page>).
    Income  = patient payments + any manual / past income entries.
    Clinic expenses = expenses (incl. lab & material bills) + consultant fees from treatments.
    Petty cash is a separate purse (24-petty-cash).
    Daily tally = checking the day's expected total of each payment mode and acknowledging it (09-accounts-daily-tally). */
-const VENDOR_TYPES = ['Lab', 'Materials', 'Other'];
+const VENDOR_TYPES = ['Lab', 'Materials', 'Pharma', 'Other'];
+const BILL_TYPES = ['Lab', 'Materials', 'Pharma'];      // vendor types with their own page: their bills count under that type
 const defaultAMeta = () => ({cats:[], commitments:[{id:'rent', name:'Rent', amount:0}]});
 const ameta = () => { const m = Object.assign(defaultAMeta(), cl.ameta || {}); m.commitments = (m.commitments || []).filter(c => c.id !== 'petty'); m.cats = m.cats || []; return m; };
-const expCats = () => { const m = ameta(); return [...new Set(m.commitments.map(c => c.name).concat(m.cats, ['Lab', 'Materials']))]; };
+const expCats = () => { const m = ameta(); return [...new Set(m.commitments.map(c => c.name).concat(m.cats, BILL_TYPES))]; };
 /* ----- payment tracking: every obligation has a service month; it is due on day N (Commitments & categories, default 15) of the NEXT month ----- */
-const MODULE_CATS = ['Lab', 'Materials', 'Consultant fees', 'Staff salary'];        // these have their own pages; Clinic expenses only shows them
+const MODULE_CATS = ['Lab', 'Materials', 'Pharma', 'Consultant fees', 'Staff salary'];        // these have their own pages; Clinic expenses only shows them
 const OTHER_CATS = ['Rent', 'Electricity (EB)', 'Clinic loan', 'Internet & phone', 'Water & utilities', 'Maintenance & repairs', 'Miscellaneous'];
 const otherCats = () => { const m = ameta(); return [...new Set(m.commitments.map(c => c.name).concat(OTHER_CATS, m.cats))].filter(c => !MODULE_CATS.includes(c)); };
 const dueDayOf = () => Math.min(28, Math.max(1, Math.round(+ameta().dueDay || 15)));
@@ -59,19 +61,25 @@ async function salMirrorSync(){
   } catch(e){ cl.coOrg = ''; console.warn('cash salary entries', e.code || e.message); }
 }
 const isOwner = () => { const oc = orgCtx(); return !!(oc && !oc.support && isAdminRole(oc.role)); };
-function commitStatus(mk, led){
+/* salaries and consultant fees come from their own pages: a commitment typed for them is never "due" here */
+const ownPageCommit = c => /^\s*((staff\s+)?salar(y|ies)|consultants?(\s+fees?)?)\s*$/i.test(c.name || '');
+const catKey = s => String(s || '').trim().toLowerCase();
+function commitStatus(mk, led, vens = (cl.acc.d || {}).vendors || []){
   const due = dueFor(mk);
-  return ameta().commitments.map(c => {
-    const xs = led.filter(x => svcMonth(x) === mk && x.kind === 'expense' && x.category === c.name);
+  const cat = x => x.vendorId ? catOf(x, vens.find(v => v.id === x.vendorId) || {}) : x.category;     // a bill counts under its vendor's type
+  return ameta().commitments.filter(c => !ownPageCommit(c)).map(c => {
+    const xs = led.filter(x => svcMonth(x) === mk && x.kind === 'expense' && catKey(cat(x)) === catKey(c.name));
     const done = xs.length > 0, pre = preOrg(mk), late = !done && !pre && todayKey > due;
     return {c, done, late, pre, due, amt:paidSum(xs), unpaid:xs.filter(x => x.paid === false)};
   });
 }
-const ACC_TABS = [['overview', 'Overview', 'accounts'], ['tally', 'Daily tally', 'tally'], ['expenses', 'Clinic expenses', 'accounts'], ['petty', 'Petty cash', 'petty'],
-  ['lab', 'Lab', 'accounts'], ['materials', 'Materials', 'accounts'], ['consultants', 'Consultants', 'accounts'], ['salary', 'Staff salary', 'accounts'], ['setup', 'Commitments & categories', 'accounts'], ['import', 'Past data & audit', 'accounts']];
+const ACC_TABS = [['overview', 'Overview', 'accounts'], ['tally', 'Daily tally', 'tally'], ['expenses', 'All', 'accounts'], ['clinic', 'Clinic', 'accounts'], ['petty', 'Petty cash', 'petty'],
+  ['lab', 'Lab', 'accounts'], ['materials', 'Materials', 'accounts'], ['pharma', 'Pharma', 'accounts'], ['consultants', 'Consultants', 'accounts'], ['salary', 'Staff salary', 'accounts'], ['setup', 'Commitments & categories', 'accounts'], ['import', 'Past data & audit', 'accounts']];
+const ACC_GROUPS = [['overview', 'Overview', ['overview']], ['expenses', 'Expenses', ['expenses', 'clinic', 'lab', 'materials', 'pharma']], ['cash', 'Cash', ['tally', 'petty']],
+  ['people', 'People', ['consultants', 'salary']], ['setup', 'Setup', ['setup', 'import']]];
 // the Chief doctor (not an admin) gets Consultants only when they can also read the treatments it is worked out from (rules)
 const consultSee = () => !!(can('accounts') || (isOwnerLike() && ['treatments', 'billing', 'reports', 'doctorReports'].some(can)));
-const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'consultants', 'salary'].includes(t[0]) || modOn(t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && consultSee()));
+const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'pharma', 'consultants', 'salary'].includes(t[0]) || modOn(t[0] === 'pharma' ? 'materials' : t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && consultSee()));
 /* Salary payment rows (staff name + amount) are the Owner / Account Manager's only: the rules refuse anyone else a query that could
    return one. Everyone else asks by kind (expenses by category, never 'Staff salary') and filters dates here, so no composite index. */
 const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cashout'];
@@ -114,7 +122,7 @@ function clAccLoad(){
     jobs.expAll = ledQ([['kind', '==', 'expense']]);
   }
   if (a.tab === 'import' && can('accounts')) jobs.audit = auditQ().catch(() => []);
-  if (['salary', 'expenses'].includes(a.tab) && !!PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()) jobs.staff = loadStaffPay(a.month).catch(() => null);
+  if (['salary', 'expenses', 'clinic'].includes(a.tab) && !!PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()) jobs.staff = loadStaffPay(a.month).catch(() => null);
   if (full && a.tab === 'consultants') jobs.mAppts = q('appointments', W('date', '>=', a.month + '-01'), W('date', '<=', mEnd(a.month))).catch(() => []);   // Accounts-only users may not read appointments
   if (full || can('petty')){ jobs.pin = q('ledger', W('kind', '==', 'petty')); jobs.pout = q('ledger', W('kind', '==', 'pettyspend')); }
   if (a.tab === 'tally' && (full || can('tally'))){
@@ -149,18 +157,21 @@ function expSource(x){
   if (x.src === 'fee') return 'consult';
   if (x.kind === 'petty' || x.kind === 'pettyspend') return 'petty';
   if (x.staffUid || x.category === 'Staff salary') return 'salary';
-  if (x.vendorId){ const t = (vName(x.vendorId).type || x.category || ''); return t === 'Lab' ? 'lab' : t === 'Materials' ? 'materials' : 'other'; }
+  if (x.vendorId){ const t = (vName(x.vendorId).type || x.category || ''); return BILL_TYPES.includes(t) ? t.toLowerCase() : 'other'; }
   if (x.doctorId) return 'consult';
   return 'other';
 }
-const EXP_SRC = {lab:['Lab', 'lab'], materials:['Materials', 'materials'], consult:['Consultants', 'consultants'], salary:['Staff salary', 'salary'], petty:['Petty cash', 'petty'], other:['Other', 'expenses']};
+const EXP_SRC = {lab:['Lab', 'lab'], materials:['Materials', 'materials'], pharma:['Pharma', 'pharma'], consult:['Consultants', 'consultants'], salary:['Staff salary', 'salary'], petty:['Petty cash', 'petty'], other:['Clinic', 'clinic']};
+/* a vendor bill counts under its vendor's type, so changing a vendor's type moves its old bills with it
+   (a vendor moved to Other: its old Lab / Materials / Pharma bills are "Other") */
+const catOf = (x, v = x.vendorId ? vName(x.vendorId) : {}) => BILL_TYPES.includes(v.type) ? v.type : v.type && BILL_TYPES.includes(x.category) ? 'Other' : x.category;
 const pettyTopups = (led, mk) => led.filter(x => x.kind === 'petty' && !x.opening && svcMonth(x) === mk);
 function expensesOf(led, fees, mk, opt = {}){
   const inM = x => svcMonth(x) === mk;
   const rows = led.filter(x => x.kind === 'expense' && inM(x)).map(x => Object.assign({src:'ledger'}, x))
     .concat(fees.filter(x => (x.date || '').slice(0, 7) === mk).map(t => ({src:'fee', id:t.id, date:t.date, category:'Consultant fees', amount:+t.consultantFee, doctorId:t.doctorId, patientName:t.patientName, note:t.typeName, by:t.by})));
   if (opt.petty) rows.push(...pettyTopups(led, mk).map(x => Object.assign({src:'ledger', category:'Petty cash top-up', paid:true, mode:x.mode || 'cash'}, x, {from:x.source})));
-  rows.forEach(x => x.source = expSource(x));
+  rows.forEach(x => { x.source = expSource(x); if (x.vendorId) x.category = catOf(x); });
   return rows;
 }
 function monthNumbers(mk){
@@ -170,52 +181,78 @@ function monthNumbers(mk){
   return {income, expense, petty, net:income - expense - petty, exp};
 }
 function clAccounts(){
-  const a = cl.acc, tabs = accTabs();
-  if (!tabs.some(t => t[0] === a.tab)) a.tab = tabs[0][0];
+  const a = cl.acc, tabs = accTabs(), shown = tabs.map(t => t[0]);
+  const G = ACC_GROUPS.map(([g, l, ks]) => [g, l, ks.filter(k => shown.includes(k))]).filter(g => g[2].length);
+  // an address or tab may name a group (cash, people, setup): open its first page
+  if (!shown.includes(a.tab)) a.tab = (G.find(g => g[0] === a.tab) || [0, 0, [shown[0]]])[2][0];
   clAccLoad();
-  const d = a.d, monthly = !['tally', 'import'].includes(a.tab);
+  const d = a.d, monthly = !['tally', 'import'].includes(a.tab), cur = G.find(g => g[2].includes(a.tab));
   const head = `<div class="clhead"><h2>Accounts</h2>${monthly ? `<div class="mnav"><button data-am2="-1">‹</button><b>${esc(monthLabel(a.month))}</b><button data-am2="1"${a.month >= todayKey.slice(0, 7) ? ' disabled' : ''}>›</button></div>` : ''}</div>
-    <div class="htabs" data-ord="acc" data-ordattr="at" title="Drag a tab to put it where you like">${ordered('acc', tabs).map(([k, l]) => `<a draggable="true" data-at="${k}" href="#/clinic/accounts/${k}" class="${a.tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>`;
-  if (!d) return head + '<div class="empty">Loading…</div>';
-  if (d.err) return head + `<div class="auth-err">${esc(d.err)}</div>`;
-  let banner = '';
-  { const pm = mShift(todayKey.slice(0, 7), -1), cm = (ameta().closed || {})[pm];
-    if (canW('accounts') && !cm && remKind('tally') && !preOrg(pm)) banner += `<div class="nag${+todayKey.slice(8) > 5 ? ' late' : ''}">${+todayKey.slice(8) > 5 ? '⚠ ' : ''}${esc(monthLabel(pm))} accounts aren't closed yet (due by the 5th). Check its expenses, bills and tallies, then <button class="primary" data-closem="${pm}" style="padding:3px 10px;margin-left:6px">Close ${esc(parseDay(pm + '-01').toLocaleDateString([], {month:'long'}))} accounts</button></div>`;
-    else if (cm && a.month === pm) banner += `<div class="nag" style="border-color:var(--done)">✓ ${esc(monthLabel(pm))} accounts closed by ${esc(cm.name || '')} on ${esc(fmtShort(dayKey(cm.at)))}</div>`; }
-  // commitments: a month's reminder shows from the 1st of the next month (December's from 1 January, due by the 15th)
-  if (can('accounts') && d.led && monthly && remKind('money') && !preOrg(a.month)){
-    const cs = commitStatus(a.month, d.led), late = cs.filter(x => x.late), due = cs.filter(x => !x.done && !x.late);
-    banner += late.length ? `<div class="nag late">⚠ Overdue for ${esc(monthLabel(a.month))}: ${late.map(x => esc(x.c.name)).join(', ')}: these were due by ${esc(fmtLong(dueFor(a.month)))}.</div>`
-      : due.length && todayKey.slice(0, 7) > a.month ? `<div class="nag">${esc(monthLabel(a.month))} commitments due by ${esc(fmtLong(dueFor(a.month)))}: ${due.map(x => esc(x.c.name)).join(', ')}</div>` : '';
+    <div class="htabs" data-ord="accg" data-ordattr="at" title="Drag a tab to put it where you like">${ordered('accg', G).map(([g, l, ks]) => `<a draggable="true" data-at="${g}" href="#/clinic/accounts/${ks[0]}" class="${g === cur[0] ? 'on' : ''}">${l}</a>`).join('')}</div>`;
+  const chips = cur[2].length > 1 ? cur[2].map(k => `<a class="acc-chip${a.tab === k ? ' on' : ''}" data-at="${k}" href="#/clinic/accounts/${k}">${ACC_TABS.find(t => t[0] === k)[1]}</a>`).join('') : '';
+  const acts = d && !d.err ? accActions(d) : '';
+  const filt = d && !d.err && ['expenses', 'clinic'].includes(a.tab) ? filterChip() : '';
+  const bar = chips || acts || filt ? `<div class="acc-bar">${chips}${filt}<span class="sp"></span>${acts}</div>` : '';
+  if (!d) return head + bar + '<div class="empty">Loading…</div>';
+  if (d.err) return head + bar + `<div class="auth-err">${esc(d.err)}</div>`;
+  const salNote = !isOwner() && PAY() && feat('attendance') && ['overview', 'expenses', 'clinic', 'import'].includes(a.tab) ? '<p class="stat acc-i">ⓘ Staff salary is not included here: only the Account Manager and Owner see it.</p>' : '';
+  const note = accNotice(d, monthly);
+  return head + note + bar + (note ? '' : salNote) + ({overview:accOverview, tally:accTally, expenses:accExpenses, clinic:accExpenses, petty:accPetty, lab:() => accVendorTab('Lab'), materials:() => accVendorTab('Materials'), pharma:() => accVendorTab('Pharma'), consultants:accConsultants, salary:accSalary, setup:accSetup, import:accImport})[a.tab](d);
+}
+/* the page's own buttons, on the chip row */
+function accActions(d){
+  const a = cl.acc; if (!canW('accounts')) return '';
+  // one filled button per area: while a form is open its own submit button is the filled one
+  if (['expenses', 'clinic'].includes(a.tab)) return `<button class="${a.exAdd ? '' : 'primary'}" id="exAddBtn">${a.exAdd ? '✕ Close' : '+ Clinic expense'}</button>`;
+  const type = BILL_TYPES.find(t => t.toLowerCase() === a.tab); if (!type) return '';
+  const has = (d.vendors || []).some(v => v.type === type && v.active !== false);
+  const open = a.billAdd || a.venAdd || a.venEdit;
+  return `<button data-venadd>+ Vendor</button>${has ? `<button class="${open ? '' : 'primary'}" data-billadd>${a.billAdd ? '✕ Close' : `+ ${type} bill`}</button>` : ''}`;
+}
+/* one notice at a time, most urgent first: month not closed, commitments not entered, month closed */
+function accNotice(d, monthly){
+  const a = cl.acc, pm = mShift(todayKey.slice(0, 7), -1), cm = (ameta().closed || {})[pm];
+  if (canW('accounts') && !cm && remKind('tally') && !preOrg(pm)){ const late = +todayKey.slice(8) > 5;
+    return `<div class="acc-note${late ? ' late' : ''}"><span>${late ? '⚠ ' : ''}${esc(monthLabel(pm))} accounts aren't closed yet (due by the 5th). Check its expenses, bills and tallies first.</span><button data-closem="${pm}">Close ${esc(parseDay(pm + '-01').toLocaleDateString([], {month:'long'}))} accounts</button></div>`; }
+  // a month's reminder shows from the 1st of the next month; the Expenses pages list them in their own card
+  if (can('accounts') && d.led && monthly && !['expenses', 'clinic'].includes(a.tab) && remKind('money') && !preOrg(a.month) && todayKey.slice(0, 7) > a.month){
+    const miss = commitStatus(a.month, d.led).filter(x => !x.done);
+    if (miss.length){ const late = miss[0].late;
+      return `<div class="acc-note${late ? ' late' : ''}"><span>${late ? '⚠ ' : ''}${esc(monthLabel(a.month))}: ${miss.map(x => esc(x.c.name)).join(', ')} not entered yet (${late ? 'overdue, was ' : ''}due by ${esc(fmtDM(dueFor(a.month)))})</span><button data-at="clinic">Open Expenses</button></div>`; }
   }
-  if (!isOwner() && PAY() && feat('attendance') && ['overview', 'expenses', 'import'].includes(a.tab)) banner += '<p class="stat">Staff salary is not included here: only the Account Manager and Owner see it.</p>';
-  return head + banner + ({overview:accOverview, tally:accTally, expenses:accExpenses, petty:accPetty, lab:() => accVendorTab('Lab'), materials:() => accVendorTab('Materials'), consultants:accConsultants, salary:accSalary, setup:accSetup, import:accImport})[a.tab](d);
+  return cm && a.month === pm ? `<div class="acc-note ok"><span>✓ ${esc(monthLabel(pm))} accounts closed by ${esc(cm.name || '')} on ${esc(fmtShort(dayKey(cm.at)))}</span></div>` : '';
+}
+/* Overview: view only. Where this month's expenses came from, one row per source; tapping a row opens its page */
+function ovRows(N){
+  const shown = accTabs().map(t => t[0]), R = {};
+  const add = (key, name, group, page, v) => { const r = R[key] = R[key] || {name, from:`${group} · ${ACC_TABS.find(t => t[0] === page)[1]}`, at:shown.includes(page) ? page : 'expenses', v:0}; r.v += +v || 0; };
+  N.exp.forEach(x => { const k = x.source;
+    if (k === 'other') add('c:' + catKey(x.category), x.category || 'Other', 'Expenses', 'clinic', x.amount);
+    else add(k, EXP_SRC[k][0], ['salary', 'consult'].includes(k) ? 'People' : 'Expenses', EXP_SRC[k][1], x.amount); });
+  if (N.petty) add('petty', 'Petty cash', 'Cash', 'petty', N.petty);
+  return Object.values(R).filter(r => r.v).sort((x, y) => y.v - x.v);
 }
 function accOverview(d){
-  const a = cl.acc, N = monthNumbers(a.month), w = canW('accounts'), cs = commitStatus(a.month, d.led);
+  const a = cl.acc, N = monthNumbers(a.month), spent = N.expense + N.petty;
   const months = [...Array(6)].map((_, i) => mShift(a.month, i - 5)), series = months.map(m => Object.assign({m}, monthNumbers(m)));
   const max = Math.max(1, ...series.map(s => Math.max(s.income, s.expense + s.petty)));
-  const W = 900, H = 190, bw = 34, gap = W / 6;
-  const bars = series.map((s, i) => { const x = i * gap + gap / 2, hi = s.income / max * 140, he = (s.expense + s.petty) / max * 140, any = s.income || s.expense || s.petty;
-    return `<rect x="${x - bw - 2}" y="${160 - hi}" width="${bw}" height="${hi}" rx="4" fill="var(--done)"><title>Income ${inr(s.income)}</title></rect>
-      <rect x="${x + 2}" y="${160 - he}" width="${bw}" height="${he}" rx="4" fill="var(--high)"><title>Expenses ${inr(s.expense + s.petty)}</title></rect>
-      <text x="${x}" y="178" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(parseDay(s.m + '-01').toLocaleDateString([], {month:'short'}))}</text>
-      ${any ? `<text x="${x}" y="${Math.min(160 - hi, 160 - he) - 5}" text-anchor="middle" font-size="10.5" font-weight="650" fill="${s.net >= 0 ? 'var(--done)' : 'var(--high)'}">${s.net >= 0 ? '+' : '−'}${esc(inr(Math.abs(s.net)).slice(1))}</text>` : ''}`; }).join('');
-  const byCat = {}; N.exp.forEach(x => byCat[x.category || 'Other'] = (byCat[x.category || 'Other'] || 0) + (+x.amount || 0));
-  if (N.petty) byCat['Petty cash top-ups'] = N.petty;
-  const cats = Object.entries(byCat).sort((x, y) => y[1] - x[1]), ct = cats.reduce((s, x) => s + x[1], 0);
-  return `<div class="kpis">
+  const num = v => inr(Math.abs(v)).slice(1), mon = m => parseDay(m + '-01').toLocaleDateString([], {month:'short'});
+  // lakhs and crores also get a short form (8.4L, 1.3Cr); CSS shows it when the full figure would not fit (title = exact)
+  const short = v => { const n = Math.abs(v); return +(n / (n >= 1e7 ? 1e7 : 1e5)).toFixed(1) + (n >= 1e7 ? 'Cr' : 'L'); };
+  const amt = (v, sign = '') => Math.abs(v) < 1e5 ? sign + num(v) : `<span class="am${Math.abs(v) >= 1e6 ? ' wide' : ''}"><em class="f">${sign}${num(v)}</em><em class="c">${sign}${short(v)}</em></span>`;
+  const bar = (cls, label, v) => `<div class="ov-b ${cls}" style="--p:${(v / max).toFixed(4)}" title="${label} ${inr(v)}"><span>${v ? amt(v) : ''}</span><i></i></div>`;
+  const bars = series.map(s => { const e = s.expense + s.petty;
+    return `<div class="ov-m" data-m="${s.m}"><div class="ov-bars">${bar('inc', 'Income', s.income)}${bar('exp', 'Expenses', e)}</div><span class="ov-mn">${esc(mon(s.m))}</span><b class="ov-net${s.net < 0 ? ' neg' : ''}" title="Profit ${s.net < 0 ? '−' : ''}${inr(Math.abs(s.net))}">${s.income || e ? amt(s.net, s.net < 0 ? '−' : '+') : ''}</b></div>`; }).join('');
+  const rows = ovRows(N), top = Math.max(1, ...rows.map(r => r.v));
+  return `<div class="kpis ov-kpis">
       ${kpi('Income', inr(N.income), 'patient payments + other income')}
-      ${kpi('Clinic expenses', inr(N.expense + N.petty), plural(N.exp.length + pettyTopups(d.led, a.month).length, 'expense'), N.expense + N.petty ? 'neg' : '')}
-      ${kpi('Petty cash top-ups', inr(N.petty), `in Clinic expenses · box ${inr(d.pettyBal)}`)}
-      ${kpi('Net', (N.net < 0 ? '− ' : '') + inr(Math.abs(N.net)), N.net < 0 ? 'loss this month' : N.income ? `${Math.round(N.net / N.income * 100)}% margin` : 'no income yet', N.net < 0 ? 'neg' : 'pos')}</div>
-    <div class="acards">
-      <div class="box wide"><h3>Clinic performance <span class="sub">last 6 months · <i class="lg" style="background:var(--done)"></i>income <i class="lg" style="background:var(--high)"></i>expenses</span></h3>
-        <svg viewBox="0 0 ${W} ${H}" class="perf" role="img" aria-label="Income and expenses for the last 6 months"><line x1="0" y1="160" x2="${W}" y2="160" stroke="var(--line)"/>${bars}</svg></div>
-      <div class="box"><h3>Monthly commitments <span class="sub">${preOrg(a.month) ? 'before this clinic started here' : 'due by ' + esc(fmtLong(dueFor(a.month)))}</span></h3>
-        ${cs.map(x => `<div class="crow"><span class="cdot ${x.done ? 'ok' : x.late ? 'late' : ''}"></span><b>${esc(x.c.name)}</b><span class="stat">${x.done ? 'Entered ' + inr(x.amt) : x.c.amount ? 'Expected ' + inr(x.c.amount) : ''}</span><span class="sp"></span>
-          ${x.done ? '<span class="upill on">Done</span>' : w ? `<button class="${x.late ? 'primary' : ''}" data-commit="${esc(x.c.id)}">Enter now</button>` : x.pre ? '' : `<span class="upill ${x.late ? 'gone' : 'pend'}">${x.late ? 'Overdue' : 'Due'}</span>`}</div>`).join('') || '<div class="stat">No commitments set.</div>'}</div>
-      <div class="box"><h3>Where the money went</h3>
-        ${cats.map(([c, v]) => `<div class="catrow"><span>${esc(c)}</span><div class="rbar wide"><i style="width:${ct ? v / ct * 100 : 0}%"></i></div><b>${inr(v)}</b></div>`).join('') || '<div class="stat">No expenses this month.</div>'}</div>
+      ${kpi('Expenses', inr(spent), 'incl. petty cash ' + inr(N.petty), spent ? 'neg' : '')}
+      ${kpi('Profit', (N.net < 0 ? '− ' : '') + inr(Math.abs(N.net)), N.net < 0 ? 'loss this month' : N.income ? `${Math.round(N.net / N.income * 100)}% margin` : 'no income yet', N.net < 0 ? 'neg' : 'pos')}</div>
+    <div class="box ov-box">
+      <div class="ov-left"><h3>Last 6 months <span class="sub"><i class="lg" style="background:var(--done)"></i>Income <i class="lg" style="background:var(--high)"></i>Expenses · profit under each month</span></h3>
+        <div class="ov-chart">${bars}</div></div>
+      <div class="ov-right"><h3>Expenses · ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'long'}))}</h3>
+        ${rows.map(r => `<button class="ov-row" data-at="${r.at}"><span>${esc(r.name)} <small>${esc(r.from)}</small><i><b style="width:${Math.max(0, r.v / top * 100)}%"></b></i></span><b>${inr(r.v)}</b></button>`).join('') || '<p class="stat">No expenses this month.</p>'}
+        ${rows.length ? `<div class="ov-tot"><span>Total</span><b>${inr(spent)}</b></div>` : ''}</div>
     </div>`;
 }

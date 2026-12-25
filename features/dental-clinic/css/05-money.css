@@ -8,3 +8,81 @@
 @media (max-width:760px){.salrow{grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;padding:10px 0}.salrow .uav{grid-row:1 / 3}.salwho{grid-column:2 / 4}.saladj{justify-content:flex-start;align-self:center}.salpaid{min-width:0;gap:8px;flex-wrap:wrap}}
 .mr-err{color:var(--high);font-size:12px;margin:4px 0 2px;text-transform:none;letter-spacing:0}
 .upill.wraps{white-space:normal;max-width:100%;line-height:1.4;text-align:left}
+/* Accounts: chips under the tabs, one notice, Overview (view only), Expenses list, Consultants */
+.acc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.acc-bar .sp{flex:1}
+.acc-chip{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--muted);text-decoration:none;font-size:13.5px}
+.acc-chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.acc-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px;padding:8px 10px 8px 16px;border-radius:14px;background:var(--paper);border-left:4px solid var(--prog);box-shadow:var(--shadow);font-size:13.5px}
+.acc-note span{flex:1 1 220px}.acc-note.late{border-left-color:var(--high)}.acc-note.ok{border-left-color:var(--done)}
+.acc-i{margin:0 0 10px}
+#v-clinic .ov-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:560px){#v-clinic .ov-kpis{grid-template-columns:1fr}}
+.box.ov-box{display:flex;flex-wrap:wrap;gap:24px 32px;padding:18px 20px}
+.ov-left{flex:999 1 430px;min-width:0;container-type:inline-size;display:flex;flex-direction:column}.ov-right{flex:1 1 280px;min-width:0}
+.ov-left h3,.ov-right h3{flex-wrap:wrap}
+.ov-chart{display:flex;gap:8px;margin-top:8px}
+.ov-m{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ov-bars{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:230px;width:100%;border-bottom:1px solid var(--line)}
+.ov-b{flex:1;max-width:52px;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.ov-b > span{font-size:11px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ov-b i{display:block;width:100%;height:calc((100% - 22px) * var(--p));border-radius:5px 5px 0 0}
+.ov-b.inc{color:var(--done)}.ov-b.exp{color:var(--high)}.ov-b.inc i{background:var(--done)}.ov-b.exp i{background:var(--high)}
+.ov-mn{font-size:12.5px;color:var(--muted);margin-top:4px}.ov-net{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.ov-net.neg{color:var(--high)}
+.ov-chart em{font-style:normal}.ov-chart em.c{display:none}
+/* side-by-side bars are at most 52px: ten lakhs and more never fit in full; single lakhs only on a wide chart */
+@container (min-width:521px){.ov-chart .am.wide .f{display:none}.ov-chart .am.wide .c{display:inline}}
+@container (min-width:521px) and (max-width:639px){.ov-chart .am .f{display:none}.ov-chart .am .c{display:inline}}
+/* a narrow chart (phone) turns on its side: one month per row, so every amount stays readable */
+@container (max-width:520px){
+  .ov-chart{flex-direction:column;gap:10px}
+  .ov-m{display:grid;grid-template-columns:78px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center}
+  .ov-bars{grid-column:2;grid-row:1 / 3;flex-direction:column;align-items:stretch;height:auto;border:0;border-left:1px solid var(--line);gap:3px}
+  .ov-b{flex:none;max-width:none;height:auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:6px}
+  .ov-b i{order:-1;height:12px;width:calc((100% - 80px) * var(--p));border-radius:0 4px 4px 0}
+  .ov-mn{grid-column:1;grid-row:1;margin:0}.ov-net{grid-column:1;grid-row:2}
+}
+#clBody .ov-row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);border-radius:8px;background:none;box-shadow:none;text-align:left;font-weight:400;color:var(--ink)}
+.ov-row > span{flex:1;min-width:0}.ov-row small{font-size:11.5px;color:var(--muted);margin-left:4px}
+.ov-row i{display:block;height:5px;margin-top:5px;border-radius:9px;background:var(--line)}.ov-row i b{display:block;height:5px;border-radius:9px;background:var(--accent)}
+.ov-row > b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-tot,.x-tot{display:flex;align-items:center;gap:14px;padding:12px 4px 0;font-weight:600}.ov-tot span{flex:1}.x-tot > span:first-child{flex:1}.x-tot .neg{color:var(--high);font-size:13px}
+.cm-card h3{flex-wrap:wrap}.cm-card .sub.neg,.exoutl .stat.neg{color:var(--high)}
+.cm-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:46px;border-top:1px solid var(--line)}.cm-row .sp{flex:1}.cm-row b{font-weight:500}
+#clBody button.acc-filt{box-shadow:none;font-weight:400;background:var(--paper);color:var(--muted);border:1px dashed var(--line)}#clBody button.acc-filt.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.xcard .exfilt{display:flex;margin-bottom:8px}
+#clBody button.rowmore{padding:2px 10px;min-width:34px;min-height:32px;font-size:18px;line-height:1;color:var(--muted)}
+.xtbl .x-s{text-align:right;white-space:nowrap}.xtbl .x-s .sub2{display:inline;margin-left:4px}
+@media (max-width:760px){
+  .xtbl,.xtbl tbody{display:block;min-width:0;width:100%}.xtbl thead{display:none}
+  .xtbl tr{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  #v-clinic .xtbl td{display:block;padding:0;border:0;min-width:0;background:none}
+  .acc-chip{padding:0 12px}.acc-bar{gap:6px}
+  .xtbl .x-d .sub2{white-space:normal;font-size:11px}
+  .xtbl .x-d{grid-column:1;grid-row:1 / 3}.xtbl .x-w{grid-column:2;grid-row:1}.xtbl .x-a{grid-column:3;grid-row:1}.xtbl .x-t{grid-column:2;grid-row:2}.xtbl .x-s{grid-column:3;grid-row:2;white-space:normal}
+  .xtbl .x-s.x-u{grid-column:2 / -1;grid-row:3}     /* unpaid: status and Mark paid on their own line */
+  .xtbl td[colspan]{grid-column:1 / -1}
+  /* vendor pages: each vendor and bill is a small card, so Edit / Mark paid need no sideways swipe */
+  .vtbl,.vtbl tbody,.btbl,.btbl tbody{display:block;min-width:0;width:100%}.vtbl thead,.btbl thead{display:none}
+  .vtbl tr,.btbl tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  #v-clinic .vtbl td,#v-clinic .btbl td{display:block;padding:0;border:0;min-width:0;background:none;text-align:left}
+  .vtbl td[colspan],.btbl td[colspan]{grid-column:1 / -1}
+  .vtbl .v-n,.vtbl .v-a{grid-column:1 / -1}.vtbl td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--muted)}
+  .vtbl .uact{justify-content:flex-start;flex-wrap:wrap}
+  #v-clinic .btbl td.nil{display:none}
+  .btbl .b-v{grid-column:1;grid-row:1;font-weight:600}#v-clinic .btbl .b-a{grid-column:2;grid-row:1;text-align:right}
+  .btbl .b-d{grid-column:1 / -1;grid-row:2;color:var(--muted);font-size:12.5px}.btbl .b-no,.btbl .b-nt,.btbl .b-g{grid-column:1 / -1;font-size:12.5px}
+  .btbl .b-no::before{content:'Bill '}.btbl .b-g::before{content:'GST '}
+  .btbl .b-s{grid-column:1}#v-clinic .btbl .b-x{grid-column:2;text-align:right}
+  /* "to pay" lines: who and how much on top, status and Mark paid underneath */
+  .exoutl .orow{grid-template-columns:10px minmax(0,1fr) auto}.exoutl .orow .cdot{grid-column:1;grid-row:1}.exoutl .orow > div:not(.opill){grid-column:2;grid-row:1}
+  .exoutl .orow .oamt{grid-column:3;grid-row:1}.exoutl .orow .opill{grid-column:2;grid-row:2;text-align:left}.exoutl .orow .opill .sub2{display:inline;margin-left:6px}.exoutl .orow > button,.exoutl .orow > span:last-child{grid-column:3;grid-row:2}
+}
+.cons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:12px;align-items:start;margin-bottom:12px}
+#v-clinic .cons-grid .box{margin:0}
+.cons-tbl{width:100%;min-width:0}.cons-tbl td,.cons-tbl th{padding-left:6px;padding-right:6px}
+.cons-h{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.cons-h > div:first-child{flex:1;min-width:200px}.cons-h h3{margin:0 0 2px}.cons-h .neg{color:var(--high);font-weight:600}
+.cons-one h4{margin:16px 0 2px;font-size:14px;font-weight:600}
+.cp-row{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--line)}.cp-row > span{flex:1;min-width:0}.cp-row > span b{font-weight:500}.cp-row .sub2{display:block}
+.cp-fees summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:8px}
+.paydlg-del{color:var(--high);margin-right:auto}
+@media (max-width:760px){.xtbl .x-w .sub2{white-space:normal;overflow-wrap:anywhere}}

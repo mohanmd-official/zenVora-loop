@@ -95,13 +95,14 @@ async function payReminders(wpush, q, W){
   const [vens, unpaid, ledR] = await Promise.all([q('vendors'), ledQ([['kind', '==', 'expense'], ['paid', '==', false]]).then(xs => xs.filter(x => !isSalary(x))),     // shared reminders never quote a salary
     ledQ([['date', '>=', mShift(pm, -1) + '-01'], ['date', '<=', todayKey]])]);
   // 1) every unpaid bill / expense: from 3 days before its due date until it is marked paid
-  unpaid.forEach(x => { const due = xDue(x); if (due > soon) return; const v = vens.find(z => z.id === x.vendorId) || {}, src = expSource(Object.assign({}, x, {vendorId:x.vendorId && v.type ? x.vendorId : ''}));
-    const tab = x.vendorId ? (v.type === 'Lab' ? 'lab' : v.type === 'Materials' ? 'materials' : 'expenses') : 'expenses';
-    wpush('pay', 'pay-' + x.id, 'Payments due', `Pay ${x.category}${v.name ? ' · ' + v.name : x.note ? ' · ' + x.note.slice(0, 40) : ''} ${inr(x.amount)} for ${monthLabel(svcMonth(x))}: ${whenTxt(due)}`,
-      {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'expenses', month:svcMonth(x), led:x.id}}); });
+  unpaid.forEach(x => { const due = xDue(x); if (due > soon) return; const v = vens.find(z => z.id === x.vendorId) || {};
+    // a Lab / Materials / Pharma bill opens its own page (Expenses → All when that page is switched off)
+    const tab = x.vendorId && BILL_TYPES.includes(v.type) ? v.type.toLowerCase() : 'expenses';      // clOpenLink falls back to Expenses → All when that page is off
+    wpush('pay', 'pay-' + x.id, 'Payments due', `Pay ${catOf(x, v)}${v.name ? ' · ' + v.name : x.note ? ' · ' + x.note.slice(0, 40) : ''} ${inr(x.amount)} for ${monthLabel(svcMonth(x))}: ${whenTxt(due)}`,
+      {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab, month:svcMonth(x), led:x.id}}); });
   // 2) commitments (rent, EB …) not entered yet for last month / this month once its due date is near
   [pm, cm].forEach(mk => { const due = dueFor(mk); if (due > soon || preOrg(mk)) return;
-    const missing = commitStatus(mk, ledR).filter(x => !x.done).map(x => x.c.name);
+    const missing = commitStatus(mk, ledR, vens).filter(x => !x.done).map(x => x.c.name);
     if (missing.length) wpush('commit', 'acct-' + mk, 'Payments due', `Enter & pay ${monthLabel(mk)} commitments (${whenTxt(due)}): ${missing.join(', ')}`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'expenses', month:mk}}); });
   // 3) staff salary for last month (people with a salary and no salary payment recorded)
   if (!preOrg(pm) && PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()){ const due = dueFor(pm);
@@ -129,7 +130,7 @@ async function otMerge(docId, items, cats, manualCats){
       let ch = false;
       items.forEach(i => { const c = cur[i.id];
         if (!c){ cur[i.id] = {cat:i.cat, epic:i.epic, title:i.title, day:i.day, priority:i.priority, link:i.link || null, status:'open', createdAt:now}; ch = true; }
-        else if (c.status === 'open' && (c.title !== i.title || c.day !== i.day)){ c.title = i.title; c.day = i.day; ch = true; } });
+        else if (c.status === 'open' && (c.title !== i.title || c.day !== i.day || stable(c.link || null) !== stable(i.link || null))){ c.title = i.title; c.day = i.day; c.link = i.link || null; ch = true; } });
       Object.entries(cur).forEach(([id, c]) => {
         if (c.status === 'open' && cats.has(c.cat) && !manualCats.includes(c.cat) && !live.has(id)){ Object.assign(c, {status:'done', doneHow:'auto', doneBy:cloud.uid, doneName:'Done in the clinic', doneAt:now}); ch = true; }
         if (c.status === 'done' && !live.has(id) && now - (c.doneAt || 0) > 14 * 86400000){ delete cur[id]; ch = true; } });
@@ -237,9 +238,9 @@ setInterval(() => { if (orgCtx() && appReady && !document.hidden) clinicSync(); 
 function clOpenLink(link){             // core's openLink() comes here for clinic links (see 99-register.js)
   if (!link) return;
   setView('clinic');
-  if (link.sec === 'accounts'){ cl.sec = 'accounts'; if (link.tab) cl.acc.tab = link.tab; if (link.day) cl.acc.tday = link.day; if (link.month) cl.acc.month = link.month; cl.acc.hl = link.led || ''; if (link.led) cl.acc.ef = {}; cl.acc.key = '';
+  if (link.sec === 'accounts'){ cl.sec = 'accounts'; if (link.tab) cl.acc.tab = ['lab', 'materials', 'pharma'].includes(link.tab) && !modOn(link.tab === 'lab' ? 'lab' : 'materials') ? 'expenses' : link.tab; if (link.day) cl.acc.tday = link.day; if (link.month) cl.acc.month = link.month; cl.acc.hl = link.led || ''; if (link.led){ cl.acc.ef = {}; cl.acc.vf = ''; cl.acc.vonly = ''; } cl.acc.key = '';
     if (state.settings.view !== 'clinic') setView('clinic'); else renderClinic();
-    if (link.led) setTimeout(() => { const r = document.querySelector(`#clBody [data-led="${link.led}"]`); if (r) r.scrollIntoView({block:'center', behavior:'smooth'}); }, 900); return; }
+    if (link.led) setTimeout(() => { const r = document.querySelector(`#clBody tr[data-led="${link.led}"]`); if (r) r.scrollIntoView({block:'center', behavior:'smooth'}); }, 900); return; }
   if (link.pid){ cl.sec = 'patients'; cl.ptab = link.tab || 'profile'; clOpenPatient(link.pid); }
 }
 

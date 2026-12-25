@@ -21,7 +21,7 @@ async function accSubmit(id, form){
       const desc = vt ? '' : val('#exDesc'); if (!vt && !desc) return info('Describe the expense (e.g. October rent).');
       const cat = vt || val('#exCat'); if (!vt && MODULE_CATS.includes(cat)) return info(`${cat} has its own page in Accounts: enter it there so it isn't counted twice.`);
       const L = ((a.d && a.d.expAll) || []).concat((a.d && a.d.led) || []);
-      const dup = L.find(y => y.kind === 'expense' && y.category === cat && svcMonth(y) === svc && +y.amount === amt && (vt ? y.vendorId === vendorId && (y.billNo || '') === val('#exBill') : true));
+      const dup = L.find(y => y.kind === 'expense' && (vt || y.category === cat) && svcMonth(y) === svc && +y.amount === amt && (vt ? y.vendorId === vendorId && (y.billNo || '') === val('#exBill') : true));
       if (dup && !confirm(`${cat} of ${inr(amt)} for ${monthLabel(svc)} is already recorded (${fmtShort(dup.date)}${dup.billNo ? ', bill ' + dup.billNo : ''}). Add it again?`)) return;
       if (a.busy) return; a.busy = true;
       const x = {kind:'expense', date, serviceMonth:svc, dueDate:due || dueFor(svc), category:cat, vendorId, amount:amt, billNo:val('#exBill'), gst:num('#exGst'), note:[desc, val('#exNote')].filter(Boolean).join(' · '),
@@ -29,9 +29,12 @@ async function accSubmit(id, form){
       const fd = file ? await readFileData(file) : null;
       const ref = await add(x);
       if (fd) await F.setDoc(cDoc('ledgerDocs', ref.id), fd);
-      a.pre = null; a.busy = false; if (!vt) a.exAdd = false; info(vt ? 'Bill added.' : 'Expense added.');
+      a.pre = null; a.busy = false; if (vt) a.billAdd = false; else a.exAdd = false; info(vt ? 'Bill added.' : 'Expense added.');
     }
-    if (id === 'accVenForm'){ if (!val('#vnName')) return info('Enter the vendor name.'); await F.addDoc(cCol('vendors'), {name:val('#vnName'), type:form.dataset.vt || 'Other', phone:val('#vnPhone'), gstin:val('#vnGst'), notes:val('#vnNotes'), active:true, createdAt:Date.now()}); info('Vendor added.'); }
+    if (id === 'accVenForm'){ if (!val('#vnName')) return info('Enter the vendor name.');
+      const vid = form.dataset.id, vt = form.dataset.vt || 'Other', v = {name:val('#vnName'), type:vid && val('#vnType') || vt, phone:val('#vnPhone'), gstin:val('#vnGst'), notes:val('#vnNotes')};
+      if (vid) await F.updateDoc(cDoc('vendors', vid), v); else await F.addDoc(cCol('vendors'), Object.assign(v, {active:true, createdAt:Date.now()}));
+      a.venAdd = false; a.venEdit = null; info(!vid ? 'Vendor added.' : v.type !== vt ? `Moved to ${v.type}, with its bills.` : 'Vendor saved.'); }
     if (id === 'accCmForm'){ const n = val('#cmName'); if (!n) return info('Enter the commitment name.'); const m = ameta(); if (m.commitments.some(c => c.name.toLowerCase() === n.toLowerCase())) return info('Already in the list.'); m.commitments.push({id:'c' + Date.now().toString(36), name:n, amount:num('#cmAmt')}); await saveAMeta(m); }
     if (id === 'accCatForm'){ const n = val('#catName'); if (!n) return; const m = ameta(); if (!m.cats.includes(n)) m.cats.push(n); await saveAMeta(m); }
     if (id === 'accIncForm'){ const mk = val('#inMonth'); if (!/^\d{4}-\d{2}$/.test(mk)) return info('Pick the month.'); if (num('#inAmt') <= 0) return info('Enter the amount.'); await add({kind:'income', date:mEnd(mk) > todayKey ? todayKey : mEnd(mk), category:'Past collections', amount:num('#inAmt'), note:val('#inNote') || `Collections · ${monthLabel(mk)}`, mode:'cash'}); info(`Income added to ${monthLabel(mk)}.`); }

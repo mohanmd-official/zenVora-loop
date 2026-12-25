@@ -286,8 +286,13 @@ $('#clBody').addEventListener('click', async e => {
     const m = ameta(); m.closed = Object.assign({}, m.closed || {}, {[pm]:{by:cloud.uid, name:fullName(orgCtx().me) || '', at:Date.now()}});
     try { await saveAMeta(m); cl.ameta = m; info(`${monthLabel(pm)} accounts closed.`); clinicSync(true); } catch(err){ info(errText(err)); } return renderClinic(); }
   const am2 = t.closest('[data-am2]'); if (am2){ cl.acc.month = mShift(cl.acc.month, +am2.dataset.am2); return renderClinic(); }
-  const at = t.closest('[data-at]'); if (at){ cl.acc.tab = at.dataset.at; cl.acc.pre = null; return renderClinic(); }
-  const cm = t.closest('[data-commit]'); if (cm){ const c = ameta().commitments.find(x => x.id === cm.dataset.commit); if (c.id === 'petty') cl.acc.tab = 'petty'; else { cl.acc.tab = 'expenses'; cl.acc.exAdd = true; cl.acc.pre = {category:c.name, amount:c.amount || '', desc:`${c.name} · ${monthLabel(cl.acc.month)}`, serviceMonth:cl.acc.month}; } return renderClinic(); }
+  const at = t.closest('[data-at]'); if (at){ Object.assign(cl.acc, {tab:at.dataset.at, pre:null, exAdd:false, billAdd:false, venAdd:false, venEdit:null, exOutOpen:false, filtOpen:undefined}); return renderClinic(); }
+  if (t.closest('.exoutl > summary')){ cl.acc.exOutOpen = !t.closest('details').open; return; }     // stays as left when the page redraws
+  if (t.closest('[data-efopen]')){ cl.acc.filtOpen = !efShown(); return renderClinic(); }
+  const cm = t.closest('[data-commit]'); if (cm){ const c = ameta().commitments.find(x => x.id === cm.dataset.commit); if (!c) return;
+    const a = cl.acc, bill = BILL_TYPES.find(k => catKey(k) === catKey(c.name)), pre = {category:c.name, amount:c.amount || '', desc:`${c.name} · ${monthLabel(a.month)}`, serviceMonth:a.month};
+    if (bill) Object.assign(a, {tab:bill.toLowerCase(), billAdd:true, pre}); else Object.assign(a, {tab:['expenses', 'clinic'].includes(a.tab) ? a.tab : 'clinic', exAdd:true, pre});
+    cl.clear = true; renderClinic(); const fm = $('#accExpForm'); if (fm) fm.scrollIntoView({block:'nearest'}); return; }
   const vb = t.closest('[data-vbill]'); if (vb){ const v = cl.acc.d.vendors.find(x => x.id === vb.closest('[data-ven]').dataset.ven); cl.acc.tab = 'expenses'; cl.acc.pre = {vendorId:v.id, category:v.type === 'Other' ? (expCats()[0] || '') : v.type, note:v.name + ' bill'}; return renderClinic(); }
   const rk = t.closest('[data-rk]'); if (rk){ cl.rep.kind = rk.dataset.rk; cl.rep.doc = ''; return renderClinic(); }
   const rd = t.closest('[data-repdoc]'); if (rd){ cl.rep.doc = rd.dataset.repdoc; const el = $('#repOut'); if (el){ el.innerHTML = clReportHtml(); numberTables(el); } return; }
@@ -319,7 +324,8 @@ $('#clBody').addEventListener('click', async e => {
     if (cl.ptab === 'billing' && await billAction(e)) return;
     if (t.closest('[data-pcancel]')){ const x = (cl.pP || []).find(y => y.id === t.closest('[data-pay]').dataset.pay); if (!x) return; return once('paycancel', async () => { const r = await cancelPayment(x, {B:cl.pB}); if (r) info(`${x.receiptNo} cancelled: ${inr2(x.amount)} reversed.`); renderClinic(); }, t.closest('button')); }
     if (t.closest('[data-rcpt]')){ const x = (cl.pP || []).find(p => p.id === t.closest('[data-pay]').dataset.pay); if (x) printReceipt(x); }
-    if (t.closest('[data-ldel]')){ if (!confirm('Delete this entry? A copy is kept in the audit log.')) return; const id = t.closest('[data-led]').dataset.led;
+    if (t.closest('[data-ldel]')){ const id = t.closest('[data-led]').dataset.led, x = ((cl.acc.d.expAll || []).concat(cl.acc.d.led || [])).find(y => y.id === id) || {};
+      if (!await askDlg({title:`Delete ${catOf(x) || 'entry'} · ${inr2(x.amount)}?`, text:`Entry dated ${fmtShort(x.date)}. A copy is kept in the audit log.`, ok:'Delete', danger:true})) return;
       await auditDelete('ledger', id); cl.acc.key = ''; renderClinic(); clinicSync(true); }
     if (t.closest('[data-vact]')){ const v = cl.acc.d.vendors.find(x => x.id === t.closest('[data-ven]').dataset.ven); await F.updateDoc(cDoc('vendors', v.id), {active:v.active === false}); cl.acc.key = ''; renderClinic(); }
     if (t.closest('[data-cmdel]')){ const m = ameta(), id = t.closest('[data-cm]').dataset.cm, gone = m.commitments.find(c => c.id === id); if (gone) m.oldCats = [...new Set((m.oldCats || []).concat(gone.name))]; m.commitments = m.commitments.filter(c => c.id !== id); await saveAMeta(m); }
@@ -330,13 +336,31 @@ $('#clBody').addEventListener('click', async e => {
     const cf = t.closest('[data-cfee]'), cp = t.closest('[data-cpay]');
     if (cf || cp){
       const docId = t.closest('[data-cons]').dataset.cons, nm = dName(docId);
-      const got = await payAsk(cf ? {title:`Consultant fee for ${nm}`, amount:'', note:'', modes:false} : {title:`Payment to ${nm}`, amount:cp.dataset.bal > 0 ? cp.dataset.bal : '', note:`Payment · ${monthLabel(todayKey.slice(0, 7))}`});
+      const got = await payAsk(cf ? {title:`Consultant fee for ${nm}`, amount:'', date:true, dateLabel:'Date', note:'', modes:false} : {title:`Payment to ${nm}`, amount:cp.dataset.bal > 0 ? cp.dataset.bal : '', date:true, note:`Payment · ${monthLabel(todayKey.slice(0, 7))}`});
       if (!got) return;
       const amt = got.amount;
       // a fee is only owed (no payment mode: the cash drawer is not touched); a payment records how it was paid
-      await F.addDoc(cCol('ledger'), cf ? {kind:'expense', category:'Consultant fees', doctorId:docId, amount:amt, date:todayKey, mode:'', note:got.note, at:Date.now(), by:cloud.user.email || ''}
-        : {kind:'cpayout', doctorId:docId, amount:amt, date:todayKey, mode:got.mode, note:got.note, at:Date.now(), by:cloud.user.email || ''});
-      info(cf ? `Fee of ${inr2(amt)} added to Clinic expenses.` : `Payment of ${inr2(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
+      await F.addDoc(cCol('ledger'), cf ? {kind:'expense', category:'Consultant fees', doctorId:docId, amount:amt, date:got.date, mode:'', note:got.note, at:Date.now(), by:cloud.user.email || ''}
+        : {kind:'cpayout', doctorId:docId, amount:amt, date:got.date, mode:got.mode, note:got.note, at:Date.now(), by:cloud.user.email || ''});
+      info(cf ? `Fee of ${inr2(amt)} added for ${nm}.` : `Payment of ${inr2(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
+    }
+    // a consultant payment (or a fee typed by hand) entered by mistake: change it, or delete it (an audit copy is kept)
+    const ce = t.closest('[data-cpedit]');
+    if (ce && canW('accounts')){
+      const id = ce.dataset.cpedit, x = (cl.acc.d.cpay || []).concat(cl.acc.d.cfeeManual || []).find(y => y.id === id); if (!x) return;
+      const fee = x.kind === 'expense', what = fee ? 'fee' : 'payment', nm = dName(x.doctorId);
+      const got = await payAsk({title:`Edit ${what} · ${nm}`, amount:String(x.amount), date:x.date, dateLabel:fee ? 'Date' : 'Paid on', note:x.note || '', modes:!fee, mode0:x.mode, del:`Delete ${what}`});
+      if (!got) return;
+      if (got.del){
+        if (!await askDlg({title:`Delete this ${what}?`, text:`${inr2(x.amount)} on ${fmtShort(x.date)} · ${nm}. A copy is kept in the audit log.`, ok:'Delete', danger:true})) return;
+        await auditDelete('ledger', id); info(`${fee ? 'Fee' : 'Payment'} deleted. A copy is in the audit log.`);
+      } else {
+        const up = Object.assign({amount:got.amount, date:got.date, note:got.note}, fee ? {} : {mode:got.mode}), ch = {};
+        Object.keys(up).forEach(k => { const old = k === 'note' ? x.note || '' : x[k]; if (up[k] !== old) ch[k] = [old == null ? '' : old, up[k]]; });
+        if (!Object.keys(ch).length) return;
+        await F.updateDoc(cDoc('ledger', id), Object.assign(up, withHist(x, ch))); info(`${fee ? 'Fee' : 'Payment'} updated.`);
+      }
+      cl.acc.key = ''; renderClinic(); clinicSync(true); return;
     }
     if (t.closest('[data-adoc]')){ cl.aOpen = null; const id = t.closest('[data-appt]').dataset.appt, a = (cl.appts || []).concat(cl.pA || []).find(x => x.id === id); if (a) apptDocForm(a); return; }
     const as = t.closest('[data-ast]');
@@ -356,11 +380,15 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-docdel]')){ if (!confirm('Delete this document?')) return; const id = t.closest('[data-doc2]').dataset.doc2; await F.deleteDoc(cDoc('patients', cl.pid, 'docs', id)); await F.deleteDoc(cDoc('patients', cl.pid, 'docData', id)); info('Document deleted.'); return; }
     const bd = t.closest('[data-billdoc]'); if (bd) return openStoredFile(cDoc('ledgerDocs', bd.dataset.billdoc), 'Bill');
     if (t.closest('[data-billpay]')){ const id = t.closest('[data-led]').dataset.led, d = cl.acc.d, x = ((d.expAll || []).concat(d.led || [])).find(y => y.id === id) || {};
-      const got = await payAsk({title:`Mark paid · ${x.category || 'Expense'}${x.amount ? ' · ' + inr2(x.amount) : ''}`, date:true}); if (!got) return;
+      const got = await payAsk({title:`Mark paid · ${catOf(x) || 'Expense'}${x.amount ? ' · ' + inr2(x.amount) : ''}`, date:true}); if (!got) return;
       const mode = got.mode, pd = got.date;
       const up = Object.assign({paid:true, paidAt:Date.now(), paidDate:pd, mode, paidBy:cloud.user.email || ''}, withHist(x, {paid:[false, true], mode, paidDate:pd}));
       const b = F.writeBatch(cloud.fs); b.update(cDoc('ledger', id), up); mirrorInto(b, id, Object.assign({}, x, up)); await b.commit();
       info(`Marked paid on ${fmtShort(pd)}.`); cl.acc.key = ''; clinicSync(true); return renderClinic(); }
+    if (t.closest('[data-venadd]')){ Object.assign(cl.acc, {venAdd:!cl.acc.venAdd || !!cl.acc.venEdit, venEdit:null, billAdd:false}); cl.clear = true; return renderClinic(); }
+    if (t.closest('[data-billadd]')){ Object.assign(cl.acc, {billAdd:!cl.acc.billAdd, venAdd:false, venEdit:null, pre:null}); return renderClinic(); }
+    if (t.closest('[data-vedit]')){ Object.assign(cl.acc, {venEdit:t.closest('[data-ven]').dataset.ven, venAdd:false, billAdd:false}); cl.clear = true; renderClinic(); const fm = $('#accVenForm'); if (fm) fm.scrollIntoView({block:'nearest'}); return; }
+    if (t.closest('[data-vcancel]')){ cl.acc.venAdd = false; cl.acc.venEdit = null; return renderClinic(); }
     if (t.closest('[data-vfilter]')){ cl.acc.vf = t.closest('[data-ven]').dataset.ven; return renderClinic(); }
     const td = t.closest('[data-td]'); if (td){ const n = +td.dataset.td, d0 = cl.acc.tday || todayKey; cl.acc.tday = n ? shiftDay(d0, n) : todayKey; if (cl.acc.tday > todayKey) cl.acc.tday = todayKey; return renderClinic(); }
     const sp = t.closest('[data-salpay]'); if (sp){ const uid = t.closest('[data-sal]').dataset.sal, r = (cl.acc.d.staff || []).find(x => x.a.uid === uid); if (!r) return;
@@ -505,19 +533,20 @@ document.addEventListener('change', async e => {
 /* a small form for recording money: amount, date, method chips (none pre-chosen, so nothing silently becomes "bank"), note.
    Resolves with {amount, mode, date, note}, or null when closed. */
 const grouped = v => { const n = parseAmt(v); return n > 0 ? n.toLocaleString('en-IN', {maximumFractionDigits:2}) : String(v ?? ''); };     // 12000 → 12,000 (parseAmt reads both)
-function payAsk({title, amount, date, note, modes = true}){
+function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true, mode0 = '', del = ''}){
   return new Promise(done => {
     const d = document.createElement('dialog'); d.className = 'paydlg';
     d.innerHTML = `<form novalidate><h3>${esc(title)}</h3>
       ${amount !== undefined ? `<label>Amount (₹)<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(grouped(amount))}"></label>` : ''}
-      ${date ? `<label>Paid on<input type="date" name="on" value="${todayKey}" max="${todayKey}"></label>` : ''}
-      ${modes ? `<span class="paydlg-l">Paid how?</span><div class="paydlg-m">${PMODES.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="false">${esc(l)}</button>`).join('')}</div>` : ''}
+      ${date ? `<label>${esc(dateLabel)}<input type="date" name="on" value="${esc(date === true ? todayKey : date)}" max="${todayKey}"></label>` : ''}
+      ${modes ? `<span class="paydlg-l">Paid how?</span><div class="paydlg-m">${PMODES.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="${k === mode0}">${esc(l)}</button>`).join('')}</div>` : ''}
       ${note !== undefined ? `<label>Note<input name="nt" value="${esc(note)}"></label>` : ''}
       <p class="paydlg-e" role="alert"></p>
-      <div class="paydlg-f"><button type="button" data-x>Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
-    let mode = '';
+      <div class="paydlg-f">${del ? `<button type="button" class="paydlg-del" data-del>${esc(del)}</button>` : ''}<button type="button" data-x>Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
+    let mode = PMODES.some(m => m[0] === mode0) ? mode0 : '';
     const end = v => { d.close(); d.remove(); done(v); }, err = t => { d.querySelector('.paydlg-e').textContent = t; }, val = n => ((d.querySelector(`[name="${n}"]`) || {}).value || '').trim();
     d.addEventListener('click', e => { const m = e.target.closest('[data-pm]'); if (m){ mode = m.dataset.pm; d.querySelectorAll('[data-pm]').forEach(x => x.setAttribute('aria-pressed', x === m)); err(''); }
+      else if (e.target.closest('[data-del]')) end({del:true});
       else if (e.target.closest('[data-x]')) end(null); });
     d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
     d.addEventListener('keydown', e => e.stopPropagation());

@@ -105,7 +105,7 @@ const CI = {
    switch off. modOn(k) is false only when switched off; everything is on by default. */
 const CMODS = [['tally', 'Daily tally', 'End-of-day check of each payment mode, acknowledged with a password; tally reminders'],
   ['petty', 'Petty cash', 'Petty cash box: top-ups and small spends'],
-  ['lab', 'Lab', 'Lab orders and lab payments'], ['materials', 'Materials', 'Material vendors and their bills'],
+  ['lab', 'Lab', 'Lab orders and lab payments'], ['materials', 'Materials & Pharma', 'Material and pharma vendors and their bills'],
   ['consultants', 'Consultants', 'Consultant doctors\' fees and payouts'], ['salary', 'Staff salary', 'Salary from attendance, in Accounts'],
   ['assists', 'Patient assists', 'Assistants on each treatment, doctor approvals and incentives']];
 const modOn = k => ((cl.settings || {}).mods || {})[k] !== false;
@@ -131,7 +131,7 @@ function renderClinic(){
   if ($('#tfDoc') && $('#tfFeeWrap')){ const dd = cl.doctors.find(x => x.id === $('#tfDoc').value); $('#tfFeeWrap').hidden = !(dd && dd.type === 'consultant'); }
   body.scrollTop = y;
   if (cl.sec === 'reports') clRunReport();
-  numberTables(body);
+  if (cl.sec !== 'accounts') numberTables(body);     // Accounts lists carry no "No." column
   syncHash();
 }
 

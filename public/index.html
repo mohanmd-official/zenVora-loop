@@ -1299,6 +1299,84 @@ button.ap-hl{display:flex;align-items:flex-start}
 @media (max-width:760px){.salrow{grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;padding:10px 0}.salrow .uav{grid-row:1 / 3}.salwho{grid-column:2 / 4}.saladj{justify-content:flex-start;align-self:center}.salpaid{min-width:0;gap:8px;flex-wrap:wrap}}
 .mr-err{color:var(--high);font-size:12px;margin:4px 0 2px;text-transform:none;letter-spacing:0}
 .upill.wraps{white-space:normal;max-width:100%;line-height:1.4;text-align:left}
+/* Accounts: chips under the tabs, one notice, Overview (view only), Expenses list, Consultants */
+.acc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.acc-bar .sp{flex:1}
+.acc-chip{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--muted);text-decoration:none;font-size:13.5px}
+.acc-chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.acc-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px;padding:8px 10px 8px 16px;border-radius:14px;background:var(--paper);border-left:4px solid var(--prog);box-shadow:var(--shadow);font-size:13.5px}
+.acc-note span{flex:1 1 220px}.acc-note.late{border-left-color:var(--high)}.acc-note.ok{border-left-color:var(--done)}
+.acc-i{margin:0 0 10px}
+#v-clinic .ov-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:560px){#v-clinic .ov-kpis{grid-template-columns:1fr}}
+.box.ov-box{display:flex;flex-wrap:wrap;gap:24px 32px;padding:18px 20px}
+.ov-left{flex:999 1 430px;min-width:0;container-type:inline-size;display:flex;flex-direction:column}.ov-right{flex:1 1 280px;min-width:0}
+.ov-left h3,.ov-right h3{flex-wrap:wrap}
+.ov-chart{display:flex;gap:8px;margin-top:8px}
+.ov-m{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ov-bars{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:230px;width:100%;border-bottom:1px solid var(--line)}
+.ov-b{flex:1;max-width:52px;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.ov-b > span{font-size:11px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ov-b i{display:block;width:100%;height:calc((100% - 22px) * var(--p));border-radius:5px 5px 0 0}
+.ov-b.inc{color:var(--done)}.ov-b.exp{color:var(--high)}.ov-b.inc i{background:var(--done)}.ov-b.exp i{background:var(--high)}
+.ov-mn{font-size:12.5px;color:var(--muted);margin-top:4px}.ov-net{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.ov-net.neg{color:var(--high)}
+.ov-chart em{font-style:normal}.ov-chart em.c{display:none}
+/* side-by-side bars are at most 52px: ten lakhs and more never fit in full; single lakhs only on a wide chart */
+@container (min-width:521px){.ov-chart .am.wide .f{display:none}.ov-chart .am.wide .c{display:inline}}
+@container (min-width:521px) and (max-width:639px){.ov-chart .am .f{display:none}.ov-chart .am .c{display:inline}}
+/* a narrow chart (phone) turns on its side: one month per row, so every amount stays readable */
+@container (max-width:520px){
+  .ov-chart{flex-direction:column;gap:10px}
+  .ov-m{display:grid;grid-template-columns:78px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center}
+  .ov-bars{grid-column:2;grid-row:1 / 3;flex-direction:column;align-items:stretch;height:auto;border:0;border-left:1px solid var(--line);gap:3px}
+  .ov-b{flex:none;max-width:none;height:auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:6px}
+  .ov-b i{order:-1;height:12px;width:calc((100% - 80px) * var(--p));border-radius:0 4px 4px 0}
+  .ov-mn{grid-column:1;grid-row:1;margin:0}.ov-net{grid-column:1;grid-row:2}
+}
+#clBody .ov-row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);border-radius:8px;background:none;box-shadow:none;text-align:left;font-weight:400;color:var(--ink)}
+.ov-row > span{flex:1;min-width:0}.ov-row small{font-size:11.5px;color:var(--muted);margin-left:4px}
+.ov-row i{display:block;height:5px;margin-top:5px;border-radius:9px;background:var(--line)}.ov-row i b{display:block;height:5px;border-radius:9px;background:var(--accent)}
+.ov-row > b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-tot,.x-tot{display:flex;align-items:center;gap:14px;padding:12px 4px 0;font-weight:600}.ov-tot span{flex:1}.x-tot > span:first-child{flex:1}.x-tot .neg{color:var(--high);font-size:13px}
+.cm-card h3{flex-wrap:wrap}.cm-card .sub.neg,.exoutl .stat.neg{color:var(--high)}
+.cm-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:46px;border-top:1px solid var(--line)}.cm-row .sp{flex:1}.cm-row b{font-weight:500}
+#clBody button.acc-filt{box-shadow:none;font-weight:400;background:var(--paper);color:var(--muted);border:1px dashed var(--line)}#clBody button.acc-filt.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.xcard .exfilt{display:flex;margin-bottom:8px}
+#clBody button.rowmore{padding:2px 10px;min-width:34px;min-height:32px;font-size:18px;line-height:1;color:var(--muted)}
+.xtbl .x-s{text-align:right;white-space:nowrap}.xtbl .x-s .sub2{display:inline;margin-left:4px}
+@media (max-width:760px){
+  .xtbl,.xtbl tbody{display:block;min-width:0;width:100%}.xtbl thead{display:none}
+  .xtbl tr{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  #v-clinic .xtbl td{display:block;padding:0;border:0;min-width:0;background:none}
+  .acc-chip{padding:0 12px}.acc-bar{gap:6px}
+  .xtbl .x-d .sub2{white-space:normal;font-size:11px}
+  .xtbl .x-d{grid-column:1;grid-row:1 / 3}.xtbl .x-w{grid-column:2;grid-row:1}.xtbl .x-a{grid-column:3;grid-row:1}.xtbl .x-t{grid-column:2;grid-row:2}.xtbl .x-s{grid-column:3;grid-row:2;white-space:normal}
+  .xtbl .x-s.x-u{grid-column:2 / -1;grid-row:3}     /* unpaid: status and Mark paid on their own line */
+  .xtbl td[colspan]{grid-column:1 / -1}
+  /* vendor pages: each vendor and bill is a small card, so Edit / Mark paid need no sideways swipe */
+  .vtbl,.vtbl tbody,.btbl,.btbl tbody{display:block;min-width:0;width:100%}.vtbl thead,.btbl thead{display:none}
+  .vtbl tr,.btbl tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  #v-clinic .vtbl td,#v-clinic .btbl td{display:block;padding:0;border:0;min-width:0;background:none;text-align:left}
+  .vtbl td[colspan],.btbl td[colspan]{grid-column:1 / -1}
+  .vtbl .v-n,.vtbl .v-a{grid-column:1 / -1}.vtbl td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--muted)}
+  .vtbl .uact{justify-content:flex-start;flex-wrap:wrap}
+  #v-clinic .btbl td.nil{display:none}
+  .btbl .b-v{grid-column:1;grid-row:1;font-weight:600}#v-clinic .btbl .b-a{grid-column:2;grid-row:1;text-align:right}
+  .btbl .b-d{grid-column:1 / -1;grid-row:2;color:var(--muted);font-size:12.5px}.btbl .b-no,.btbl .b-nt,.btbl .b-g{grid-column:1 / -1;font-size:12.5px}
+  .btbl .b-no::before{content:'Bill '}.btbl .b-g::before{content:'GST '}
+  .btbl .b-s{grid-column:1}#v-clinic .btbl .b-x{grid-column:2;text-align:right}
+  /* "to pay" lines: who and how much on top, status and Mark paid underneath */
+  .exoutl .orow{grid-template-columns:10px minmax(0,1fr) auto}.exoutl .orow .cdot{grid-column:1;grid-row:1}.exoutl .orow > div:not(.opill){grid-column:2;grid-row:1}
+  .exoutl .orow .oamt{grid-column:3;grid-row:1}.exoutl .orow .opill{grid-column:2;grid-row:2;text-align:left}.exoutl .orow .opill .sub2{display:inline;margin-left:6px}.exoutl .orow > button,.exoutl .orow > span:last-child{grid-column:3;grid-row:2}
+}
+.cons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:12px;align-items:start;margin-bottom:12px}
+#v-clinic .cons-grid .box{margin:0}
+.cons-tbl{width:100%;min-width:0}.cons-tbl td,.cons-tbl th{padding-left:6px;padding-right:6px}
+.cons-h{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.cons-h > div:first-child{flex:1;min-width:200px}.cons-h h3{margin:0 0 2px}.cons-h .neg{color:var(--high);font-weight:600}
+.cons-one h4{margin:16px 0 2px;font-size:14px;font-weight:600}
+.cp-row{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--line)}.cp-row > span{flex:1;min-width:0}.cp-row > span b{font-weight:500}.cp-row .sub2{display:block}
+.cp-fees summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:8px}
+.paydlg-del{color:var(--high);margin-right:auto}
+@media (max-width:760px){.xtbl .x-w .sub2{white-space:normal;overflow-wrap:anywhere}}
 /* ---------- toasts ---------- */
 .toasts{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:40;width:min(340px,calc(100% - 24px))}
 .toast{background:var(--paper);border-left:4px solid var(--prog);border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.25);animation:slide .25s ease-out}
@@ -5873,7 +5951,7 @@ const CI = {
    switch off. modOn(k) is false only when switched off; everything is on by default. */
 const CMODS = [['tally', 'Daily tally', 'End-of-day check of each payment mode, acknowledged with a password; tally reminders'],
   ['petty', 'Petty cash', 'Petty cash box: top-ups and small spends'],
-  ['lab', 'Lab', 'Lab orders and lab payments'], ['materials', 'Materials', 'Material vendors and their bills'],
+  ['lab', 'Lab', 'Lab orders and lab payments'], ['materials', 'Materials & Pharma', 'Material and pharma vendors and their bills'],
   ['consultants', 'Consultants', 'Consultant doctors\' fees and payouts'], ['salary', 'Staff salary', 'Salary from attendance, in Accounts'],
   ['assists', 'Patient assists', 'Assistants on each treatment, doctor approvals and incentives']];
 const modOn = k => ((cl.settings || {}).mods || {})[k] !== false;
@@ -5899,7 +5977,7 @@ function renderClinic(){
   if ($('#tfDoc') && $('#tfFeeWrap')){ const dd = cl.doctors.find(x => x.id === $('#tfDoc').value); $('#tfFeeWrap').hidden = !(dd && dd.type === 'consultant'); }
   body.scrollTop = y;
   if (cl.sec === 'reports') clRunReport();
-  numberTables(body);
+  if (cl.sec !== 'accounts') numberTables(body);     // Accounts lists carry no "No." column
   syncHash();
 }
 
@@ -6608,16 +6686,18 @@ function hbarChart(items, money){
 function presetRange(){ return [todayKey, todayKey]; }
 
 /* ---------- Accounts ----------
+   Five tabs (ACC_GROUPS), each with chips; a chip is a "page" (cl.acc.tab, also the address #/clinic/accounts/<page>).
    Income  = patient payments + any manual / past income entries.
    Clinic expenses = expenses (incl. lab & material bills) + consultant fees from treatments.
    Petty cash is a separate purse (24-petty-cash).
    Daily tally = checking the day's expected total of each payment mode and acknowledging it (09-accounts-daily-tally). */
-const VENDOR_TYPES = ['Lab', 'Materials', 'Other'];
+const VENDOR_TYPES = ['Lab', 'Materials', 'Pharma', 'Other'];
+const BILL_TYPES = ['Lab', 'Materials', 'Pharma'];      // vendor types with their own page: their bills count under that type
 const defaultAMeta = () => ({cats:[], commitments:[{id:'rent', name:'Rent', amount:0}]});
 const ameta = () => { const m = Object.assign(defaultAMeta(), cl.ameta || {}); m.commitments = (m.commitments || []).filter(c => c.id !== 'petty'); m.cats = m.cats || []; return m; };
-const expCats = () => { const m = ameta(); return [...new Set(m.commitments.map(c => c.name).concat(m.cats, ['Lab', 'Materials']))]; };
+const expCats = () => { const m = ameta(); return [...new Set(m.commitments.map(c => c.name).concat(m.cats, BILL_TYPES))]; };
 /* ----- payment tracking: every obligation has a service month; it is due on day N (Commitments & categories, default 15) of the NEXT month ----- */
-const MODULE_CATS = ['Lab', 'Materials', 'Consultant fees', 'Staff salary'];        // these have their own pages; Clinic expenses only shows them
+const MODULE_CATS = ['Lab', 'Materials', 'Pharma', 'Consultant fees', 'Staff salary'];        // these have their own pages; Clinic expenses only shows them
 const OTHER_CATS = ['Rent', 'Electricity (EB)', 'Clinic loan', 'Internet & phone', 'Water & utilities', 'Maintenance & repairs', 'Miscellaneous'];
 const otherCats = () => { const m = ameta(); return [...new Set(m.commitments.map(c => c.name).concat(OTHER_CATS, m.cats))].filter(c => !MODULE_CATS.includes(c)); };
 const dueDayOf = () => Math.min(28, Math.max(1, Math.round(+ameta().dueDay || 15)));
@@ -6668,19 +6748,25 @@ async function salMirrorSync(){
   } catch(e){ cl.coOrg = ''; console.warn('cash salary entries', e.code || e.message); }
 }
 const isOwner = () => { const oc = orgCtx(); return !!(oc && !oc.support && isAdminRole(oc.role)); };
-function commitStatus(mk, led){
+/* salaries and consultant fees come from their own pages: a commitment typed for them is never "due" here */
+const ownPageCommit = c => /^\s*((staff\s+)?salar(y|ies)|consultants?(\s+fees?)?)\s*$/i.test(c.name || '');
+const catKey = s => String(s || '').trim().toLowerCase();
+function commitStatus(mk, led, vens = (cl.acc.d || {}).vendors || []){
   const due = dueFor(mk);
-  return ameta().commitments.map(c => {
-    const xs = led.filter(x => svcMonth(x) === mk && x.kind === 'expense' && x.category === c.name);
+  const cat = x => x.vendorId ? catOf(x, vens.find(v => v.id === x.vendorId) || {}) : x.category;     // a bill counts under its vendor's type
+  return ameta().commitments.filter(c => !ownPageCommit(c)).map(c => {
+    const xs = led.filter(x => svcMonth(x) === mk && x.kind === 'expense' && catKey(cat(x)) === catKey(c.name));
     const done = xs.length > 0, pre = preOrg(mk), late = !done && !pre && todayKey > due;
     return {c, done, late, pre, due, amt:paidSum(xs), unpaid:xs.filter(x => x.paid === false)};
   });
 }
-const ACC_TABS = [['overview', 'Overview', 'accounts'], ['tally', 'Daily tally', 'tally'], ['expenses', 'Clinic expenses', 'accounts'], ['petty', 'Petty cash', 'petty'],
-  ['lab', 'Lab', 'accounts'], ['materials', 'Materials', 'accounts'], ['consultants', 'Consultants', 'accounts'], ['salary', 'Staff salary', 'accounts'], ['setup', 'Commitments & categories', 'accounts'], ['import', 'Past data & audit', 'accounts']];
+const ACC_TABS = [['overview', 'Overview', 'accounts'], ['tally', 'Daily tally', 'tally'], ['expenses', 'All', 'accounts'], ['clinic', 'Clinic', 'accounts'], ['petty', 'Petty cash', 'petty'],
+  ['lab', 'Lab', 'accounts'], ['materials', 'Materials', 'accounts'], ['pharma', 'Pharma', 'accounts'], ['consultants', 'Consultants', 'accounts'], ['salary', 'Staff salary', 'accounts'], ['setup', 'Commitments & categories', 'accounts'], ['import', 'Past data & audit', 'accounts']];
+const ACC_GROUPS = [['overview', 'Overview', ['overview']], ['expenses', 'Expenses', ['expenses', 'clinic', 'lab', 'materials', 'pharma']], ['cash', 'Cash', ['tally', 'petty']],
+  ['people', 'People', ['consultants', 'salary']], ['setup', 'Setup', ['setup', 'import']]];
 // the Chief doctor (not an admin) gets Consultants only when they can also read the treatments it is worked out from (rules)
 const consultSee = () => !!(can('accounts') || (isOwnerLike() && ['treatments', 'billing', 'reports', 'doctorReports'].some(can)));
-const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'consultants', 'salary'].includes(t[0]) || modOn(t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && consultSee()));
+const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'pharma', 'consultants', 'salary'].includes(t[0]) || modOn(t[0] === 'pharma' ? 'materials' : t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && consultSee()));
 /* Salary payment rows (staff name + amount) are the Owner / Account Manager's only: the rules refuse anyone else a query that could
    return one. Everyone else asks by kind (expenses by category, never 'Staff salary') and filters dates here, so no composite index. */
 const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cashout'];
@@ -6723,7 +6809,7 @@ function clAccLoad(){
     jobs.expAll = ledQ([['kind', '==', 'expense']]);
   }
   if (a.tab === 'import' && can('accounts')) jobs.audit = auditQ().catch(() => []);
-  if (['salary', 'expenses'].includes(a.tab) && !!PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()) jobs.staff = loadStaffPay(a.month).catch(() => null);
+  if (['salary', 'expenses', 'clinic'].includes(a.tab) && !!PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()) jobs.staff = loadStaffPay(a.month).catch(() => null);
   if (full && a.tab === 'consultants') jobs.mAppts = q('appointments', W('date', '>=', a.month + '-01'), W('date', '<=', mEnd(a.month))).catch(() => []);   // Accounts-only users may not read appointments
   if (full || can('petty')){ jobs.pin = q('ledger', W('kind', '==', 'petty')); jobs.pout = q('ledger', W('kind', '==', 'pettyspend')); }
   if (a.tab === 'tally' && (full || can('tally'))){
@@ -6758,18 +6844,21 @@ function expSource(x){
   if (x.src === 'fee') return 'consult';
   if (x.kind === 'petty' || x.kind === 'pettyspend') return 'petty';
   if (x.staffUid || x.category === 'Staff salary') return 'salary';
-  if (x.vendorId){ const t = (vName(x.vendorId).type || x.category || ''); return t === 'Lab' ? 'lab' : t === 'Materials' ? 'materials' : 'other'; }
+  if (x.vendorId){ const t = (vName(x.vendorId).type || x.category || ''); return BILL_TYPES.includes(t) ? t.toLowerCase() : 'other'; }
   if (x.doctorId) return 'consult';
   return 'other';
 }
-const EXP_SRC = {lab:['Lab', 'lab'], materials:['Materials', 'materials'], consult:['Consultants', 'consultants'], salary:['Staff salary', 'salary'], petty:['Petty cash', 'petty'], other:['Other', 'expenses']};
+const EXP_SRC = {lab:['Lab', 'lab'], materials:['Materials', 'materials'], pharma:['Pharma', 'pharma'], consult:['Consultants', 'consultants'], salary:['Staff salary', 'salary'], petty:['Petty cash', 'petty'], other:['Clinic', 'clinic']};
+/* a vendor bill counts under its vendor's type, so changing a vendor's type moves its old bills with it
+   (a vendor moved to Other: its old Lab / Materials / Pharma bills are "Other") */
+const catOf = (x, v = x.vendorId ? vName(x.vendorId) : {}) => BILL_TYPES.includes(v.type) ? v.type : v.type && BILL_TYPES.includes(x.category) ? 'Other' : x.category;
 const pettyTopups = (led, mk) => led.filter(x => x.kind === 'petty' && !x.opening && svcMonth(x) === mk);
 function expensesOf(led, fees, mk, opt = {}){
   const inM = x => svcMonth(x) === mk;
   const rows = led.filter(x => x.kind === 'expense' && inM(x)).map(x => Object.assign({src:'ledger'}, x))
     .concat(fees.filter(x => (x.date || '').slice(0, 7) === mk).map(t => ({src:'fee', id:t.id, date:t.date, category:'Consultant fees', amount:+t.consultantFee, doctorId:t.doctorId, patientName:t.patientName, note:t.typeName, by:t.by})));
   if (opt.petty) rows.push(...pettyTopups(led, mk).map(x => Object.assign({src:'ledger', category:'Petty cash top-up', paid:true, mode:x.mode || 'cash'}, x, {from:x.source})));
-  rows.forEach(x => x.source = expSource(x));
+  rows.forEach(x => { x.source = expSource(x); if (x.vendorId) x.category = catOf(x); });
   return rows;
 }
 function monthNumbers(mk){
@@ -6779,53 +6868,79 @@ function monthNumbers(mk){
   return {income, expense, petty, net:income - expense - petty, exp};
 }
 function clAccounts(){
-  const a = cl.acc, tabs = accTabs();
-  if (!tabs.some(t => t[0] === a.tab)) a.tab = tabs[0][0];
+  const a = cl.acc, tabs = accTabs(), shown = tabs.map(t => t[0]);
+  const G = ACC_GROUPS.map(([g, l, ks]) => [g, l, ks.filter(k => shown.includes(k))]).filter(g => g[2].length);
+  // an address or tab may name a group (cash, people, setup): open its first page
+  if (!shown.includes(a.tab)) a.tab = (G.find(g => g[0] === a.tab) || [0, 0, [shown[0]]])[2][0];
   clAccLoad();
-  const d = a.d, monthly = !['tally', 'import'].includes(a.tab);
+  const d = a.d, monthly = !['tally', 'import'].includes(a.tab), cur = G.find(g => g[2].includes(a.tab));
   const head = `<div class="clhead"><h2>Accounts</h2>${monthly ? `<div class="mnav"><button data-am2="-1">‹</button><b>${esc(monthLabel(a.month))}</b><button data-am2="1"${a.month >= todayKey.slice(0, 7) ? ' disabled' : ''}>›</button></div>` : ''}</div>
-    <div class="htabs" data-ord="acc" data-ordattr="at" title="Drag a tab to put it where you like">${ordered('acc', tabs).map(([k, l]) => `<a draggable="true" data-at="${k}" href="#/clinic/accounts/${k}" class="${a.tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>`;
-  if (!d) return head + '<div class="empty">Loading…</div>';
-  if (d.err) return head + `<div class="auth-err">${esc(d.err)}</div>`;
-  let banner = '';
-  { const pm = mShift(todayKey.slice(0, 7), -1), cm = (ameta().closed || {})[pm];
-    if (canW('accounts') && !cm && remKind('tally') && !preOrg(pm)) banner += `<div class="nag${+todayKey.slice(8) > 5 ? ' late' : ''}">${+todayKey.slice(8) > 5 ? '⚠ ' : ''}${esc(monthLabel(pm))} accounts aren't closed yet (due by the 5th). Check its expenses, bills and tallies, then <button class="primary" data-closem="${pm}" style="padding:3px 10px;margin-left:6px">Close ${esc(parseDay(pm + '-01').toLocaleDateString([], {month:'long'}))} accounts</button></div>`;
-    else if (cm && a.month === pm) banner += `<div class="nag" style="border-color:var(--done)">✓ ${esc(monthLabel(pm))} accounts closed by ${esc(cm.name || '')} on ${esc(fmtShort(dayKey(cm.at)))}</div>`; }
-  // commitments: a month's reminder shows from the 1st of the next month (December's from 1 January, due by the 15th)
-  if (can('accounts') && d.led && monthly && remKind('money') && !preOrg(a.month)){
-    const cs = commitStatus(a.month, d.led), late = cs.filter(x => x.late), due = cs.filter(x => !x.done && !x.late);
-    banner += late.length ? `<div class="nag late">⚠ Overdue for ${esc(monthLabel(a.month))}: ${late.map(x => esc(x.c.name)).join(', ')}: these were due by ${esc(fmtLong(dueFor(a.month)))}.</div>`
-      : due.length && todayKey.slice(0, 7) > a.month ? `<div class="nag">${esc(monthLabel(a.month))} commitments due by ${esc(fmtLong(dueFor(a.month)))}: ${due.map(x => esc(x.c.name)).join(', ')}</div>` : '';
+    <div class="htabs" data-ord="accg" data-ordattr="at" title="Drag a tab to put it where you like">${ordered('accg', G).map(([g, l, ks]) => `<a draggable="true" data-at="${g}" href="#/clinic/accounts/${ks[0]}" class="${g === cur[0] ? 'on' : ''}">${l}</a>`).join('')}</div>`;
+  const chips = cur[2].length > 1 ? cur[2].map(k => `<a class="acc-chip${a.tab === k ? ' on' : ''}" data-at="${k}" href="#/clinic/accounts/${k}">${ACC_TABS.find(t => t[0] === k)[1]}</a>`).join('') : '';
+  const acts = d && !d.err ? accActions(d) : '';
+  const filt = d && !d.err && ['expenses', 'clinic'].includes(a.tab) ? filterChip() : '';
+  const bar = chips || acts || filt ? `<div class="acc-bar">${chips}${filt}<span class="sp"></span>${acts}</div>` : '';
+  if (!d) return head + bar + '<div class="empty">Loading…</div>';
+  if (d.err) return head + bar + `<div class="auth-err">${esc(d.err)}</div>`;
+  const salNote = !isOwner() && PAY() && feat('attendance') && ['overview', 'expenses', 'clinic', 'import'].includes(a.tab) ? '<p class="stat acc-i">ⓘ Staff salary is not included here: only the Account Manager and Owner see it.</p>' : '';
+  const note = accNotice(d, monthly);
+  return head + note + bar + (note ? '' : salNote) + ({overview:accOverview, tally:accTally, expenses:accExpenses, clinic:accExpenses, petty:accPetty, lab:() => accVendorTab('Lab'), materials:() => accVendorTab('Materials'), pharma:() => accVendorTab('Pharma'), consultants:accConsultants, salary:accSalary, setup:accSetup, import:accImport})[a.tab](d);
+}
+/* the page's own buttons, on the chip row */
+function accActions(d){
+  const a = cl.acc; if (!canW('accounts')) return '';
+  // one filled button per area: while a form is open its own submit button is the filled one
+  if (['expenses', 'clinic'].includes(a.tab)) return `<button class="${a.exAdd ? '' : 'primary'}" id="exAddBtn">${a.exAdd ? '✕ Close' : '+ Clinic expense'}</button>`;
+  const type = BILL_TYPES.find(t => t.toLowerCase() === a.tab); if (!type) return '';
+  const has = (d.vendors || []).some(v => v.type === type && v.active !== false);
+  const open = a.billAdd || a.venAdd || a.venEdit;
+  return `<button data-venadd>+ Vendor</button>${has ? `<button class="${open ? '' : 'primary'}" data-billadd>${a.billAdd ? '✕ Close' : `+ ${type} bill`}</button>` : ''}`;
+}
+/* one notice at a time, most urgent first: month not closed, commitments not entered, month closed */
+function accNotice(d, monthly){
+  const a = cl.acc, pm = mShift(todayKey.slice(0, 7), -1), cm = (ameta().closed || {})[pm];
+  if (canW('accounts') && !cm && remKind('tally') && !preOrg(pm)){ const late = +todayKey.slice(8) > 5;
+    return `<div class="acc-note${late ? ' late' : ''}"><span>${late ? '⚠ ' : ''}${esc(monthLabel(pm))} accounts aren't closed yet (due by the 5th). Check its expenses, bills and tallies first.</span><button data-closem="${pm}">Close ${esc(parseDay(pm + '-01').toLocaleDateString([], {month:'long'}))} accounts</button></div>`; }
+  // a month's reminder shows from the 1st of the next month; the Expenses pages list them in their own card
+  if (can('accounts') && d.led && monthly && !['expenses', 'clinic'].includes(a.tab) && remKind('money') && !preOrg(a.month) && todayKey.slice(0, 7) > a.month){
+    const miss = commitStatus(a.month, d.led).filter(x => !x.done);
+    if (miss.length){ const late = miss[0].late;
+      return `<div class="acc-note${late ? ' late' : ''}"><span>${late ? '⚠ ' : ''}${esc(monthLabel(a.month))}: ${miss.map(x => esc(x.c.name)).join(', ')} not entered yet (${late ? 'overdue, was ' : ''}due by ${esc(fmtDM(dueFor(a.month)))})</span><button data-at="clinic">Open Expenses</button></div>`; }
   }
-  if (!isOwner() && PAY() && feat('attendance') && ['overview', 'expenses', 'import'].includes(a.tab)) banner += '<p class="stat">Staff salary is not included here: only the Account Manager and Owner see it.</p>';
-  return head + banner + ({overview:accOverview, tally:accTally, expenses:accExpenses, petty:accPetty, lab:() => accVendorTab('Lab'), materials:() => accVendorTab('Materials'), consultants:accConsultants, salary:accSalary, setup:accSetup, import:accImport})[a.tab](d);
+  return cm && a.month === pm ? `<div class="acc-note ok"><span>✓ ${esc(monthLabel(pm))} accounts closed by ${esc(cm.name || '')} on ${esc(fmtShort(dayKey(cm.at)))}</span></div>` : '';
+}
+/* Overview: view only. Where this month's expenses came from, one row per source; tapping a row opens its page */
+function ovRows(N){
+  const shown = accTabs().map(t => t[0]), R = {};
+  const add = (key, name, group, page, v) => { const r = R[key] = R[key] || {name, from:`${group} · ${ACC_TABS.find(t => t[0] === page)[1]}`, at:shown.includes(page) ? page : 'expenses', v:0}; r.v += +v || 0; };
+  N.exp.forEach(x => { const k = x.source;
+    if (k === 'other') add('c:' + catKey(x.category), x.category || 'Other', 'Expenses', 'clinic', x.amount);
+    else add(k, EXP_SRC[k][0], ['salary', 'consult'].includes(k) ? 'People' : 'Expenses', EXP_SRC[k][1], x.amount); });
+  if (N.petty) add('petty', 'Petty cash', 'Cash', 'petty', N.petty);
+  return Object.values(R).filter(r => r.v).sort((x, y) => y.v - x.v);
 }
 function accOverview(d){
-  const a = cl.acc, N = monthNumbers(a.month), w = canW('accounts'), cs = commitStatus(a.month, d.led);
+  const a = cl.acc, N = monthNumbers(a.month), spent = N.expense + N.petty;
   const months = [...Array(6)].map((_, i) => mShift(a.month, i - 5)), series = months.map(m => Object.assign({m}, monthNumbers(m)));
   const max = Math.max(1, ...series.map(s => Math.max(s.income, s.expense + s.petty)));
-  const W = 900, H = 190, bw = 34, gap = W / 6;
-  const bars = series.map((s, i) => { const x = i * gap + gap / 2, hi = s.income / max * 140, he = (s.expense + s.petty) / max * 140, any = s.income || s.expense || s.petty;
-    return `<rect x="${x - bw - 2}" y="${160 - hi}" width="${bw}" height="${hi}" rx="4" fill="var(--done)"><title>Income ${inr(s.income)}</title></rect>
-      <rect x="${x + 2}" y="${160 - he}" width="${bw}" height="${he}" rx="4" fill="var(--high)"><title>Expenses ${inr(s.expense + s.petty)}</title></rect>
-      <text x="${x}" y="178" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(parseDay(s.m + '-01').toLocaleDateString([], {month:'short'}))}</text>
-      ${any ? `<text x="${x}" y="${Math.min(160 - hi, 160 - he) - 5}" text-anchor="middle" font-size="10.5" font-weight="650" fill="${s.net >= 0 ? 'var(--done)' : 'var(--high)'}">${s.net >= 0 ? '+' : '−'}${esc(inr(Math.abs(s.net)).slice(1))}</text>` : ''}`; }).join('');
-  const byCat = {}; N.exp.forEach(x => byCat[x.category || 'Other'] = (byCat[x.category || 'Other'] || 0) + (+x.amount || 0));
-  if (N.petty) byCat['Petty cash top-ups'] = N.petty;
-  const cats = Object.entries(byCat).sort((x, y) => y[1] - x[1]), ct = cats.reduce((s, x) => s + x[1], 0);
-  return `<div class="kpis">
+  const num = v => inr(Math.abs(v)).slice(1), mon = m => parseDay(m + '-01').toLocaleDateString([], {month:'short'});
+  // lakhs and crores also get a short form (8.4L, 1.3Cr); CSS shows it when the full figure would not fit (title = exact)
+  const short = v => { const n = Math.abs(v); return +(n / (n >= 1e7 ? 1e7 : 1e5)).toFixed(1) + (n >= 1e7 ? 'Cr' : 'L'); };
+  const amt = (v, sign = '') => Math.abs(v) < 1e5 ? sign + num(v) : `<span class="am${Math.abs(v) >= 1e6 ? ' wide' : ''}"><em class="f">${sign}${num(v)}</em><em class="c">${sign}${short(v)}</em></span>`;
+  const bar = (cls, label, v) => `<div class="ov-b ${cls}" style="--p:${(v / max).toFixed(4)}" title="${label} ${inr(v)}"><span>${v ? amt(v) : ''}</span><i></i></div>`;
+  const bars = series.map(s => { const e = s.expense + s.petty;
+    return `<div class="ov-m" data-m="${s.m}"><div class="ov-bars">${bar('inc', 'Income', s.income)}${bar('exp', 'Expenses', e)}</div><span class="ov-mn">${esc(mon(s.m))}</span><b class="ov-net${s.net < 0 ? ' neg' : ''}" title="Profit ${s.net < 0 ? '−' : ''}${inr(Math.abs(s.net))}">${s.income || e ? amt(s.net, s.net < 0 ? '−' : '+') : ''}</b></div>`; }).join('');
+  const rows = ovRows(N), top = Math.max(1, ...rows.map(r => r.v));
+  return `<div class="kpis ov-kpis">
       ${kpi('Income', inr(N.income), 'patient payments + other income')}
-      ${kpi('Clinic expenses', inr(N.expense + N.petty), plural(N.exp.length + pettyTopups(d.led, a.month).length, 'expense'), N.expense + N.petty ? 'neg' : '')}
-      ${kpi('Petty cash top-ups', inr(N.petty), `in Clinic expenses · box ${inr(d.pettyBal)}`)}
-      ${kpi('Net', (N.net < 0 ? '− ' : '') + inr(Math.abs(N.net)), N.net < 0 ? 'loss this month' : N.income ? `${Math.round(N.net / N.income * 100)}% margin` : 'no income yet', N.net < 0 ? 'neg' : 'pos')}</div>
-    <div class="acards">
-      <div class="box wide"><h3>Clinic performance <span class="sub">last 6 months · <i class="lg" style="background:var(--done)"></i>income <i class="lg" style="background:var(--high)"></i>expenses</span></h3>
-        <svg viewBox="0 0 ${W} ${H}" class="perf" role="img" aria-label="Income and expenses for the last 6 months"><line x1="0" y1="160" x2="${W}" y2="160" stroke="var(--line)"/>${bars}</svg></div>
-      <div class="box"><h3>Monthly commitments <span class="sub">${preOrg(a.month) ? 'before this clinic started here' : 'due by ' + esc(fmtLong(dueFor(a.month)))}</span></h3>
-        ${cs.map(x => `<div class="crow"><span class="cdot ${x.done ? 'ok' : x.late ? 'late' : ''}"></span><b>${esc(x.c.name)}</b><span class="stat">${x.done ? 'Entered ' + inr(x.amt) : x.c.amount ? 'Expected ' + inr(x.c.amount) : ''}</span><span class="sp"></span>
-          ${x.done ? '<span class="upill on">Done</span>' : w ? `<button class="${x.late ? 'primary' : ''}" data-commit="${esc(x.c.id)}">Enter now</button>` : x.pre ? '' : `<span class="upill ${x.late ? 'gone' : 'pend'}">${x.late ? 'Overdue' : 'Due'}</span>`}</div>`).join('') || '<div class="stat">No commitments set.</div>'}</div>
-      <div class="box"><h3>Where the money went</h3>
-        ${cats.map(([c, v]) => `<div class="catrow"><span>${esc(c)}</span><div class="rbar wide"><i style="width:${ct ? v / ct * 100 : 0}%"></i></div><b>${inr(v)}</b></div>`).join('') || '<div class="stat">No expenses this month.</div>'}</div>
+      ${kpi('Expenses', inr(spent), 'incl. petty cash ' + inr(N.petty), spent ? 'neg' : '')}
+      ${kpi('Profit', (N.net < 0 ? '− ' : '') + inr(Math.abs(N.net)), N.net < 0 ? 'loss this month' : N.income ? `${Math.round(N.net / N.income * 100)}% margin` : 'no income yet', N.net < 0 ? 'neg' : 'pos')}</div>
+    <div class="box ov-box">
+      <div class="ov-left"><h3>Last 6 months <span class="sub"><i class="lg" style="background:var(--done)"></i>Income <i class="lg" style="background:var(--high)"></i>Expenses · profit under each month</span></h3>
+        <div class="ov-chart">${bars}</div></div>
+      <div class="ov-right"><h3>Expenses · ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'long'}))}</h3>
+        ${rows.map(r => `<button class="ov-row" data-at="${r.at}"><span>${esc(r.name)} <small>${esc(r.from)}</small><i><b style="width:${Math.max(0, r.v / top * 100)}%"></b></i></span><b>${inr(r.v)}</b></button>`).join('') || '<p class="stat">No expenses this month.</p>'}
+        ${rows.length ? `<div class="ov-tot"><span>Total</span><b>${inr(spent)}</b></div>` : ''}</div>
     </div>`;
 }
 /* expense form, used for clinic expenses and for lab / material bills */
@@ -6851,9 +6966,25 @@ function expForm(pre, vendorType){
 }
 const vName = id => ((cl.acc.d && cl.acc.d.vendors) || []).find(v => v.id === id) || {};
 const billCell = x => x.hasDoc ? `<button class="ghost" data-billdoc="${esc(x.id)}" title="View bill copy">📎</button>` : '';
-const EXP_COL = {lab:'#0EA5E9', materials:'#8B5CF6', consult:'#F59E0B', salary:'#10B981', petty:'#EC4899', other:'#64748B'};
+const EXP_COL = {lab:'#0EA5E9', materials:'#8B5CF6', pharma:'#0D7D72', consult:'#F59E0B', salary:'#10B981', petty:'#EC4899', other:'#64748B'};
+/* Monthly commitments still to be entered for the month shown, on Expenses → All / Clinic */
+function commitCard(d){
+  const a = cl.acc, miss = preOrg(a.month) || !d.led ? [] : commitStatus(a.month, d.led).filter(x => !x.done);
+  if (!miss.length) return '';
+  return `<div class="box cm-card"><h3>Monthly commitments not entered yet <span class="sub${miss[0].late ? ' neg' : ''}">${miss[0].late ? 'overdue · was ' : ''}due by ${esc(fmtDM(dueFor(a.month)))}</span></h3>
+    ${miss.map(x => `<div class="cm-row"><span class="cdot${x.late ? ' late' : ''}"></span><b>${esc(x.c.name)}</b><span class="sp"></span><span class="stat">${+x.c.amount ? 'Expected ' + inr(x.c.amount) : ''}</span>${canW('accounts') ? `<button class="sm" data-commit="${esc(x.c.id)}">Add</button>` : ''}</div>`).join('')}</div>`;
+}
+/* the Expenses filters sit behind one chip on the chip row */
+const efShown = () => { const a = cl.acc, f = a.ef || {}; return a.filtOpen === undefined ? !!(f.from || f.to || (a.tab !== 'clinic' && f.src) || f.cat || f.mode || f.st) : a.filtOpen; };
+function filterChip(){
+  const a = cl.acc, f = a.ef || {}, n = [f.from || f.to, a.tab !== 'clinic' && f.src, f.cat, f.mode, f.st].filter(Boolean).length;
+  return `<button type="button" class="acc-chip acc-filt${n ? ' on' : ''}" data-efopen aria-expanded="${efShown()}">Filter${n ? ' · ' + n : ''}</button>`;
+}
+/* the row's menu: today it holds Delete (asks first) */
+const moreBtn = x => `<button class="ghost rowmore" data-ldel aria-label="More for this entry" title="Delete">⋯</button>`;
+/* Expenses → All (every source) and → Clinic (entered here: rent, EB … and other vendors' bills) */
 function accExpenses(d){
-  const a = cl.acc, w = canW('accounts'), f = a.ef = a.ef || {}, led = (d.led || []), fees = d.fees || [];
+  const a = cl.acc, w = canW('accounts'), clinic = a.tab === 'clinic', f = a.ef = a.ef || {}, led = (d.led || []), fees = d.fees || [];
   // every source in one list, by the month each expense is for (or by date when a date range is picked)
   // a date range looks at every expense, fee and top-up on record (not only the months loaded for the page)
   const range = !!(f.from && f.to), byId = xs => [...new Map(xs.map(x => [x.id, x])).values()];
@@ -6861,88 +6992,98 @@ function accExpenses(d){
   const months = range ? [...new Set(src.concat(srcFees).map(svcMonth))] : [a.month];
   let all = months.flatMap(m => expensesOf(src, srcFees, m, {petty:true}));
   if (range) all = all.filter(x => (x.date || '') >= f.from && (x.date || '') <= f.to);
-  const rows = all.filter(x => (!f.src || x.source === f.src) && (!f.cat || x.category === f.cat) && (!f.mode || (x.mode || '') === f.mode)
+  if (clinic) all = all.filter(x => x.source === 'other');
+  const fs = clinic ? '' : f.src;
+  const rows = all.filter(x => (!fs || x.source === fs) && (!f.cat || x.category === f.cat) && (!f.mode || (x.mode || '') === f.mode)
     && (!f.st || (f.st === 'paid' ? x.src === 'ledger' && x.paid !== false : f.st === 'unpaid' ? x.paid === false : f.st === 'overdue' ? payState(x) === 'overdue' : true)))
     .sort((x, y) => String(y.date).localeCompare(String(x.date)));
-  const total = paidSum(all), bySrc = Object.keys(EXP_SRC).filter(k => k !== 'salary' || isOwner()).map(k => [k, paidSum(all.filter(x => x.source === k))]);
   // outstanding: unpaid bills (any month), consultant balances, salary still to pay for a finished month
-  const unpaid = (d.expAll || []).filter(x => x.paid === false).sort((x, y) => xDue(x).localeCompare(xDue(y))), overdue = unpaid.filter(x => payState(x) === 'overdue');
-  const cons = cl.doctors.filter(x => x.type === 'consultant').map(c => { const fe = (d.cfeesAll || []).filter(t => t.doctorId === c.id).reduce((s2, t) => s2 + (+t.consultantFee || 0), 0) + paidSum((d.cfeeManual || []).filter(x => x.doctorId === c.id));
+  const unpaid = (d.expAll || []).filter(x => x.paid === false && (!clinic || expSource(x) === 'other')).sort((x, y) => xDue(x).localeCompare(xDue(y))), overdue = unpaid.filter(x => payState(x) === 'overdue');
+  const cons = clinic ? [] : cl.doctors.filter(x => x.type === 'consultant').map(c => { const fe = (d.cfeesAll || []).filter(t => t.doctorId === c.id).reduce((s2, t) => s2 + (+t.consultantFee || 0), 0) + paidSum((d.cfeeManual || []).filter(x => x.doctorId === c.id));
     return {c, bal:fe - paidSum((d.cpay || []).filter(x => x.doctorId === c.id))}; }).filter(x => x.bal > 0);
-  const sal = a.month < todayKey.slice(0, 7) && !preOrg(a.month) ? (d.staff || []).map(r => ({r, due:Math.max(0, Math.round(r.S.pay) - paidSum(r.paid))})).filter(x => x.due > 0) : [];
+  const sal = !clinic && a.month < todayKey.slice(0, 7) && !preOrg(a.month) ? (d.staff || []).map(r => ({r, due:Math.max(0, Math.round(r.S.pay) - paidSum(r.paid))})).filter(x => x.due > 0) : [];
   const outTot = paidSum(unpaid) + cons.reduce((s2, x) => s2 + x.bal, 0) + sal.reduce((s2, x) => s2 + x.due, 0), nOut = unpaid.length + cons.length + sal.length;
   const party = x => x.vendorId ? vName(x.vendorId).name || '' : x.doctorId ? dName(x.doctorId) : x.staffName || '';
   const detail = x => [party(x), x.patientName && x.patientName !== party(x) ? x.patientName : '', x.note && !/^Consultant fee · /.test(x.note) ? x.note : '', x.billNo ? 'bill ' + x.billNo : '', x.kind === 'petty' ? ({drawer:'from the cash drawer', bank:'from the bank', owner:'from the owner'})[x.from] || '' : ''].filter(Boolean).join(' · ');
-  const tag = k => `<span class="extag" style="--c:${EXP_COL[k]}">${EXP_SRC[k][0]}</span>`;
-  const label = f.from && f.to ? `${fmtShort(f.from)} – ${fmtShort(f.to)}` : monthLabel(a.month);
+  const shownTabs = accTabs().map(t => t[0]), page = k => shownTabs.includes(EXP_SRC[k][1]) ? EXP_SRC[k][1] : 'expenses';
+  const tag = k => `<a class="srcl0" data-at="${page(k)}" href="#/clinic/accounts/${page(k)}" title="Open ${EXP_SRC[k][0]}"><span class="extag" style="--c:${EXP_COL[k]}">${EXP_SRC[k][0]}</span></a>`;
   const sel = (id, opts, v, all0) => `<select id="${id}"><option value="">${all0}</option>${opts.map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const outRow = (dot, title, sub, right, amt, btn) => `<div class="orow"><span class="cdot${dot}"></span><div><b>${title}</b><span class="sub2">${sub}</span></div><div class="opill">${right}</div><b class="oamt">${amt}</b>${btn || '<span></span>'}</div>`;
-  return `<div class="exhead">
-      <div class="extot"><span>Clinic expenses · ${esc(label)}</span><b>${inr(total)}</b><em>${plural(all.length, 'expense')}</em></div>
-      <div class="exout${overdue.length ? ' late' : ''}"><span>To pay</span><b>${inr(outTot)}</b><em>${overdue.length ? `${plural(overdue.length, 'payment')} overdue` : nOut ? `${plural(nOut, 'item')} · due by ${esc(fmtDM(dueFor(a.month)))}` : 'nothing outstanding'}</em></div>
-      ${w ? `<button class="primary" id="exAddBtn">${a.exAdd ? '✕ Close' : '+ Add expense'}</button>` : ''}</div>
-    <div class="exbar">${bySrc.filter(([, v]) => v).map(([k, v]) => `<i style="flex:${v};background:${EXP_COL[k]}" title="${EXP_SRC[k][0]} ${inr(v)}"></i>`).join('') || '<i style="flex:1;background:var(--line)"></i>'}</div>
-    <div class="exchips">${bySrc.map(([k, v]) => `<button class="exchip${f.src === k ? ' on' : ''}${v ? '' : ' zero'}" data-exsrc="${k}" style="--c:${EXP_COL[k]}" title="Show only ${EXP_SRC[k][0]}"><i></i>${EXP_SRC[k][0]}<b>${inr(v)}</b></button>`).join('')}</div>
-    ${w && a.exAdd ? `<div class="box exadd"><h3>Add an expense</h3>${expForm(a.pre)}</div>` : ''}
-    ${nOut ? `<details class="box exoutl"${overdue.length || a.exOutOpen ? ' open' : ''}><summary><b>Payments to make</b> <span class="stat">${plural(nOut, 'item')} · ${inr(outTot)}</span></summary>
-      ${unpaid.map(x => `<div class="orow" data-led="${esc(x.id)}"><span class="cdot${payState(x) === 'overdue' ? ' late' : ''}"></span><div><b>${esc(x.category)}</b><span class="sub2">${esc([party(x), x.note].filter(Boolean).join(' · ').slice(0, 60))} · ${esc(monthLabel(svcMonth(x)))}</span></div><div class="opill">${payPill(x)}</div><b class="oamt">${inr(x.amount)}</b>${w ? '<button class="primary sm" data-billpay>Mark paid</button>' : '<span></span>'}</div>`).join('')}
+  const filtered = !!(f.from || f.to || fs || f.cat || f.mode || f.st), owed = paidSum(rows.filter(x => x.paid === false));
+  return `${w && a.exAdd ? `<div class="box exadd"><h3>Add a clinic expense</h3>${expForm(a.pre)}</div>` : ''}
+    ${commitCard(d)}
+    ${nOut ? `<details class="box exoutl"${a.exOutOpen ? ' open' : ''}><summary><b>${inr(outTot)} to pay</b> <span class="stat${overdue.length ? ' neg' : ''}">· ${plural(nOut, 'bill')}${overdue.length ? ` · ${overdue.length} overdue` : ''}</span></summary>
+      ${unpaid.map(x => `<div class="orow" data-led="${esc(x.id)}"><span class="cdot${payState(x) === 'overdue' ? ' late' : ''}"></span><div><b>${esc(catOf(x))}</b><span class="sub2">${esc([party(x), x.note].filter(Boolean).join(' · ').slice(0, 60))} · ${esc(monthLabel(svcMonth(x)))}</span></div><div class="opill">${payPill(x)}</div><b class="oamt">${inr(x.amount)}</b>${w ? '<button class="sm" data-billpay>Mark paid</button>' : '<span></span>'}</div>`).join('')}
       ${cons.map(x => outRow('', 'Consultant fees', esc(x.c.name) + ': not yet paid', `<a class="srcl" data-at="consultants" href="#/clinic/accounts/consultants">Pay in Consultants</a>`, inr(x.bal))).join('')}
       ${sal.map(x => outRow(todayKey > dueFor(a.month) ? ' late' : '', 'Staff salary', esc(fullName(x.r.a)) + ' · ' + esc(monthLabel(a.month)), `<a class="srcl" data-at="salary" href="#/clinic/accounts/salary">Pay in Staff salary</a>`, inr(x.due))).join('')}</details>` : ''}
-    <div class="exfilt"><input type="date" id="efFrom" value="${esc(f.from || '')}" title="From (leave empty for the whole month)"><i>–</i><input type="date" id="efTo" value="${esc(f.to || '')}" title="To">
-      ${sel('efCat', [...new Set(all.map(x => x.category || 'Other'))].sort().map(c => [c, c]), f.cat, 'All categories')}${sel('efMode', PMODES, f.mode, 'Any method')}${sel('efSt', [['paid', 'Paid'], ['unpaid', 'Unpaid'], ['overdue', 'Overdue']], f.st, 'Any status')}
-      ${f.from || f.to || f.src || f.cat || f.mode || f.st ? '<button class="linkb" id="efClear">Clear filters</button>' : ''}<span class="sp"></span><span class="stat">${plural(rows.length, 'expense')} · <b>${inr(paidSum(rows))}</b></span></div>
-    <div class="awrap" style="margin-top:0"><table class="atbl extbl"><thead><tr><th>Date</th><th>Expense</th><th>From</th><th>Method</th><th>Status</th><th class="num">Amount</th><th></th></tr></thead><tbody>
-    ${rows.map(x => { const own = x.source === 'other' && x.src === 'ledger';
-      return `<tr${x.src === 'ledger' ? ` data-led="${esc(x.id)}"` : ''} class="${a.hl && a.hl === x.id ? 'hlrow' : ''}"><td class="nowrap">${esc(fmtDM(x.date))}${svcMonth(x) !== (x.date || '').slice(0, 7) ? `<span class="sub2">for ${esc(monthLabel(svcMonth(x)).split(' ')[0])}</span>` : ''}</td>
-        <td><b>${esc(x.category || '')}</b>${detail(x) ? `<span class="sub2">${esc(detail(x))}</span>` : ''}</td>
-        <td><a class="srcl0" data-at="${EXP_SRC[x.source][1]}" href="#/clinic/accounts/${EXP_SRC[x.source][1]}" title="Open ${EXP_SRC[x.source][0]}">${tag(x.source)}</a></td>
-        <td>${esc((PMODES.find(m => m[0] === x.mode) || [0, ''])[1])}</td><td>${x.src === 'fee' || (x.doctorId && !x.vendorId) ? '<span class="stat">see Consultants</span>' : payPill(x)}</td><td class="num"><b>${inr(x.amount)}</b></td>
-        <td class="nowrap">${x.src === 'ledger' ? billCell(x) : ''}${w && x.src === 'ledger' && x.paid === false ? ' <button class="primary sm" data-billpay>Mark paid</button>' : ''}${w && own ? ' <button class="ghost xdel" data-ldel title="Delete (a copy is kept in the audit log)">✕</button>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="stat">No expenses for this selection.</td></tr>'}
+    <div class="box xcard">
+    ${efShown() ? `<div class="exfilt"><input type="date" id="efFrom" value="${esc(f.from || '')}" title="From (leave empty for the whole month)"><i>–</i><input type="date" id="efTo" value="${esc(f.to || '')}" title="To">
+      ${clinic ? '' : sel('efSrc', Object.keys(EXP_SRC).filter(k => k !== 'salary' || isOwner()).map(k => [k, EXP_SRC[k][0]]), fs, 'All types')}${sel('efCat', [...new Set(all.map(x => x.category || 'Other'))].sort().map(c => [c, c]), f.cat, 'All categories')}${sel('efMode', PMODES, f.mode, 'Any method')}${sel('efSt', [['paid', 'Paid'], ['unpaid', 'Unpaid'], ['overdue', 'Overdue']], f.st, 'Any status')}
+      ${filtered ? '<button class="linkb" id="efClear">Clear filters</button>' : ''}</div>` : ''}
+    <div class="awrap" style="margin-top:0"><table class="atbl extbl xtbl"><thead><tr><th>Date</th><th>Category / vendor</th><th>Type</th><th class="num">Amount</th><th></th></tr></thead><tbody>
+    ${rows.map(x => { const own = x.source === 'other' && x.src === 'ledger', fee = x.src === 'fee' || (x.doctorId && !x.vendorId);
+      return `<tr${x.src === 'ledger' ? ` data-led="${esc(x.id)}"` : ''} class="${a.hl && a.hl === x.id ? 'hlrow' : ''}"><td class="nowrap x-d">${esc(fmtDM(x.date))}${svcMonth(x) !== (x.date || '').slice(0, 7) ? `<span class="sub2">for ${esc(monthLabel(svcMonth(x)).split(' ')[0])}</span>` : ''}</td>
+        <td class="x-w"><b>${esc(x.category || '')}</b>${detail(x) ? `<span class="sub2">${esc(detail(x))}</span>` : ''}</td>
+        <td class="x-t">${tag(x.source)}</td><td class="num x-a"><b>${inr(x.amount)}</b></td>
+        <td class="x-s${!fee && x.paid === false ? ' x-u' : ''}">${x.src === 'ledger' ? billCell(x) : ''}${fee ? '' : x.paid === false ? ` ${payPill(x)}${w && x.src === 'ledger' ? ' <button class="sm" data-billpay>Mark paid</button>' : ''}` : `<span class="stat">${esc((PMODES.find(m => m[0] === x.mode) || [0, 'Paid'])[1])}</span>`}${w && own ? ' ' + moreBtn(x) : ''}</td></tr>`; }).join('') || '<tr><td colspan="5" class="stat">Nothing here this month.</td></tr>'}
     </tbody></table></div>
-    `;
+    <div class="x-tot"><span>Total <span class="stat">· ${plural(rows.length, 'expense')}</span></span>${owed ? `<span class="neg">${inr(owed)} to pay</span>` : ''}<b>${inr(paidSum(rows))}</b></div></div>`;
 }
 function accVendorTab(type){
-  const a = cl.acc, d = a.d, w = canW('accounts');
+  const a = cl.acc, d = a.d, w = canW('accounts'), low = type.toLowerCase();
   const vs = d.vendors.filter(v => v.type === type);
   const all = d.billsAll.filter(x => vs.some(v => v.id === x.vendorId));
   const f = a.vf && vs.some(v => v.id === a.vf) ? a.vf : '';
   const shown = all.filter(x => (!f || x.vendorId === f) && (a.vonly === 'unpaid' ? x.paid === false : svcMonth(x) === a.month || x.paid === false)).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  const mon = parseDay(a.month + '-01').toLocaleDateString([], {month:'short'});
   const vrows = vs.map(v => { const bills = all.filter(x => x.vendorId === v.id), due = paidSum(bills.filter(x => x.paid === false)), mo = paidSum(bills.filter(x => svcMonth(x) === a.month));
-    return `<tr data-ven="${esc(v.id)}"${v.active === false ? ' style="opacity:.55"' : ''} class="clk"><td><b>${esc(v.name)}</b><span class="sub2">${esc([v.phone, v.gstin && 'GSTIN ' + v.gstin, v.notes].filter(Boolean).join(' · '))}</span></td><td class="num">${inr(mo)}</td><td class="num"><b class="${due ? 'neg' : ''}">${inr(due)}</b></td>
-      <td>${w ? `<div class="uact"><button data-vfilter>Show bills</button><button data-vact>${v.active === false ? 'Activate' : 'Hide'}</button></div>` : ''}</td></tr>`; }).join('');
-  return `<div class="acards">
-      ${w ? `<div class="box"><h3>Add a ${type.toLowerCase()} vendor</h3><form class="aform" id="accVenForm" data-vt="${type}" novalidate><label class="grow">Name *<input id="vnName" placeholder="${type === 'Lab' ? 'e.g. Smile Dental Lab' : 'e.g. Dental Mart'}"></label>
-        <label>Phone<input id="vnPhone"></label><label>GSTIN<input id="vnGst"></label><label class="grow">Notes<input id="vnNotes" placeholder="contact person, bank details…"></label><button class="primary" type="submit">Add vendor</button></form></div>` : ''}
-    </div>
-    <div class="awrap"><table class="atbl otbl"><thead><tr><th>${type} vendor</th><th class="num">Bills in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">Unpaid now</th><th></th></tr></thead><tbody>${vrows || `<tr><td colspan="4" class="stat">No ${type.toLowerCase()} vendors yet.</td></tr>`}</tbody></table></div>
-    ${vs.length && w ? `<div class="box"><h3>Add a ${type.toLowerCase()} bill</h3>${expForm(Object.assign({}, a.pre, {vendorId:a.pre && a.pre.vendorId || f}), type)}</div>` : ''}
-    <div class="vbar" style="padding:0 0 8px"><strong>Bills</strong><select id="vFilter"><option value="">All ${type.toLowerCase()} vendors</option>${vs.map(v => `<option value="${esc(v.id)}"${v.id === f ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+    return `<tr data-ven="${esc(v.id)}"${v.active === false ? ' style="opacity:.55"' : ''}><td class="v-n"><b>${esc(v.name)}</b><span class="sub2">${esc([v.phone, v.gstin && 'GSTIN ' + v.gstin, v.notes].filter(Boolean).join(' · '))}</span></td><td class="num" data-l="Bills in ${esc(mon)}">${inr(mo)}</td><td class="num" data-l="Unpaid now"><b class="${due ? 'neg' : ''}">${inr(due)}</b></td>
+      <td class="v-a">${w ? `<div class="uact"><button data-vfilter>Show bills</button><button data-vedit>Edit</button><button data-vact>${v.active === false ? 'Activate' : 'Hide'}</button></div>` : ''}</td></tr>`; }).join('');
+  const ed = vs.find(v => v.id === a.venEdit), V = ed || {};
+  const venForm = w && (ed || a.venAdd || (a.billAdd && !vs.length)) ? `<div class="box"><h3>${ed ? 'Edit vendor' : `Add a ${low} vendor`}</h3><form class="aform" id="accVenForm" data-vt="${type}" data-id="${esc(V.id || '')}" novalidate>
+      <label class="grow">Name *<input id="vnName" value="${esc(V.name || '')}" placeholder="${type === 'Lab' ? 'e.g. Smile Dental Lab' : type === 'Pharma' ? 'e.g. Sri Balaji Pharma' : 'e.g. Dental Mart'}"></label>
+      ${ed ? `<label>Type<select id="vnType">${VENDOR_TYPES.map(t => `<option${t === V.type ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+      <label>Phone<input id="vnPhone" value="${esc(V.phone || '')}"></label><label>GSTIN<input id="vnGst" value="${esc(V.gstin || '')}"></label><label class="grow">Notes<input id="vnNotes" value="${esc(V.notes || '')}" placeholder="contact person, bank details…"></label>
+      <button class="primary" type="submit">${ed ? 'Save' : 'Add vendor'}</button><button type="button" data-vcancel>Cancel</button></form></div>` : '';
+  return `${venForm}
+    ${vs.length && w && a.billAdd ? `<div class="box"><h3>Add a ${low} bill</h3>${expForm(Object.assign({}, a.pre, {vendorId:a.pre && a.pre.vendorId || f}), type)}</div>` : ''}
+    <div class="box"><div class="awrap" style="margin-top:0"><table class="atbl otbl vtbl"><thead><tr><th>${type} vendor</th><th class="num">Bills in ${esc(mon)}</th><th class="num">Unpaid now</th><th></th></tr></thead><tbody>${vrows || `<tr><td colspan="4" class="stat">No ${low} vendors yet.</td></tr>`}</tbody></table></div></div>
+    <div class="box"><div class="vbar" style="padding:0 0 8px"><strong>Bills</strong><select id="vFilter"><option value="">All ${low} vendors</option>${vs.map(v => `<option value="${esc(v.id)}"${v.id === f ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
       <select id="vOnly"><option value="month"${a.vonly !== 'unpaid' ? ' selected' : ''}>This month + unpaid</option><option value="unpaid"${a.vonly === 'unpaid' ? ' selected' : ''}>Unpaid only</option></select>
       <span class="sp"></span><span class="stat">Unpaid total: <b class="neg">${inr(paidSum(shown.filter(x => x.paid === false)))}</b></span></div>
-    <div class="awrap" style="margin-top:0"><table class="atbl"><thead><tr><th>Date</th><th>Vendor</th><th>Bill no.</th><th>Note</th><th class="num">GST</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody>
-      ${shown.map(x => `<tr data-led="${esc(x.id)}"><td>${esc(fmtShort(x.date))}</td><td>${esc(vName(x.vendorId).name || '')}</td><td>${esc(x.billNo || '—')}</td><td>${esc(x.note || '')}</td><td class="num">${+x.gst ? inr(x.gst) : '—'}</td><td class="num"><b>${inr(x.amount)}</b></td>
-        <td>${payPill(x)}${x.paid === false && w ? ' <button class="primary" data-billpay>Mark paid</button>' : ''}</td>
-        <td>${billCell(x)}${w ? '<button class="danger" data-ldel>✕</button>' : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="stat">No bills.</td></tr>'}
-    </tbody></table></div>`;
+    <div class="awrap" style="margin-top:0"><table class="atbl btbl"><thead><tr><th>Date</th><th>Vendor</th><th>Bill no.</th><th>Note</th><th class="num">GST</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody>
+      ${shown.map(x => `<tr data-led="${esc(x.id)}" class="${a.hl && a.hl === x.id ? 'hlrow' : ''}"><td class="b-d">${esc(fmtShort(x.date))}</td><td class="b-v">${esc(vName(x.vendorId).name || '')}</td><td class="b-no${x.billNo ? '' : ' nil'}">${x.billNo ? esc(x.billNo) : '—'}</td><td class="b-nt${x.note ? '' : ' nil'}">${esc(x.note || '')}</td><td class="num b-g${+x.gst ? '' : ' nil'}">${+x.gst ? inr(x.gst) : '—'}</td><td class="num b-a"><b>${inr(x.amount)}</b></td>
+        <td class="b-s">${payPill(x)}${x.paid === false && w ? ' <button class="sm" data-billpay>Mark paid</button>' : ''}</td>
+        <td class="b-x">${billCell(x)}${w ? moreBtn(x) : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="stat">No bills.</td></tr>'}
+    </tbody></table></div></div>`;
 }
 function accConsultants(d){
   const a = cl.acc, w = canW('accounts'), inM = x => (x.date || '').slice(0, 7) === a.month;
   const cons = cl.doctors.filter(x => x.type === 'consultant');
   const feeOf = t => +t.consultantFee || 0;
+  const sel = a.cf && cons.some(c => c.id === a.cf) ? a.cf : (cons[0] || {}).id; a.cfSel = sel;
+  const tot = id => { const fees = d.cfeesAll.filter(t => t.doctorId === id).reduce((s, t) => s + feeOf(t), 0) + paidSum(d.cfeeManual.filter(x => x.doctorId === id)), paid = paidSum(d.cpay.filter(x => x.doctorId === id));
+    return {fees, paid, bal:r2(fees - paid)}; };
+  const toPay = bal => bal < 0 ? `<span class="stat">${inr(-bal)} paid ahead</span>` : `<b class="${bal > 0 ? 'neg' : ''}">${inr(bal)}</b>`;
   const rows = cons.map(c => {
     const feesM = d.fees.filter(t => t.doctorId === c.id && inM(t)).reduce((s, t) => s + feeOf(t), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === c.id && inM(x)));
-    const feesAll = d.cfeesAll.filter(t => t.doctorId === c.id).reduce((s, t) => s + feeOf(t), 0) + paidSum(d.cfeeManual.filter(x => x.doctorId === c.id)), paid = paidSum(d.cpay.filter(x => x.doctorId === c.id)), bal = feesAll - paid;
-    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === (a.cf && cons.some(x => x.id === a.cf) ? a.cf : (cons[0] || {}).id) ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${inr(feesAll)}</td><td class="num">${inr(paid)}</td><td class="num"><b class="${bal > 0 ? 'neg' : ''}">${inr(bal)}</b></td>
-      <td>${canW('accounts') ? `<div class="uact"><button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, bal)}">Pay</button></div>` : ''}</td></tr>`; }).join('');
-  const sel = a.cf && cons.some(c => c.id === a.cf) ? a.cf : (cons[0] || {}).id; a.cfSel = sel;
-  const list = sel ? d.fees.filter(t => t.doctorId === sel && inM(t)).map(t => ({date:t.date, what:`${t.typeName}${t.tooth ? ' (' + t.tooth + ')' : ''}`, patient:t.patientName, amt:feeOf(t), kind:'Fee'}))
+    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === sel ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${toPay(tot(c.id).bal)}</td></tr>`; }).join('');
+  if (!sel) return '<div class="box"><p class="stat">No consultant doctors. Add them in Clinic setup with type Consultant.</p></div>';
+  const T = tot(sel), newest = L => L.filter(x => x.doctorId === sel).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.at || 0) - (x.at || 0));
+  // one line per payment (and per fee typed by hand; a visit's cost is edited in the visit table below)
+  const entry = (x, pay) => `<div class="cp-row"><span><b>${esc(fmtShort(x.date))}${pay ? ' · ' + esc(modeName(x.mode)) : ''}</b><span class="sub2">${esc(x.note || '')}</span></span><b>${inr2(x.amount)}</b>${w ? `<button class="linkb" data-cpedit="${esc(x.id)}" aria-label="Edit this ${pay ? 'payment' : 'fee'}">Edit</button>` : ''}</div>`;
+  const pays = newest(d.cpay), manual = newest(d.cfeeManual.filter(x => !x.appointmentId && !x.vendorId));
+  const list = d.fees.filter(t => t.doctorId === sel && inM(t)).map(t => ({date:t.date, what:`${t.typeName}${t.tooth ? ' (' + t.tooth + ')' : ''}`, patient:t.patientName, amt:feeOf(t), kind:'Fee'}))
     .concat(d.led.filter(x => x.kind === 'expense' && x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Fee', patient:x.patientName || '', amt:+x.amount, kind:'Fee'})))
-    .concat(d.cpay.filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Payment', patient:'', amt:-x.amount, kind:'Paid'}))).sort((x, y) => String(y.date).localeCompare(String(x.date))) : [];
-  return `<div class="awrap" style="margin-top:0"><table class="atbl otbl"><thead><tr><th>Consultant doctor</th><th class="num">Fees this month</th><th class="num">Fees to date</th><th class="num">Paid to date</th><th class="num">To pay now</th><th></th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="6" class="stat">No consultant doctors. Add them in Clinic setup with type Consultant.</td></tr>'}</tbody></table></div>
-    ${sel ? consVisits(d, sel) : ''}
-    ${sel ? `<details class="box" style="margin-top:12px"><summary><b>All fees &amp; payments · ${esc(dName(sel))} · ${esc(monthLabel(a.month))}</b></summary>
-      ${tbl(['Date', 'Patient', 'For', 'Type', '₹Amount'], list.map(x => ({c:[esc(fmtShort(x.date)), esc(x.patient || '—'), esc(x.what), x.kind === 'Paid' ? '<span class="upill on">Paid</span>' : 'Fee', x.amt < 0 ? '− ' + inr(-x.amt) : inr(x.amt)]})))}</details>` : ''}
+    .concat(d.cpay.filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Payment', patient:'', amt:-x.amount, kind:'Paid'}))).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  return `<div class="cons-grid"><div class="box"><table class="atbl otbl cons-tbl"><thead><tr><th>Consultant</th><th class="num">Fees in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">To pay</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="box cons-one"><div class="cons-h"><div><h3>${esc(dName(sel))}</h3><span class="stat">Fees ${inr(T.fees)} · Paid ${inr(T.paid)} · ${T.bal < 0 ? `${inr(-T.bal)} paid ahead` : `<span class="${T.bal > 0 ? 'neg' : ''}">To pay ${inr(T.bal)}</span>`}</span></div>
+        ${w ? `<div class="uact" data-cons="${esc(sel)}"><button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, T.bal)}">Pay</button></div>` : ''}</div>
+      <h4>Payments</h4>${pays.map(x => entry(x, true)).join('') || '<p class="stat">No payments yet.</p>'}
+      ${manual.length ? `<details class="cp-fees"><summary>Fees added by hand (${manual.length})</summary>${manual.map(x => entry(x, false)).join('')}</details>` : ''}</div></div>
+    ${consVisits(d, sel)}
+    <details class="box" style="margin-top:12px"><summary><b>All fees &amp; payments · ${esc(dName(sel))} · ${esc(monthLabel(a.month))}</b></summary>
+      ${tbl(['Date', 'Patient', 'For', 'Type', '₹Amount'], list.map(x => ({c:[esc(fmtShort(x.date)), esc(x.patient || '—'), esc(x.what), x.kind === 'Paid' ? '<span class="upill on">Paid</span>' : 'Fee', x.amt < 0 ? '− ' + inr(-x.amt) : inr(x.amt)]})))}</details>
     `;
 }
 /* consultant visits: the days a consultant came (from their appointments), each patient seen and what the clinic pays for that patient */
@@ -7060,12 +7201,13 @@ function accSetup(){
       <label class="stat">A month's payments are due by day <input type="number" id="stDueDay" min="1" max="28" value="${dueDayOf()}" style="width:70px"${w ? '' : ' disabled'}> of the next month
        </label></div>
     <div class="box"><h3>Monthly commitments</h3>
+      <p class="stat">Bills you pay every month. You're reminded when one isn't entered; add it in Expenses. Staff salary and Consultants come from People.</p>
       ${m.commitments.map(c => `<div class="crow" data-cm="${esc(c.id)}"><b>${esc(c.name)}</b><span class="sp"></span><label class="stat">Expected ₹ <input type="text" inputmode="decimal" data-cmamt value="${+c.amount || ''}" style="width:100px"${w ? '' : ' disabled'}></label>${w ? '<button class="danger" data-cmdel>✕</button>' : ''}</div>`).join('') || '<div class="stat">None yet.</div>'}
-      ${w ? `<form class="aform" id="accCmForm" novalidate style="margin-top:8px"><label class="grow">Add a commitment<input id="cmName" placeholder="e.g. Electricity, Internet, Salary"></label><label>Expected ₹<input type="text" inputmode="decimal" id="cmAmt"></label><button class="primary" type="submit">Add</button></form>` : ''}</div>
+      ${w ? `<form class="aform" id="accCmForm" novalidate style="margin-top:8px"><label class="grow">Add a commitment<input id="cmName" placeholder="e.g. Electricity, Internet, Water"></label><label>Expected ₹<input type="text" inputmode="decimal" id="cmAmt"></label><button class="primary" type="submit">Add</button></form>` : ''}</div>
     <div class="box"><h3>Expense categories</h3>
       <div class="chips">${m.cats.map(c => `<span class="chip" data-cat="${esc(c)}">${esc(c)}${w ? ' <button data-catdel title="Remove">✕</button>' : ''}</span>`).join('') || '<span class="stat">No categories yet.</span>'}</div>
       
-      ${w ? `<form class="aform" id="accCatForm" novalidate><label class="grow">New category<input id="catName" placeholder="e.g. Equipment repairs, Marketing"></label><button class="primary" type="submit">Add</button></form>` : ''}</div>
+      ${w ? `<form class="aform" id="accCatForm" novalidate><label class="grow">New category<input id="catName" placeholder="e.g. Equipment repairs, Marketing"></label><button type="submit">Add</button></form>` : ''}</div>
   </div>`;
 }
 /* past data (migration) + year-end audit pack */
@@ -7075,18 +7217,18 @@ function accImport(){
   return `<div class="acards">
     <div class="box"><h3>Add past income</h3>
       <form class="aform" id="accIncForm" novalidate><label>Month<input type="month" id="inMonth" max="${todayKey.slice(0, 7)}" value="${mShift(todayKey.slice(0, 7), -1)}"></label><label>Amount (₹) *<input type="text" inputmode="decimal" id="inAmt"></label>
-        <label class="grow">Note<input id="inNote" placeholder="e.g. Total collections (from old register)"></label><button class="primary" type="submit">Add income</button></form>
+        <label class="grow">Note<input id="inNote" placeholder="e.g. Total collections (from old register)"></label><button type="submit">Add income</button></form>
       </div>
     <div class="box"><h3>Paste many rows</h3>
       <form id="accBulkForm" novalidate><textarea id="bkRows" rows="6" placeholder="date, income|expense, category, amount, note&#10;2026-08-05, expense, Rent, 25000, August rent&#10;2026-08-31, income, Past collections, 182000, August total"></textarea>
-        <div class="btnrow" style="margin-top:6px"><button class="primary" type="submit">Import rows</button></div></form></div>
+        <div class="btnrow" style="margin-top:6px"><button type="submit">Import rows</button></div></form></div>
     <div class="box"><h3>Year-end audit pack <span class="sub">for your auditor</span></h3>
       
       <div class="btnrow"><select id="fySel">${fys.map(y => `<option value="${y}">FY ${y}-${String(y + 1).slice(2)} (Apr ${y} – Mar ${y + 1})</option>`).join('')}</select><button class="primary" id="auditBtn">⬇ Download audit pack</button></div></div>
   </div>
   ${(cl.acc.d && cl.acc.d.audit) ? `<div class="box" style="margin-top:12px"><h3>Audit log</h3>
     ${tbl(['When', 'By', 'What', 'Details', '₹Amount'], cl.acc.d.audit.slice().sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 100).map(x => { const d0 = x.data || {};
-      return {c:[esc(fmt(x.at)), esc((x.by || '').split('@')[0]), esc(x.coll === 'tallies' ? 'Daily tally ' + (d0.date || '') : (d0.kind === 'pettyspend' ? 'Petty spend' : d0.kind === 'petty' ? 'Petty top-up' : d0.kind || 'Entry') + (d0.category ? ' · ' + d0.category : '')), esc([d0.date, d0.note].filter(Boolean).join(' · ').slice(0, 80)), inr(d0.amount != null ? d0.amount : d0.counted ?? d0.cashIn ?? 0)]}; }))}</div>` : ''}`;
+      return {c:[esc(fmt(x.at)), esc((x.by || '').split('@')[0]), esc(x.coll === 'tallies' ? 'Daily tally ' + (d0.date || '') : (d0.kind === 'pettyspend' ? 'Petty spend' : d0.kind === 'petty' ? 'Petty top-up' : d0.kind === 'cpayout' ? 'Consultant payment' : d0.kind || 'Entry') + (d0.category ? ' · ' + d0.category : '')), esc([d0.date, d0.note].filter(Boolean).join(' · ').slice(0, 80)), inr(d0.amount != null ? d0.amount : d0.counted ?? d0.cashIn ?? 0)]}; }))}</div>` : ''}`;
 }
 const csvOf = csvText;
 function loadScript(src){ return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
@@ -7103,7 +7245,7 @@ async function auditPack(fy){
     zip.file('income-patient-payments.csv', csvOf([['Date', 'Receipt', 'Patient', 'Mode', 'Amount', 'Note']].concat(pay.sort(by).map(x => [x.date, x.receiptNo, x.patientName, x.mode, x.amount, x.note]))));
     zip.file('income-other.csv', csvOf([['Date', 'Category', 'Amount', 'Note']].concat(led.filter(x => x.kind === 'income').sort(by).map(x => [x.date, x.category, x.amount, x.note]))));
     const exps = led.filter(x => x.kind === 'expense').sort(by), docs = folder => folder;
-    zip.file('expenses.csv', csvOf([['Date', 'Category', 'Vendor', 'Vendor GSTIN', 'Bill no', 'GST', 'Amount', 'Paid', 'Mode', 'Note', 'Bill copy']].concat(exps.map(x => [x.date, x.category, vn(x.vendorId) || (x.doctorId ? dName(x.doctorId) : ''), vg(x.vendorId), x.billNo, x.gst, x.amount, x.paid === false ? 'No' : 'Yes', x.mode, x.note, x.hasDoc ? `bills/${x.date}-${x.id}` : '']))));
+    zip.file('expenses.csv', csvOf([['Date', 'Category', 'Vendor', 'Vendor GSTIN', 'Bill no', 'GST', 'Amount', 'Paid', 'Mode', 'Note', 'Bill copy']].concat(exps.map(x => [x.date, catOf(x, ven.find(v => v.id === x.vendorId) || {}), vn(x.vendorId) || (x.doctorId ? dName(x.doctorId) : ''), vg(x.vendorId), x.billNo, x.gst, x.amount, x.paid === false ? 'No' : 'Yes', x.mode, x.note, x.hasDoc ? `bills/${x.date}-${x.id}` : '']))));
     zip.file('consultant-fees.csv', csvOf([['Date', 'Consultant', 'Patient', 'Treatment', 'Fee']].concat(tr.filter(feeOwed).sort(by).map(t => [t.date, dName(t.doctorId), t.patientName, t.typeName, t.consultantFee]))));
     zip.file('consultant-payments.csv', csvOf([['Date', 'Consultant', 'Amount', 'Mode', 'Note']].concat(led.filter(x => x.kind === 'cpayout').sort(by).map(x => [x.date, dName(x.doctorId), x.amount, x.mode, x.note]))));
     zip.file('petty-cash.csv', csvOf([['Date', 'Type', 'Amount', 'Note', 'By']].concat(led.filter(x => x.kind === 'petty' || x.kind === 'pettyspend').sort(by).map(x => [x.date, x.tally && x.ackBy ? 'Tally' : ptSetsBal(x) ? 'Count' : x.kind === 'petty' ? 'Top-up' : 'Spend', ptSetsBal(x) && x.kind === 'pettyspend' ? -x.amount : x.amount, [x.note, x.memo].filter(Boolean).join(' · '), x.by]))));
@@ -7244,7 +7386,7 @@ async function accSubmit(id, form){
       const desc = vt ? '' : val('#exDesc'); if (!vt && !desc) return info('Describe the expense (e.g. October rent).');
       const cat = vt || val('#exCat'); if (!vt && MODULE_CATS.includes(cat)) return info(`${cat} has its own page in Accounts: enter it there so it isn't counted twice.`);
       const L = ((a.d && a.d.expAll) || []).concat((a.d && a.d.led) || []);
-      const dup = L.find(y => y.kind === 'expense' && y.category === cat && svcMonth(y) === svc && +y.amount === amt && (vt ? y.vendorId === vendorId && (y.billNo || '') === val('#exBill') : true));
+      const dup = L.find(y => y.kind === 'expense' && (vt || y.category === cat) && svcMonth(y) === svc && +y.amount === amt && (vt ? y.vendorId === vendorId && (y.billNo || '') === val('#exBill') : true));
       if (dup && !confirm(`${cat} of ${inr(amt)} for ${monthLabel(svc)} is already recorded (${fmtShort(dup.date)}${dup.billNo ? ', bill ' + dup.billNo : ''}). Add it again?`)) return;
       if (a.busy) return; a.busy = true;
       const x = {kind:'expense', date, serviceMonth:svc, dueDate:due || dueFor(svc), category:cat, vendorId, amount:amt, billNo:val('#exBill'), gst:num('#exGst'), note:[desc, val('#exNote')].filter(Boolean).join(' · '),
@@ -7252,9 +7394,12 @@ async function accSubmit(id, form){
       const fd = file ? await readFileData(file) : null;
       const ref = await add(x);
       if (fd) await F.setDoc(cDoc('ledgerDocs', ref.id), fd);
-      a.pre = null; a.busy = false; if (!vt) a.exAdd = false; info(vt ? 'Bill added.' : 'Expense added.');
+      a.pre = null; a.busy = false; if (vt) a.billAdd = false; else a.exAdd = false; info(vt ? 'Bill added.' : 'Expense added.');
     }
-    if (id === 'accVenForm'){ if (!val('#vnName')) return info('Enter the vendor name.'); await F.addDoc(cCol('vendors'), {name:val('#vnName'), type:form.dataset.vt || 'Other', phone:val('#vnPhone'), gstin:val('#vnGst'), notes:val('#vnNotes'), active:true, createdAt:Date.now()}); info('Vendor added.'); }
+    if (id === 'accVenForm'){ if (!val('#vnName')) return info('Enter the vendor name.');
+      const vid = form.dataset.id, vt = form.dataset.vt || 'Other', v = {name:val('#vnName'), type:vid && val('#vnType') || vt, phone:val('#vnPhone'), gstin:val('#vnGst'), notes:val('#vnNotes')};
+      if (vid) await F.updateDoc(cDoc('vendors', vid), v); else await F.addDoc(cCol('vendors'), Object.assign(v, {active:true, createdAt:Date.now()}));
+      a.venAdd = false; a.venEdit = null; info(!vid ? 'Vendor added.' : v.type !== vt ? `Moved to ${v.type}, with its bills.` : 'Vendor saved.'); }
     if (id === 'accCmForm'){ const n = val('#cmName'); if (!n) return info('Enter the commitment name.'); const m = ameta(); if (m.commitments.some(c => c.name.toLowerCase() === n.toLowerCase())) return info('Already in the list.'); m.commitments.push({id:'c' + Date.now().toString(36), name:n, amount:num('#cmAmt')}); await saveAMeta(m); }
     if (id === 'accCatForm'){ const n = val('#catName'); if (!n) return; const m = ameta(); if (!m.cats.includes(n)) m.cats.push(n); await saveAMeta(m); }
     if (id === 'accIncForm'){ const mk = val('#inMonth'); if (!/^\d{4}-\d{2}$/.test(mk)) return info('Pick the month.'); if (num('#inAmt') <= 0) return info('Enter the amount.'); await add({kind:'income', date:mEnd(mk) > todayKey ? todayKey : mEnd(mk), category:'Past collections', amount:num('#inAmt'), note:val('#inNote') || `Collections · ${monthLabel(mk)}`, mode:'cash'}); info(`Income added to ${monthLabel(mk)}.`); }
@@ -7938,8 +8083,13 @@ $('#clBody').addEventListener('click', async e => {
     const m = ameta(); m.closed = Object.assign({}, m.closed || {}, {[pm]:{by:cloud.uid, name:fullName(orgCtx().me) || '', at:Date.now()}});
     try { await saveAMeta(m); cl.ameta = m; info(`${monthLabel(pm)} accounts closed.`); clinicSync(true); } catch(err){ info(errText(err)); } return renderClinic(); }
   const am2 = t.closest('[data-am2]'); if (am2){ cl.acc.month = mShift(cl.acc.month, +am2.dataset.am2); return renderClinic(); }
-  const at = t.closest('[data-at]'); if (at){ cl.acc.tab = at.dataset.at; cl.acc.pre = null; return renderClinic(); }
-  const cm = t.closest('[data-commit]'); if (cm){ const c = ameta().commitments.find(x => x.id === cm.dataset.commit); if (c.id === 'petty') cl.acc.tab = 'petty'; else { cl.acc.tab = 'expenses'; cl.acc.exAdd = true; cl.acc.pre = {category:c.name, amount:c.amount || '', desc:`${c.name} · ${monthLabel(cl.acc.month)}`, serviceMonth:cl.acc.month}; } return renderClinic(); }
+  const at = t.closest('[data-at]'); if (at){ Object.assign(cl.acc, {tab:at.dataset.at, pre:null, exAdd:false, billAdd:false, venAdd:false, venEdit:null, exOutOpen:false, filtOpen:undefined}); return renderClinic(); }
+  if (t.closest('.exoutl > summary')){ cl.acc.exOutOpen = !t.closest('details').open; return; }     // stays as left when the page redraws
+  if (t.closest('[data-efopen]')){ cl.acc.filtOpen = !efShown(); return renderClinic(); }
+  const cm = t.closest('[data-commit]'); if (cm){ const c = ameta().commitments.find(x => x.id === cm.dataset.commit); if (!c) return;
+    const a = cl.acc, bill = BILL_TYPES.find(k => catKey(k) === catKey(c.name)), pre = {category:c.name, amount:c.amount || '', desc:`${c.name} · ${monthLabel(a.month)}`, serviceMonth:a.month};
+    if (bill) Object.assign(a, {tab:bill.toLowerCase(), billAdd:true, pre}); else Object.assign(a, {tab:['expenses', 'clinic'].includes(a.tab) ? a.tab : 'clinic', exAdd:true, pre});
+    cl.clear = true; renderClinic(); const fm = $('#accExpForm'); if (fm) fm.scrollIntoView({block:'nearest'}); return; }
   const vb = t.closest('[data-vbill]'); if (vb){ const v = cl.acc.d.vendors.find(x => x.id === vb.closest('[data-ven]').dataset.ven); cl.acc.tab = 'expenses'; cl.acc.pre = {vendorId:v.id, category:v.type === 'Other' ? (expCats()[0] || '') : v.type, note:v.name + ' bill'}; return renderClinic(); }
   const rk = t.closest('[data-rk]'); if (rk){ cl.rep.kind = rk.dataset.rk; cl.rep.doc = ''; return renderClinic(); }
   const rd = t.closest('[data-repdoc]'); if (rd){ cl.rep.doc = rd.dataset.repdoc; const el = $('#repOut'); if (el){ el.innerHTML = clReportHtml(); numberTables(el); } return; }
@@ -7971,7 +8121,8 @@ $('#clBody').addEventListener('click', async e => {
     if (cl.ptab === 'billing' && await billAction(e)) return;
     if (t.closest('[data-pcancel]')){ const x = (cl.pP || []).find(y => y.id === t.closest('[data-pay]').dataset.pay); if (!x) return; return once('paycancel', async () => { const r = await cancelPayment(x, {B:cl.pB}); if (r) info(`${x.receiptNo} cancelled: ${inr2(x.amount)} reversed.`); renderClinic(); }, t.closest('button')); }
     if (t.closest('[data-rcpt]')){ const x = (cl.pP || []).find(p => p.id === t.closest('[data-pay]').dataset.pay); if (x) printReceipt(x); }
-    if (t.closest('[data-ldel]')){ if (!confirm('Delete this entry? A copy is kept in the audit log.')) return; const id = t.closest('[data-led]').dataset.led;
+    if (t.closest('[data-ldel]')){ const id = t.closest('[data-led]').dataset.led, x = ((cl.acc.d.expAll || []).concat(cl.acc.d.led || [])).find(y => y.id === id) || {};
+      if (!await askDlg({title:`Delete ${catOf(x) || 'entry'} · ${inr2(x.amount)}?`, text:`Entry dated ${fmtShort(x.date)}. A copy is kept in the audit log.`, ok:'Delete', danger:true})) return;
       await auditDelete('ledger', id); cl.acc.key = ''; renderClinic(); clinicSync(true); }
     if (t.closest('[data-vact]')){ const v = cl.acc.d.vendors.find(x => x.id === t.closest('[data-ven]').dataset.ven); await F.updateDoc(cDoc('vendors', v.id), {active:v.active === false}); cl.acc.key = ''; renderClinic(); }
     if (t.closest('[data-cmdel]')){ const m = ameta(), id = t.closest('[data-cm]').dataset.cm, gone = m.commitments.find(c => c.id === id); if (gone) m.oldCats = [...new Set((m.oldCats || []).concat(gone.name))]; m.commitments = m.commitments.filter(c => c.id !== id); await saveAMeta(m); }
@@ -7982,13 +8133,31 @@ $('#clBody').addEventListener('click', async e => {
     const cf = t.closest('[data-cfee]'), cp = t.closest('[data-cpay]');
     if (cf || cp){
       const docId = t.closest('[data-cons]').dataset.cons, nm = dName(docId);
-      const got = await payAsk(cf ? {title:`Consultant fee for ${nm}`, amount:'', note:'', modes:false} : {title:`Payment to ${nm}`, amount:cp.dataset.bal > 0 ? cp.dataset.bal : '', note:`Payment · ${monthLabel(todayKey.slice(0, 7))}`});
+      const got = await payAsk(cf ? {title:`Consultant fee for ${nm}`, amount:'', date:true, dateLabel:'Date', note:'', modes:false} : {title:`Payment to ${nm}`, amount:cp.dataset.bal > 0 ? cp.dataset.bal : '', date:true, note:`Payment · ${monthLabel(todayKey.slice(0, 7))}`});
       if (!got) return;
       const amt = got.amount;
       // a fee is only owed (no payment mode: the cash drawer is not touched); a payment records how it was paid
-      await F.addDoc(cCol('ledger'), cf ? {kind:'expense', category:'Consultant fees', doctorId:docId, amount:amt, date:todayKey, mode:'', note:got.note, at:Date.now(), by:cloud.user.email || ''}
-        : {kind:'cpayout', doctorId:docId, amount:amt, date:todayKey, mode:got.mode, note:got.note, at:Date.now(), by:cloud.user.email || ''});
-      info(cf ? `Fee of ${inr2(amt)} added to Clinic expenses.` : `Payment of ${inr2(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
+      await F.addDoc(cCol('ledger'), cf ? {kind:'expense', category:'Consultant fees', doctorId:docId, amount:amt, date:got.date, mode:'', note:got.note, at:Date.now(), by:cloud.user.email || ''}
+        : {kind:'cpayout', doctorId:docId, amount:amt, date:got.date, mode:got.mode, note:got.note, at:Date.now(), by:cloud.user.email || ''});
+      info(cf ? `Fee of ${inr2(amt)} added for ${nm}.` : `Payment of ${inr2(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
+    }
+    // a consultant payment (or a fee typed by hand) entered by mistake: change it, or delete it (an audit copy is kept)
+    const ce = t.closest('[data-cpedit]');
+    if (ce && canW('accounts')){
+      const id = ce.dataset.cpedit, x = (cl.acc.d.cpay || []).concat(cl.acc.d.cfeeManual || []).find(y => y.id === id); if (!x) return;
+      const fee = x.kind === 'expense', what = fee ? 'fee' : 'payment', nm = dName(x.doctorId);
+      const got = await payAsk({title:`Edit ${what} · ${nm}`, amount:String(x.amount), date:x.date, dateLabel:fee ? 'Date' : 'Paid on', note:x.note || '', modes:!fee, mode0:x.mode, del:`Delete ${what}`});
+      if (!got) return;
+      if (got.del){
+        if (!await askDlg({title:`Delete this ${what}?`, text:`${inr2(x.amount)} on ${fmtShort(x.date)} · ${nm}. A copy is kept in the audit log.`, ok:'Delete', danger:true})) return;
+        await auditDelete('ledger', id); info(`${fee ? 'Fee' : 'Payment'} deleted. A copy is in the audit log.`);
+      } else {
+        const up = Object.assign({amount:got.amount, date:got.date, note:got.note}, fee ? {} : {mode:got.mode}), ch = {};
+        Object.keys(up).forEach(k => { const old = k === 'note' ? x.note || '' : x[k]; if (up[k] !== old) ch[k] = [old == null ? '' : old, up[k]]; });
+        if (!Object.keys(ch).length) return;
+        await F.updateDoc(cDoc('ledger', id), Object.assign(up, withHist(x, ch))); info(`${fee ? 'Fee' : 'Payment'} updated.`);
+      }
+      cl.acc.key = ''; renderClinic(); clinicSync(true); return;
     }
     if (t.closest('[data-adoc]')){ cl.aOpen = null; const id = t.closest('[data-appt]').dataset.appt, a = (cl.appts || []).concat(cl.pA || []).find(x => x.id === id); if (a) apptDocForm(a); return; }
     const as = t.closest('[data-ast]');
@@ -8008,11 +8177,15 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-docdel]')){ if (!confirm('Delete this document?')) return; const id = t.closest('[data-doc2]').dataset.doc2; await F.deleteDoc(cDoc('patients', cl.pid, 'docs', id)); await F.deleteDoc(cDoc('patients', cl.pid, 'docData', id)); info('Document deleted.'); return; }
     const bd = t.closest('[data-billdoc]'); if (bd) return openStoredFile(cDoc('ledgerDocs', bd.dataset.billdoc), 'Bill');
     if (t.closest('[data-billpay]')){ const id = t.closest('[data-led]').dataset.led, d = cl.acc.d, x = ((d.expAll || []).concat(d.led || [])).find(y => y.id === id) || {};
-      const got = await payAsk({title:`Mark paid · ${x.category || 'Expense'}${x.amount ? ' · ' + inr2(x.amount) : ''}`, date:true}); if (!got) return;
+      const got = await payAsk({title:`Mark paid · ${catOf(x) || 'Expense'}${x.amount ? ' · ' + inr2(x.amount) : ''}`, date:true}); if (!got) return;
       const mode = got.mode, pd = got.date;
       const up = Object.assign({paid:true, paidAt:Date.now(), paidDate:pd, mode, paidBy:cloud.user.email || ''}, withHist(x, {paid:[false, true], mode, paidDate:pd}));
       const b = F.writeBatch(cloud.fs); b.update(cDoc('ledger', id), up); mirrorInto(b, id, Object.assign({}, x, up)); await b.commit();
       info(`Marked paid on ${fmtShort(pd)}.`); cl.acc.key = ''; clinicSync(true); return renderClinic(); }
+    if (t.closest('[data-venadd]')){ Object.assign(cl.acc, {venAdd:!cl.acc.venAdd || !!cl.acc.venEdit, venEdit:null, billAdd:false}); cl.clear = true; return renderClinic(); }
+    if (t.closest('[data-billadd]')){ Object.assign(cl.acc, {billAdd:!cl.acc.billAdd, venAdd:false, venEdit:null, pre:null}); return renderClinic(); }
+    if (t.closest('[data-vedit]')){ Object.assign(cl.acc, {venEdit:t.closest('[data-ven]').dataset.ven, venAdd:false, billAdd:false}); cl.clear = true; renderClinic(); const fm = $('#accVenForm'); if (fm) fm.scrollIntoView({block:'nearest'}); return; }
+    if (t.closest('[data-vcancel]')){ cl.acc.venAdd = false; cl.acc.venEdit = null; return renderClinic(); }
     if (t.closest('[data-vfilter]')){ cl.acc.vf = t.closest('[data-ven]').dataset.ven; return renderClinic(); }
     const td = t.closest('[data-td]'); if (td){ const n = +td.dataset.td, d0 = cl.acc.tday || todayKey; cl.acc.tday = n ? shiftDay(d0, n) : todayKey; if (cl.acc.tday > todayKey) cl.acc.tday = todayKey; return renderClinic(); }
     const sp = t.closest('[data-salpay]'); if (sp){ const uid = t.closest('[data-sal]').dataset.sal, r = (cl.acc.d.staff || []).find(x => x.a.uid === uid); if (!r) return;
@@ -8157,19 +8330,20 @@ document.addEventListener('change', async e => {
 /* a small form for recording money: amount, date, method chips (none pre-chosen, so nothing silently becomes "bank"), note.
    Resolves with {amount, mode, date, note}, or null when closed. */
 const grouped = v => { const n = parseAmt(v); return n > 0 ? n.toLocaleString('en-IN', {maximumFractionDigits:2}) : String(v ?? ''); };     // 12000 → 12,000 (parseAmt reads both)
-function payAsk({title, amount, date, note, modes = true}){
+function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true, mode0 = '', del = ''}){
   return new Promise(done => {
     const d = document.createElement('dialog'); d.className = 'paydlg';
     d.innerHTML = `<form novalidate><h3>${esc(title)}</h3>
       ${amount !== undefined ? `<label>Amount (₹)<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(grouped(amount))}"></label>` : ''}
-      ${date ? `<label>Paid on<input type="date" name="on" value="${todayKey}" max="${todayKey}"></label>` : ''}
-      ${modes ? `<span class="paydlg-l">Paid how?</span><div class="paydlg-m">${PMODES.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="false">${esc(l)}</button>`).join('')}</div>` : ''}
+      ${date ? `<label>${esc(dateLabel)}<input type="date" name="on" value="${esc(date === true ? todayKey : date)}" max="${todayKey}"></label>` : ''}
+      ${modes ? `<span class="paydlg-l">Paid how?</span><div class="paydlg-m">${PMODES.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="${k === mode0}">${esc(l)}</button>`).join('')}</div>` : ''}
       ${note !== undefined ? `<label>Note<input name="nt" value="${esc(note)}"></label>` : ''}
       <p class="paydlg-e" role="alert"></p>
-      <div class="paydlg-f"><button type="button" data-x>Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
-    let mode = '';
+      <div class="paydlg-f">${del ? `<button type="button" class="paydlg-del" data-del>${esc(del)}</button>` : ''}<button type="button" data-x>Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
+    let mode = PMODES.some(m => m[0] === mode0) ? mode0 : '';
     const end = v => { d.close(); d.remove(); done(v); }, err = t => { d.querySelector('.paydlg-e').textContent = t; }, val = n => ((d.querySelector(`[name="${n}"]`) || {}).value || '').trim();
     d.addEventListener('click', e => { const m = e.target.closest('[data-pm]'); if (m){ mode = m.dataset.pm; d.querySelectorAll('[data-pm]').forEach(x => x.setAttribute('aria-pressed', x === m)); err(''); }
+      else if (e.target.closest('[data-del]')) end({del:true});
       else if (e.target.closest('[data-x]')) end(null); });
     d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
     d.addEventListener('keydown', e => e.stopPropagation());
@@ -8501,13 +8675,14 @@ async function payReminders(wpush, q, W){
   const [vens, unpaid, ledR] = await Promise.all([q('vendors'), ledQ([['kind', '==', 'expense'], ['paid', '==', false]]).then(xs => xs.filter(x => !isSalary(x))),     // shared reminders never quote a salary
     ledQ([['date', '>=', mShift(pm, -1) + '-01'], ['date', '<=', todayKey]])]);
   // 1) every unpaid bill / expense: from 3 days before its due date until it is marked paid
-  unpaid.forEach(x => { const due = xDue(x); if (due > soon) return; const v = vens.find(z => z.id === x.vendorId) || {}, src = expSource(Object.assign({}, x, {vendorId:x.vendorId && v.type ? x.vendorId : ''}));
-    const tab = x.vendorId ? (v.type === 'Lab' ? 'lab' : v.type === 'Materials' ? 'materials' : 'expenses') : 'expenses';
-    wpush('pay', 'pay-' + x.id, 'Payments due', `Pay ${x.category}${v.name ? ' · ' + v.name : x.note ? ' · ' + x.note.slice(0, 40) : ''} ${inr(x.amount)} for ${monthLabel(svcMonth(x))}: ${whenTxt(due)}`,
-      {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'expenses', month:svcMonth(x), led:x.id}}); });
+  unpaid.forEach(x => { const due = xDue(x); if (due > soon) return; const v = vens.find(z => z.id === x.vendorId) || {};
+    // a Lab / Materials / Pharma bill opens its own page (Expenses → All when that page is switched off)
+    const tab = x.vendorId && BILL_TYPES.includes(v.type) ? v.type.toLowerCase() : 'expenses';      // clOpenLink falls back to Expenses → All when that page is off
+    wpush('pay', 'pay-' + x.id, 'Payments due', `Pay ${catOf(x, v)}${v.name ? ' · ' + v.name : x.note ? ' · ' + x.note.slice(0, 40) : ''} ${inr(x.amount)} for ${monthLabel(svcMonth(x))}: ${whenTxt(due)}`,
+      {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab, month:svcMonth(x), led:x.id}}); });
   // 2) commitments (rent, EB …) not entered yet for last month / this month once its due date is near
   [pm, cm].forEach(mk => { const due = dueFor(mk); if (due > soon || preOrg(mk)) return;
-    const missing = commitStatus(mk, ledR).filter(x => !x.done).map(x => x.c.name);
+    const missing = commitStatus(mk, ledR, vens).filter(x => !x.done).map(x => x.c.name);
     if (missing.length) wpush('commit', 'acct-' + mk, 'Payments due', `Enter & pay ${monthLabel(mk)} commitments (${whenTxt(due)}): ${missing.join(', ')}`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'expenses', month:mk}}); });
   // 3) staff salary for last month (people with a salary and no salary payment recorded)
   if (!preOrg(pm) && PAY() && feat('attendance') && PAY().payOn() && PAY().canPayAtt()){ const due = dueFor(pm);
@@ -8535,7 +8710,7 @@ async function otMerge(docId, items, cats, manualCats){
       let ch = false;
       items.forEach(i => { const c = cur[i.id];
         if (!c){ cur[i.id] = {cat:i.cat, epic:i.epic, title:i.title, day:i.day, priority:i.priority, link:i.link || null, status:'open', createdAt:now}; ch = true; }
-        else if (c.status === 'open' && (c.title !== i.title || c.day !== i.day)){ c.title = i.title; c.day = i.day; ch = true; } });
+        else if (c.status === 'open' && (c.title !== i.title || c.day !== i.day || stable(c.link || null) !== stable(i.link || null))){ c.title = i.title; c.day = i.day; c.link = i.link || null; ch = true; } });
       Object.entries(cur).forEach(([id, c]) => {
         if (c.status === 'open' && cats.has(c.cat) && !manualCats.includes(c.cat) && !live.has(id)){ Object.assign(c, {status:'done', doneHow:'auto', doneBy:cloud.uid, doneName:'Done in the clinic', doneAt:now}); ch = true; }
         if (c.status === 'done' && !live.has(id) && now - (c.doneAt || 0) > 14 * 86400000){ delete cur[id]; ch = true; } });
@@ -8643,9 +8818,9 @@ setInterval(() => { if (orgCtx() && appReady && !document.hidden) clinicSync(); 
 function clOpenLink(link){             // core's openLink() comes here for clinic links (see 99-register.js)
   if (!link) return;
   setView('clinic');
-  if (link.sec === 'accounts'){ cl.sec = 'accounts'; if (link.tab) cl.acc.tab = link.tab; if (link.day) cl.acc.tday = link.day; if (link.month) cl.acc.month = link.month; cl.acc.hl = link.led || ''; if (link.led) cl.acc.ef = {}; cl.acc.key = '';
+  if (link.sec === 'accounts'){ cl.sec = 'accounts'; if (link.tab) cl.acc.tab = ['lab', 'materials', 'pharma'].includes(link.tab) && !modOn(link.tab === 'lab' ? 'lab' : 'materials') ? 'expenses' : link.tab; if (link.day) cl.acc.tday = link.day; if (link.month) cl.acc.month = link.month; cl.acc.hl = link.led || ''; if (link.led){ cl.acc.ef = {}; cl.acc.vf = ''; cl.acc.vonly = ''; } cl.acc.key = '';
     if (state.settings.view !== 'clinic') setView('clinic'); else renderClinic();
-    if (link.led) setTimeout(() => { const r = document.querySelector(`#clBody [data-led="${link.led}"]`); if (r) r.scrollIntoView({block:'center', behavior:'smooth'}); }, 900); return; }
+    if (link.led) setTimeout(() => { const r = document.querySelector(`#clBody tr[data-led="${link.led}"]`); if (r) r.scrollIntoView({block:'center', behavior:'smooth'}); }, 900); return; }
   if (link.pid){ cl.sec = 'patients'; cl.ptab = link.tab || 'profile'; clOpenPatient(link.pid); }
 }
 

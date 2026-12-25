@@ -2,20 +2,29 @@ function accConsultants(d){
   const a = cl.acc, w = canW('accounts'), inM = x => (x.date || '').slice(0, 7) === a.month;
   const cons = cl.doctors.filter(x => x.type === 'consultant');
   const feeOf = t => +t.consultantFee || 0;
+  const sel = a.cf && cons.some(c => c.id === a.cf) ? a.cf : (cons[0] || {}).id; a.cfSel = sel;
+  const tot = id => { const fees = d.cfeesAll.filter(t => t.doctorId === id).reduce((s, t) => s + feeOf(t), 0) + paidSum(d.cfeeManual.filter(x => x.doctorId === id)), paid = paidSum(d.cpay.filter(x => x.doctorId === id));
+    return {fees, paid, bal:r2(fees - paid)}; };
+  const toPay = bal => bal < 0 ? `<span class="stat">${inr(-bal)} paid ahead</span>` : `<b class="${bal > 0 ? 'neg' : ''}">${inr(bal)}</b>`;
   const rows = cons.map(c => {
     const feesM = d.fees.filter(t => t.doctorId === c.id && inM(t)).reduce((s, t) => s + feeOf(t), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === c.id && inM(x)));
-    const feesAll = d.cfeesAll.filter(t => t.doctorId === c.id).reduce((s, t) => s + feeOf(t), 0) + paidSum(d.cfeeManual.filter(x => x.doctorId === c.id)), paid = paidSum(d.cpay.filter(x => x.doctorId === c.id)), bal = feesAll - paid;
-    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === (a.cf && cons.some(x => x.id === a.cf) ? a.cf : (cons[0] || {}).id) ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${inr(feesAll)}</td><td class="num">${inr(paid)}</td><td class="num"><b class="${bal > 0 ? 'neg' : ''}">${inr(bal)}</b></td>
-      <td>${canW('accounts') ? `<div class="uact"><button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, bal)}">Pay</button></div>` : ''}</td></tr>`; }).join('');
-  const sel = a.cf && cons.some(c => c.id === a.cf) ? a.cf : (cons[0] || {}).id; a.cfSel = sel;
-  const list = sel ? d.fees.filter(t => t.doctorId === sel && inM(t)).map(t => ({date:t.date, what:`${t.typeName}${t.tooth ? ' (' + t.tooth + ')' : ''}`, patient:t.patientName, amt:feeOf(t), kind:'Fee'}))
+    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === sel ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${toPay(tot(c.id).bal)}</td></tr>`; }).join('');
+  if (!sel) return '<div class="box"><p class="stat">No consultant doctors. Add them in Clinic setup with type Consultant.</p></div>';
+  const T = tot(sel), newest = L => L.filter(x => x.doctorId === sel).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.at || 0) - (x.at || 0));
+  // one line per payment (and per fee typed by hand; a visit's cost is edited in the visit table below)
+  const entry = (x, pay) => `<div class="cp-row"><span><b>${esc(fmtShort(x.date))}${pay ? ' · ' + esc(modeName(x.mode)) : ''}</b><span class="sub2">${esc(x.note || '')}</span></span><b>${inr2(x.amount)}</b>${w ? `<button class="linkb" data-cpedit="${esc(x.id)}" aria-label="Edit this ${pay ? 'payment' : 'fee'}">Edit</button>` : ''}</div>`;
+  const pays = newest(d.cpay), manual = newest(d.cfeeManual.filter(x => !x.appointmentId && !x.vendorId));
+  const list = d.fees.filter(t => t.doctorId === sel && inM(t)).map(t => ({date:t.date, what:`${t.typeName}${t.tooth ? ' (' + t.tooth + ')' : ''}`, patient:t.patientName, amt:feeOf(t), kind:'Fee'}))
     .concat(d.led.filter(x => x.kind === 'expense' && x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Fee', patient:x.patientName || '', amt:+x.amount, kind:'Fee'})))
-    .concat(d.cpay.filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Payment', patient:'', amt:-x.amount, kind:'Paid'}))).sort((x, y) => String(y.date).localeCompare(String(x.date))) : [];
-  return `<div class="awrap" style="margin-top:0"><table class="atbl otbl"><thead><tr><th>Consultant doctor</th><th class="num">Fees this month</th><th class="num">Fees to date</th><th class="num">Paid to date</th><th class="num">To pay now</th><th></th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="6" class="stat">No consultant doctors. Add them in Clinic setup with type Consultant.</td></tr>'}</tbody></table></div>
-    ${sel ? consVisits(d, sel) : ''}
-    ${sel ? `<details class="box" style="margin-top:12px"><summary><b>All fees &amp; payments · ${esc(dName(sel))} · ${esc(monthLabel(a.month))}</b></summary>
-      ${tbl(['Date', 'Patient', 'For', 'Type', '₹Amount'], list.map(x => ({c:[esc(fmtShort(x.date)), esc(x.patient || '—'), esc(x.what), x.kind === 'Paid' ? '<span class="upill on">Paid</span>' : 'Fee', x.amt < 0 ? '− ' + inr(-x.amt) : inr(x.amt)]})))}</details>` : ''}
+    .concat(d.cpay.filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Payment', patient:'', amt:-x.amount, kind:'Paid'}))).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  return `<div class="cons-grid"><div class="box"><table class="atbl otbl cons-tbl"><thead><tr><th>Consultant</th><th class="num">Fees in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">To pay</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="box cons-one"><div class="cons-h"><div><h3>${esc(dName(sel))}</h3><span class="stat">Fees ${inr(T.fees)} · Paid ${inr(T.paid)} · ${T.bal < 0 ? `${inr(-T.bal)} paid ahead` : `<span class="${T.bal > 0 ? 'neg' : ''}">To pay ${inr(T.bal)}</span>`}</span></div>
+        ${w ? `<div class="uact" data-cons="${esc(sel)}"><button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, T.bal)}">Pay</button></div>` : ''}</div>
+      <h4>Payments</h4>${pays.map(x => entry(x, true)).join('') || '<p class="stat">No payments yet.</p>'}
+      ${manual.length ? `<details class="cp-fees"><summary>Fees added by hand (${manual.length})</summary>${manual.map(x => entry(x, false)).join('')}</details>` : ''}</div></div>
+    ${consVisits(d, sel)}
+    <details class="box" style="margin-top:12px"><summary><b>All fees &amp; payments · ${esc(dName(sel))} · ${esc(monthLabel(a.month))}</b></summary>
+      ${tbl(['Date', 'Patient', 'For', 'Type', '₹Amount'], list.map(x => ({c:[esc(fmtShort(x.date)), esc(x.patient || '—'), esc(x.what), x.kind === 'Paid' ? '<span class="upill on">Paid</span>' : 'Fee', x.amt < 0 ? '− ' + inr(-x.amt) : inr(x.amt)]})))}</details>
     `;
 }
 /* consultant visits: the days a consultant came (from their appointments), each patient seen and what the clinic pays for that patient */
