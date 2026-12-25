@@ -1,20 +1,21 @@
 /* ---------- Reports (approved minimal design): tabs · period chips · doctor · figure cards · one list ---------- */
 const REPORTS = [['collection', 'Collection', 'reports'], ['treatments', 'Treatments', 'reports'], ['doctors', 'Doctors', 'doctorReports'], ['outstanding', 'Balances', 'reports'], ['appointments', 'Appointments', 'reports'], ['newpatients', 'New patients', 'reports']];
-const REP_PRESETS = [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['custom', 'Custom']];
+const REP_PRESETS = [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['custom', 'Custom']];
 function repRange(preset, a){
-  if (preset === 'week'){ const dow = (parseDay(a).getDay() + 6) % 7, f = shiftDay(a, -dow); return [f, shiftDay(f, 6)]; }
-  if (preset === 'month') return [a.slice(0, 7) + '-01', mEnd(a.slice(0, 7))];
+  if (preset === 'week') return [a.slice(0, 7) + '-01', mEnd(a.slice(0, 7))];      // Week: every week of this month
+  if (preset === 'month') return [a.slice(0, 4) + '-01-01', a.slice(0, 4) + '-12-31'];   // Month: every month of this year
   return [a, a];
 }
 function repLabel(r){
-  if (r.preset === 'month') return monthLabel(r.from.slice(0, 7));
+  if (r.preset === 'week') return monthLabel(r.from.slice(0, 7));
+  if (r.preset === 'month') return r.from.slice(0, 4);
   if (r.from === r.to) return parseDay(r.from).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'});
   return `${fmtDM(r.from)} – ${fmtDM(r.to)}`;
 }
 function repShift(n){
   const r = cl.rep;
-  if (r.preset === 'month'){ r.anchor = mShift(r.from.slice(0, 7), n) + '-01'; [r.from, r.to] = repRange('month', r.anchor); return; }
-  const span = r.preset === 'week' ? 7 : r.preset === 'today' ? 1 : (days(r.from, r.to).length || 1);
+  if (r.preset === 'week' || r.preset === 'month'){ r.anchor = mShift(r.from.slice(0, 7), n * (r.preset === 'month' ? 12 : 1)) + '-01'; [r.from, r.to] = repRange(r.preset, r.anchor); return; }
+  const span = r.preset === 'today' ? 1 : (days(r.from, r.to).length || 1);
   r.from = shiftDay(r.from, n * span); r.to = shiftDay(r.to, n * span); r.anchor = r.from;
 }
 function clReports(){
@@ -75,6 +76,14 @@ function paidByTreatment(T, P, B){
   return out;
 }
 let repCsv = null, repTitle = 'Report';
+/* the weeks of a month (Mon – Sun, cut at the month's ends) or the months of a year */
+function repBuckets(r){
+  if (r.preset === 'month') return Array.from({length:12}, (_, i) => { const m = r.from.slice(0, 4) + '-' + String(i + 1).padStart(2, '0'); return {f:m + '-01', t:mEnd(m), l:monthLabel(m), sh:parseDay(m + '-01').toLocaleDateString([], {month:'short'})}; });
+  if (r.preset !== 'week') return [];
+  const out = []; let f = r.from;
+  while (f <= r.to){ const dow = (parseDay(f).getDay() + 6) % 7, e = shiftDay(f, 6 - dow), t = e > r.to ? r.to : e; out.push({f, t, l:`${+f.slice(8)} – ${fmtDM(t)}`, sh:`${+f.slice(8)}–${fmtDM(t)}`}); f = shiftDay(t, 1); }
+  return out;
+}
 /* one list: cols = grid columns; head [label, right?]; rows {k, cells[html], open?, subs[[html]], subCols, attr}; cells starting with '>' are right-aligned */
 function repList(cols, head, rows, tot, subCols, ti = 0){
   const lab = i => String(head[i] || '').replace(/^>/, '').replace(/<[^>]+>/g, '');
@@ -87,12 +96,12 @@ function repList(cols, head, rows, tot, subCols, ti = 0){
       + (x.subs && cl.rep.open === x.k ? `<div class="rp-sub">${x.subs.map(s => `<div class="rp-subrow${s.attr ? ' clk' : ''}"${st(subCols)}${s.attr || ''}>${cells(s.c, 1)}</div>`).join('')}</div>` : '')).join('')
     + (tot ? `<div class="rp-row tot"${st(cols)}>${cells(tot, 0)}</div>` : '') + '</div>';
 }
-function clReportHtml(){
-  const r = cl.rep, d = r.data; if (!d) return '<div class="empty">Loading…</div>';
+function repBuild(F, T, out){
+  const r = cl.rep, d = r.data, inR = x => x >= F && x <= T;
   r.vw = r.vw || {};
   const sub = (a, b) => `<b>${a}</b>${b ? `<span class="sub2">${b}</span>` : ''}`, mut = t => `<span class="muted">${t}</span>`, red = t => `<b class="neg">${t}</b>`;
   const bar = p => `<span class="rp-barl"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>`;
-  const kp = K => `<div class="rp-kpis">${K.map(([l, v, s, c]) => `<div class="rp-kpi"><div class="kl">${l}</div><div class="kv${c ? ' ' + c : ''}">${v}</div><div class="muted">${s}</div></div>`).join('')}</div>`;
+  const kp = K => (out.K = K, `<div class="rp-kpis">${K.map(([l, v, s, c]) => `<div class="rp-kpi"><div class="kl">${l}</div><div class="kv${c ? ' ' + c : ''}">${v}</div><div class="muted">${s}</div></div>`).join('')}</div>`);
   const views = (V) => { const vk = V.some(v => v[0] === r.vw[r.kind]) ? r.vw[r.kind] : V[0][0]; return [vk, V.length > 1 ? `<div class="rp-views">${V.map(([k, l]) => `<button class="rp-chip sm${vk === k ? ' on' : ''}" data-rpvw="${k}">${l}</button>`).join('')}</div>` : '']; };
   const card = (inner, empty) => `<div class="rp-card">${inner || `<p class="muted rp-empty">${empty}</p>`}</div>`;
   const ph = id => { const p = (d.pt || []).find(x => x.id === id); return p ? esc(p.phone || '') : ''; };
@@ -103,7 +112,7 @@ function clReportHtml(){
   if (r.kind === 'collection'){
     const bills = Object.fromEntries((d.b || []).map(b => [b.id, b])), mode = x => (PMODES.find(m => m[0] === x.mode) || [0, x.mode || ''])[1];
     const forOf = x => { const b = bills[x.billId], it = b ? (b.items || []).filter(i => i.name) : []; return it.length ? it.map(i => i.name + (i.tooth ? ' · ' + i.tooth : '')).join(', ') : (x.note || 'Payment'); };
-    const P = d.pay.filter(x => docOk(x.doctorId)).sort((x, y) => String(y.date).localeCompare(String(x.date)) || String(y.receiptNo || '').localeCompare(String(x.receiptNo || '')));
+    const P = d.pay.filter(x => inR(x.date) && docOk(x.doctorId)).sort((x, y) => String(y.date).localeCompare(String(x.date)) || String(y.receiptNo || '').localeCompare(String(x.receiptNo || '')));
     const tot = paidSum(P), cash = paidSum(P.filter(x => x.mode === 'cash'));
     repCsv = [['Date', 'Receipt', 'Patient', 'For', 'Doctor', 'Mode', 'Amount']].concat(P.map(x => [x.date, x.receiptNo || '', x.patientName || '', forOf(x), x.doctorId ? dName(x.doctorId) : '', mode(x), +x.amount || 0]));
     return kp([['Collected', inr(tot), plural(P.length, 'payment'), 'pos'], ['Cash', inr(cash), tot ? pct(cash, tot) + ' of collection' : '—'], ['UPI, card & bank', inr(tot - cash), tot ? pct(tot - cash, tot) + ' of collection' : '—']])
@@ -112,7 +121,7 @@ function clReportHtml(){
         ['<b>Total</b>', '', '', '', '><b>' + inr(tot) + '</b>'], '', 1), 'No payments in this period.');
   }
   if (r.kind === 'treatments'){
-    const PB = d.paidBy, pd = t => PB ? Math.min(net(t), PB[t.id] || 0) : 0, T = d.t.filter(t => t.status === 'completed' && docOk(t.doctorId)), G = {};
+    const PB = d.paidBy, pd = t => PB ? Math.min(net(t), PB[t.id] || 0) : 0, T = d.t.filter(t => inR(t.date) && t.status === 'completed' && docOk(t.doctorId)), G = {};
     T.forEach(t => { const k = isMed(t) ? 'Medicines (tablets)' : t.typeName || '—'; (G[k] = G[k] || []).push(t); });
     const gs = Object.entries(G).map(([n, L]) => ({n, L, e:L.reduce((a, t) => a + net(t), 0), p:L.reduce((a, t) => a + pd(t), 0)})).sort((a, b) => b.e - a.e);
     const E = gs.reduce((a, g) => a + g.e, 0), Pd = gs.reduce((a, g) => a + g.p, 0), mx = Math.max(1, ...gs.map(g => g.e));
@@ -124,7 +133,7 @@ function clReportHtml(){
         ['<b>Total</b>', '><b>' + T.length + '</b>', '><b>' + inr(E) + '</b>', '><b>' + (PB ? inr(Pd) : '—') + '</b>', '><b>' + (PB ? inr(E - Pd) : '—') + '</b>'], '70px minmax(0,1fr) minmax(0,1fr) 100px 110px'), 'No treatments in this period.');
   }
   if (r.kind === 'doctors'){
-    const T = d.t.filter(t => t.status === 'completed' && docOk(t.doctorId)), ids = [...new Set(T.map(t => t.doctorId).filter(Boolean))];
+    const T = d.t.filter(t => inR(t.date) && t.status === 'completed' && docOk(t.doctorId)), ids = [...new Set(T.map(t => t.doctorId).filter(Boolean))];
     const ds = ids.map(id => { const doc = cl.doctors.find(x => x.id === id) || {name:dName(id) || 'Unknown'}, L = T.filter(t => t.doctorId === id), cons = doc.type === 'consultant';
       return {id, doc, L, cons, e:L.reduce((a, t) => a + net(t), 0), f:cons ? L.reduce((a, t) => a + (+t.consultantFee || 0), 0) : 0}; }).sort((a, b) => b.e - a.e);
     const [vk, vw] = views([['all', 'All doctors'], ['cons', 'Consultants']]), S = vk === 'cons' ? ds.filter(x => x.cons) : ds, E = S.reduce((a, x) => a + x.e, 0), Fe = S.reduce((a, x) => a + x.f, 0), mx = Math.max(1, ...S.map(x => x.e));
@@ -135,14 +144,14 @@ function clReportHtml(){
           subs:x.L.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(t => ({attr:openp(t.patientId), c:[mut(day(t.date)), `<b>${esc(t.patientName || '—')}</b>`, what(t), '>' + inr(net(t))]}))})),
         vk === 'cons' ? null : ['<b>Total</b>', '', '><b>' + inr(E) + '</b>', '><b>' + inr(Fe) + '</b>', '><b>' + inr(E - Fe) + '</b>'], '70px minmax(0,1fr) minmax(0,1fr) 100px'), vk === 'cons' ? 'No consultant treatments in this period.' : 'No treatments in this period.');
   }
-  if (r.kind === 'outstanding'){       // who owes the clinic money today, oldest first; tap a patient to open their record
+  if (r.kind === 'outstanding'){       // who owes the clinic money today, highest amount first; tap a patient to open their record
     const T = d.t.filter(t => t.status !== 'planned' && t.date <= todayKey), PB = paidByTreatment(d.t, d.pay, d.b || []), bt = {}, pdp = {}, since = {}, first = {};
     T.forEach(t => { bt[t.patientId] = (bt[t.patientId] || 0) + net(t); if (!first[t.patientId] || t.date < first[t.patientId]) first[t.patientId] = t.date;
       if (net(t) - (PB[t.id] || 0) > 0.5 && (!since[t.patientId] || t.date < since[t.patientId])) since[t.patientId] = t.date; });
     d.pay.filter(x => x.date <= todayKey).forEach(x => pdp[x.patientId] = (pdp[x.patientId] || 0) + (+x.amount || 0));
     const age = x => Math.round((parseDay(todayKey) - parseDay(x)) / 864e5);
     const rows = d.pt.filter(p => !r.dfil || p.primaryDoctorId === r.dfil || T.some(t => t.patientId === p.id && t.doctorId === r.dfil))
-      .map(p => ({p, bal:(bt[p.id] || 0) - (pdp[p.id] || 0), since:since[p.id] || first[p.id] || ''})).filter(x => x.bal > 0.5).sort((a, b) => String(a.since).localeCompare(String(b.since)));
+      .map(p => ({p, bal:(bt[p.id] || 0) - (pdp[p.id] || 0), since:since[p.id] || first[p.id] || ''})).filter(x => x.bal > 0.5).sort((a, b) => b.bal - a.bal || String(a.since).localeCompare(String(b.since)));
     const tot = rows.reduce((a, x) => a + x.bal, 0);
     repCsv = [['Patient', 'ID', 'Phone', 'Owes since', 'To collect']].concat(rows.map(x => [pName(x.p), x.p.code || '', x.p.phone || '', x.since, x.bal]));
     return kp([['Total outstanding', inr(tot), plural(rows.length, 'patient') + ' owe money', 'neg']])
@@ -151,7 +160,7 @@ function clReportHtml(){
         ['<b>Total</b>', '', '>' + red(inr(tot))]), 'Nobody owes the clinic money.');
   }
   if (r.kind === 'appointments'){
-    const A = d.a.filter(a => docOk(a.doctorId)), c = (L, s) => L.filter(a => a.status === s).length, up = L => L.filter(a => !['completed', 'missed', 'cancelled'].includes(a.status)).length;
+    const A = d.a.filter(a => inR(a.date) && docOk(a.doctorId)), c = (L, s) => L.filter(a => a.status === s).length, up = L => L.filter(a => !['completed', 'missed', 'cancelled'].includes(a.status)).length;
     const [vk, vw] = views([['day', 'By day'], ['doc', 'By doctor']]);
     const row = (label, L) => ({cells:[`<b>${esc(label)}</b>`, '>' + L.length, '><b class="pos">' + c(L, 'completed') + '</b>', '>' + (c(L, 'missed') ? red(c(L, 'missed')) : mut(0)), '>' + mut(c(L, 'cancelled'))]});
     const rows = vk === 'doc' ? [...new Set(A.map(a => a.doctorId || ''))].map(id => [id ? dName(id) || 'Unknown' : 'No doctor', A.filter(a => (a.doctorId || '') === id)]).sort((a, b) => b[1].length - a[1].length).map(([l, L]) => row(l, L))
@@ -162,7 +171,7 @@ function clReportHtml(){
         ['<b>Total</b>', '><b>' + A.length + '</b>', '><b>' + c(A, 'completed') + '</b>', '><b>' + c(A, 'missed') + '</b>', '><b>' + c(A, 'cancelled') + '</b>']), 'No appointments in this period.');
   }
   if (r.kind === 'newpatients'){
-    const P = d.p.filter(p => !r.dfil || p.primaryDoctorId === r.dfil || p.firstT.some(t => t.doctorId === r.dfil)).sort((a, b) => String(b.firstDay).localeCompare(String(a.firstDay)) || String(b.code || '').localeCompare(String(a.code || '')));
+    const P = d.p.filter(p => inR(p.firstDay)).filter(p => !r.dfil || p.primaryDoctorId === r.dfil || p.firstT.some(t => t.doctorId === r.dfil)).sort((a, b) => String(b.firstDay).localeCompare(String(a.firstDay)) || String(b.code || '').localeCompare(String(a.code || '')));
     const src = p => (p.referredBy || '').trim() || 'Not recorded', back = P.filter(p => p.back).length, [vk, vw] = views([['list', 'Patients'], ['src', 'By source']]);
     repCsv = [['First visit', 'Patient', 'ID', 'Phone', 'First treatment', 'Source', 'Came back']].concat(P.map(p => [p.firstDay, pName(p), p.code || '', p.phone || '', p.firstT.map(t => t.typeName).join(', '), src(p), p.back ? 'Yes' : 'Not yet']));
     const S = {}; P.forEach(p => S[src(p)] = (S[src(p)] || 0) + 1);
@@ -175,3 +184,41 @@ function clReportHtml(){
   }
   return '';
 }
+const REP_CHART = ['collection', 'appointments', 'newpatients'];
+const repNum = v => +String(v).replace(/<[^>]+>/g, '').replace(/[^0-9.-]/g, '') || 0;
+const repShort = (n, money) => !money ? String(n) : n >= 1e5 ? '₹' + (n / 1e5).toFixed(1) + 'L' : n >= 1e3 ? '₹' + (n / 1e3).toFixed(1) + 'k' : '₹' + n;
+/* the first figure of each week / month joined up: green where it rises, red where it falls */
+function repChart(S){
+  const live = S.filter(x => !x.future), N = S.length, mx = Math.max(1, ...live.map(x => x.n)), money = live[0] && live[0].money;
+  const X = i => N > 1 ? 95 + i * (840 / (N - 1)) : 500, Y = n => 250 - n / mx * 200, G = '#1d7a4f', Rd = '#b4380a';
+  let g = [0, 1, 2, 3].map(q => `<line x1="60" x2="985" y1="${250 - q / 3 * 200}" y2="${250 - q / 3 * 200}" stroke="var(--line)"/><text x="52" y="${254 - q / 3 * 200}" text-anchor="end" font-size="12" fill="var(--muted)">${repShort(Math.round(mx * q / 3), money)}</text>`).join('');
+  S.forEach(x => { if (x.prev) g += `<line x1="${X(x.prev.i)}" y1="${Y(x.prev.n)}" x2="${X(x.i)}" y2="${Y(x.n)}" stroke="${x.n >= x.prev.n ? G : Rd}" stroke-width="3" stroke-linecap="round"/>`; });
+  S.forEach(x => { const y = x.future ? 250 : Y(x.n), c = x.future ? 'var(--line)' : x.ch == null ? 'var(--muted)' : x.ch >= 0 ? G : Rd;
+    g += `<circle cx="${X(x.i)}" cy="${y}" r="5.5" fill="var(--card,#fff)" stroke="${c}" stroke-width="3"/>${x.future ? '' : `<text x="${X(x.i)}" y="${y - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${repShort(x.n, money)}</text>`}<text x="${X(x.i)}" y="288" text-anchor="middle" font-size="13" fill="var(--muted)">${esc(x.b.sh)}</text>`; });
+  const last = live[live.length - 1], tr = last && last.ch;
+  return `<div class="rp-chartw"><svg class="rp-chart" viewBox="0 0 1000 300" width="100%" role="img" aria-label="Trend">${g}</svg></div>
+    <p class="muted rp-trend">${tr == null ? '' : `<b class="${tr >= 0 ? 'pos' : 'neg'}">${tr >= 0 ? '▲ Up' : '▼ Down'} ${Math.abs(tr)}% vs ${esc(last.prev.b.l)}</b> · `}${esc(live[0] ? live[0].K[0][0] : '')} each ${cl.rep.preset === 'week' ? 'week' : 'month'}</p>`;
+}
+function clReportHtml(){
+  const r = cl.rep; if (!r.data) return '<div class="empty">Loading…</div>';
+  const B = r.kind === 'outstanding' ? [] : repBuckets(r), drill = B.length && r.drill >= 0 ? B[r.drill] : null, unit = r.preset === 'week' ? 'week' : 'month';
+  const main = {}, html = repBuild(drill ? drill.f : r.from, drill ? drill.t : r.to, main);
+  if (drill){ repTitle += ' · ' + drill.l; const i = html.indexOf('<div class="rp-card">');
+    return html.slice(0, i) + `<div class="rp-card"><div class="rp-back"><button class="rp-chip sm" data-rpdr="-1">‹ All ${unit}s</button><b>${esc(drill.l)}</b></div>` + html.slice(i + '<div class="rp-card">'.length); }
+  if (!B.length) return html;
+  const csv = repCsv, title = repTitle, S = B.map((b, i) => { if (b.f > todayKey) return {b, i, future:true}; const o = {}; repBuild(b.f, b.t, o); return {b, i, K:o.K, n:repNum(o.K[0][1]), money:/₹/.test(o.K[0][1])}; });
+  repCsv = csv; repTitle = title;
+  S.forEach((x, j) => { const p = S.slice(0, j).reverse().find(y => !y.future); x.prev = x.future ? null : p; x.ch = !x.future && p && p.n ? Math.round((x.n - p.n) / p.n * 100) : null; });
+  const K = main.K, chart = REP_CHART.includes(r.kind) && r.lc === 'chart';
+  repCsv = [[unit === 'week' ? 'Week' : 'Month'].concat(K.map(k => k[0]))].concat(S.filter(x => !x.future).map(x => [x.b.l].concat(x.K.map(k => String(k[1]).replace(/<[^>]+>/g, '')))));
+  const pill = x => x.ch == null ? '<span class="rp-pill">—</span>' : `<span class="rp-pill ${x.ch > 0 ? 'ok' : x.ch < 0 ? 'late' : ''}">${x.ch > 0 ? '▲ ' : x.ch < 0 ? '▼ ' : ''}${Math.abs(x.ch)}%</span>`;
+  const list = repList('140px ' + K.map(() => 'minmax(0,1fr)').join(' ') + ' 110px', [unit === 'week' ? 'Week' : 'Month'].concat(K.map(k => '>' + k[0])).concat(['>vs before']),
+    S.map(x => x.future ? {cells:[mut2(esc(x.b.l))].concat(K.map(() => '>' + mut2('—'))).concat(['>' + mut2('not yet')])}
+      : {attr:` data-rpdr="${x.i}"`, cells:[`<b>${esc(x.b.l)}</b><span class="rp-go" aria-hidden="true">›</span>`].concat(x.K.map((k, j) => '>' + (j ? k[1] : '<b>' + k[1] + '</b>'))).concat(['>' + pill(x)])}),
+    ['<b>Total</b>'].concat(K.map(k => '><b>' + k[1] + '</b>')).concat(['']));
+  const cardAt = html.indexOf('<div class="rp-card">');
+  return html.slice(0, cardAt) + `<div class="rp-card"><div class="rp-sumhd"><b>Every ${unit} of ${esc(unit === 'week' ? monthLabel(r.from.slice(0, 7)) : r.from.slice(0, 4))}</b><span class="muted">tap a ${unit} to open it</span><span class="sp"></span>`
+    + (REP_CHART.includes(r.kind) ? `<button class="rp-chip sm${chart ? '' : ' on'}" data-rplc="list">List</button><button class="rp-chip sm${chart ? ' on' : ''}" data-rplc="chart">Chart</button>` : '') + '</div>'
+    + (chart ? repChart(S) : list) + '</div>';
+}
+const mut2 = t => `<span class="muted">${t}</span>`;

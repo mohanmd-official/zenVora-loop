@@ -171,8 +171,8 @@ $('#clBody').addEventListener('change', async e => {
   if (t.id === 'vOnly'){ cl.acc.vonly = t.value; renderClinic(); }
   if (t.id === 'stLogo' && t.files[0]){ try { const logo = await logoFromFile(t.files[0]); await F.updateDoc(cloud.F.doc(cloud.fs, 'orgs', orgCtx().orgId), {logo}); info('Logo updated.'); } catch(err){ info(errText(err)); } return; }
   if (t.id === 'tfDoc'){ const dd = cl.doctors.find(x => x.id === t.value), f = $('#tfFeeWrap'); if (f) f.hidden = !(dd && dd.type === 'consultant'); }
-  if (t.matches('[data-rpdoc]')){ cl.rep.dfil = t.value; cl.rep.open = ''; document.activeElement.blur(); return renderClinic(); }
-  if (t.matches('[data-rpf],[data-rpt]')){ const o = cl.rep, f = $('[data-rpf]').value, to = $('[data-rpt]').value; if (!f || !to) return; [o.from, o.to] = f > to ? [to, f] : [f, to]; o.open = ''; return renderClinic(); }
+  if (t.matches('[data-rpdoc]')){ cl.rep.dfil = t.value; cl.rep.open = ''; cl.rep.drill = -1; document.activeElement.blur(); return renderClinic(); }
+  if (t.matches('[data-rpf],[data-rpt]')){ const o = cl.rep, f = $('[data-rpf]').value, to = $('[data-rpt]').value; if (!f || !to) return; [o.from, o.to] = f > to ? [to, f] : [f, to]; o.open = ''; o.drill = -1; return renderClinic(); }
   try {
     if (t.matches('[data-cmamt],[data-asrate],[data-asunit],[data-medprice],[data-tycost]') && isNaN(parseAmt(t.value))) return info('Enter a number, e.g. 6000 or 4500.50.');
     if (t.matches('[data-tst]')){ await F.updateDoc(cDoc('treatments', t.closest('[data-tid]').dataset.tid), {status:t.value}); accDirty(); }
@@ -265,9 +265,11 @@ $('#clBody').addEventListener('click', async e => {
   const ad = t.closest('[data-ad]'); if (ad){ const n = +ad.dataset.ad; cl.aDate = n ? shiftDay(cl.aDate, n * (cl.aMode === 'week' ? 7 : 1)) : todayKey; return renderClinic(); }
   const am = t.closest('[data-am]'); if (am){ cl.aMode = am.dataset.am; return renderClinic(); }
   const gd = t.closest('[data-goday]'); if (gd){ cl.aDate = gd.dataset.goday; cl.aMode = 'day'; return renderClinic(); }
-  const rpp = t.closest('[data-rpp]'); if (rpp){ const o = cl.rep; o.preset = rpp.dataset.rpp; o.open = ''; if (o.preset !== 'custom'){ o.anchor = todayKey; [o.from, o.to] = repRange(o.preset, todayKey); } return renderClinic(); }
-  const rps = t.closest('[data-rpshift]'); if (rps){ repShift(+rps.dataset.rpshift); cl.rep.open = ''; return renderClinic(); }
+  const rpp = t.closest('[data-rpp]'); if (rpp){ const o = cl.rep; o.preset = rpp.dataset.rpp; o.open = ''; o.drill = -1; if (o.preset !== 'custom'){ o.anchor = todayKey; [o.from, o.to] = repRange(o.preset, todayKey); } return renderClinic(); }
+  const rps = t.closest('[data-rpshift]'); if (rps){ repShift(+rps.dataset.rpshift); cl.rep.open = ''; cl.rep.drill = -1; return renderClinic(); }
   const rpw = t.closest('[data-rpvw]'); if (rpw){ cl.rep.vw = Object.assign({}, cl.rep.vw, {[cl.rep.kind]:rpw.dataset.rpvw}); cl.rep.open = ''; const el = $('#repOut'); if (el) el.innerHTML = clReportHtml(); return; }
+  const rpd = t.closest('[data-rpdr]'); if (rpd){ cl.rep.drill = +rpd.dataset.rpdr; cl.rep.open = ''; const el = $('#repOut'); if (el){ el.innerHTML = clReportHtml(); el.scrollIntoView({block:'nearest'}); } return; }
+  const rpl = t.closest('[data-rplc]'); if (rpl){ cl.rep.lc = rpl.dataset.rplc; const el = $('#repOut'); if (el) el.innerHTML = clReportHtml(); return; }
   const rpo = t.closest('[data-rpo]'); if (rpo){ cl.rep.open = cl.rep.open === rpo.dataset.rpo ? '' : rpo.dataset.rpo; const el = $('#repOut'); if (el) el.innerHTML = clReportHtml(); return; }
   const cmb = t.closest('[data-closem]'); if (cmb){ const pm = cmb.dataset.closem; if (!confirm(`Close the accounts for ${monthLabel(pm)}? This tells the team the month is checked and done.`)) return;
     const m = ameta(); m.closed = Object.assign({}, m.closed || {}, {[pm]:{by:cloud.uid, name:fullName(orgCtx().me) || '', at:Date.now()}});
@@ -281,7 +283,7 @@ $('#clBody').addEventListener('click', async e => {
     if (bill) Object.assign(a, {tab:bill.toLowerCase(), billAdd:true, pre}); else Object.assign(a, {tab:['expenses', 'clinic'].includes(a.tab) ? a.tab : 'clinic', exAdd:true, pre});
     cl.clear = true; renderClinic(); const fm = $('#accExpForm'); if (fm) fm.scrollIntoView({block:'nearest'}); return; }
   const vb = t.closest('[data-vbill]'); if (vb){ const v = cl.acc.d.vendors.find(x => x.id === vb.closest('[data-ven]').dataset.ven); cl.acc.tab = 'expenses'; cl.acc.pre = {vendorId:v.id, category:v.type === 'Other' ? (expCats()[0] || '') : v.type, note:v.name + ' bill'}; return renderClinic(); }
-  const rk = t.closest('[data-rk]'); if (rk){ cl.rep.kind = rk.dataset.rk; cl.rep.open = ''; return renderClinic(); }
+  const rk = t.closest('[data-rk]'); if (rk){ cl.rep.kind = rk.dataset.rk; cl.rep.open = ''; cl.rep.drill = -1; return renderClinic(); }
   if (t.closest('[data-repcsv]') && repCsv){ t.closest('details').open = false; download(new Blob([csvText(repCsv)], {type:'text/csv'}), `${slugify(orgCtx().org.name)}-${cl.rep.kind}-${cl.rep.kind === 'outstanding' ? todayKey : cl.rep.from + '-to-' + cl.rep.to}.csv`); return; }
   if (t.closest('[data-repprint]') && repCsv){ t.closest('details').open = false; const [h, ...rows] = repCsv; return printDoc(repTitle, `<h2>${esc(repTitle)}</h2><table><thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x == null ? '' : String(x))}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
   const ph = t.closest('[data-ph]');

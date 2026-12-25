@@ -44,7 +44,7 @@ const cl = {sec:'patients', pid:null, ptab:'profile', doctors:[], types:[], sett
   p:null, pT:null, pP:null, pA:null, pPh:null, pUnsub:[], pKey:'', newP:false, edit:{},
   aDate:todayKey, aMode:'day', aDoc:'', appts:null, aUnsub:null, aKey:'', book:null,
   acc:{month:'', tab:'overview', d:null, key:'', pre:null, tday:'', vf:'', vonly:'month', cf:''}, ameta:null, reminders:[], pD:null, sum:null,
-  rep:{kind:'collection', preset:'month', from:'', to:'', anchor:'', data:null, key:'', open:'', vw:{}, dfil:''},
+  rep:{kind:'collection', preset:'month', from:'', to:'', anchor:'', data:null, key:'', open:'', vw:{}, dfil:'', drill:-1, lc:'list'},
   reset(){ liveStop(); [...this.unsub, ...this.pUnsub, ...(this.otUnsub || [])].forEach(u => { try { u(); } catch(e){} }); if (this.aUnsub) try { this.aUnsub(); } catch(e){} this.otUnsub = []; this.otKey = ''; this.orgT = null; this.ownT = null;
     Object.assign(this, {pid:null, doctors:[], types:[], settings:{}, recent:null, search:null, q:'', unsub:[], key:'', p:null, pT:null, pP:null, pA:null, pPh:null, pUnsub:[], pKey:'',
       newP:false, edit:{}, appts:null, aUnsub:null, aKey:'', book:null, ameta:null, allP:null, allBusy:false, members:null, mLoading:false, reminders:[], pD:null, sum:null, meds:null, asst:null, asKey:''}); this.acc.key = ''; this.rep.key = ''; this.rep.data = null; }};
