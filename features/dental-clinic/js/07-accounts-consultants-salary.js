@@ -20,16 +20,18 @@ const teethTxt = t => t.tooth ? ' · ' + teethIn(t.tooth).join(', ') : '';
 function consGrid(d, sel){
   const a = cl.acc, w = canW('accounts'), inM = x => (x.date || '').slice(0, 7) === a.month;
   const toPay = bal => bal < 0 ? `<span class="stat">${inr(-bal)} paid ahead</span>` : `<b class="${bal > 0 ? 'neg' : ''}">${inr(bal)}</b>`;
+  const MT = {f:0, p:0};
   const rows = cl.doctors.filter(x => x.type === 'consultant').map(c => {
-    const feesM = d.fees.filter(t => t.doctorId === c.id && inM(t)).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === c.id && inM(x)));
-    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === sel ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${toPay(consTot(d, c.id).bal)}</td></tr>`; }).join('');
+    const feesM = d.fees.filter(t => t.doctorId === c.id && inM(t)).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === c.id && inM(x))), paidM = paidSum((d.cpay || []).filter(x => x.doctorId === c.id && inM(x)));
+    MT.f += feesM; MT.p += paidM;
+    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === sel ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${paidM ? inr(paidM) : '<span class="stat">—</span>'}</td><td class="num">${toPay(consTot(d, c.id).bal)}</td></tr>`; }).join('');
   const T = consTot(d, sel), newest = L => (L || []).filter(x => x.doctorId === sel).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.at || y.createdAt || 0) - (x.at || x.createdAt || 0));
   const row = (title, sub, amt, btn) => `<div class="cp-row"><span><b>${esc(title)}</b><span class="sub2">${esc(sub || '')}</span></span><b>${amt}</b>${w ? btn : ''}</div>`;
   // every fee: from a treatment, a visit's cost, or typed by hand
   const fees = newest(d.cfeesAll.map(t => ({key:'t:' + t.id, doctorId:t.doctorId, date:t.date, createdAt:t.createdAt, who:t.patientName, what:(t.typeName || '') + teethTxt(t), amt:+t.consultantFee}))
     .concat(d.cfeeManual.map(x => ({key:'l:' + x.id, doctorId:x.doctorId, date:x.date, at:x.at, who:x.appointmentId ? x.patientName : 'Added by hand', what:x.appointmentId ? 'Visit cost' : x.note, amt:+x.amount}))));
   const pays = newest(d.cpay), adj = adjList(d, sel);     // only the newest change can be undone
-  return `<div class="cons-grid"><div class="box"><table class="atbl otbl cons-tbl"><thead><tr><th>Consultant</th><th class="num">Fees in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">To pay</th></tr></thead><tbody>${rows}</tbody></table></div>
+  return `<div class="cons-grid"><div class="box"><table class="atbl otbl cons-tbl"><thead><tr><th>Consultant</th><th class="num">Fees in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">Paid in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">To pay</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${inr(MT.f)}</b></td><td class="num"><b>${inr(MT.p)}</b></td><td></td></tr></tfoot></table></div>
     <div class="box cons-one"><div class="cons-h"><div><h3>${esc(dName(sel))}</h3><span class="stat">Fees ${inr(T.fees)} · Paid ${inr(T.paid)}</span></div>
         ${w ? `<div class="uact" data-cons="${esc(sel)}"><button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, T.bal)}">Pay</button></div>` : ''}</div>
       <div class="cp-due"><span class="stat">To pay</span><b class="${T.bal > 0 ? 'neg' : ''}">${T.bal < 0 ? `${inr(-T.bal)} paid ahead` : inr(T.bal)}</b><span class="sp"></span>${w ? `<button data-cadj="${esc(sel)}">Change to pay</button>` : ''}</div>
@@ -214,14 +216,26 @@ async function loadStaffPay(month){
 function accSalary(d){
   const a = cl.acc, rows = d.staff || [], w = canW('accounts'), pay = !!PAY() && PAY().payOn();
   if (!pay) return '<div class="empty">Salaries need the <b>Payroll</b> feature for this organization (Zenvora Loop Super Admin → Organizations → Edit → Payroll). Attendance, extra hours and Sundays are in the Attendance tab.</div>';
-  const T = rows.reduce((t, r) => { t.pay += r.S.pay; t.paid += paidSum(r.paid); return t; }, {pay:0, paid:0});
-  return `<div class="kpis">${kpi('Payable ' + esc(monthLabel(a.month)), inr(T.pay), plural(rows.length, 'staff member'))}${kpi('Paid', inr(T.paid), 'recorded as clinic expenses')}${kpi('Still to pay', inr(Math.max(0, T.pay - T.paid)), a.month < todayKey.slice(0, 7) ? 'for this month' : 'so far this month', T.pay - T.paid > 0 ? 'neg' : '')}</div>
-    <div class="box salbox">
-    ${rows.map(({a:m, S, paid}) => { const pd = paidSum(paid), due = Math.max(0, Math.round(S.pay) - pd), plus = S.extra + (feat('clinic') ? S.inc || 0 : 0), minus = S.absent ? 0 : S.lopAmt + S.shAmt;
+  const inc = feat('clinic'), hrs = ms => Math.round(ms / 360000) / 10;
+  // an amount added by hand (+ Add: new joiner, extra amount) is part of that person's total, never "still to pay"
+  const L = rows.map(({a:m, S, paid}) => { const add = paidSum(paid.filter(salManual)), calc = Math.round(S.pay), total = calc + add, pd = paidSum(paid);
+    return {m, S, paid, add, total, pd, due:Math.max(0, total - pd)}; });
+  const T = L.reduce((t, r) => { t.pay += r.total; t.paid += r.pd; t.due += r.due; return t; }, {pay:0, paid:0, due:0});
+  const cell = (v, cls = '') => `<td class="num${cls}">${Math.round(v) ? inr(v) : '<span class="stat">—</span>'}</td>`;
+  return `<div class="kpis">${kpi('Payable ' + esc(monthLabel(a.month)), inr(T.pay), plural(rows.length, 'staff member'))}${kpi('Paid', inr(T.paid), 'recorded as clinic expenses')}${kpi('Still to pay', inr(T.due), a.month < todayKey.slice(0, 7) ? 'for this month' : 'so far this month', T.due > 0 ? 'neg' : '')}</div>
+    <div class="box"><div class="awrap"><table class="atbl sal-tbl"><thead><tr><th>Staff</th><th class="num">Salary</th><th class="num">OT hours</th><th class="num">Extra days</th>${inc ? '<th class="num">Incentive</th>' : ''}<th class="num">Added</th><th class="num">Total</th><th></th></tr></thead><tbody>
+    ${L.map(({m, S, paid, add, total, pd, due}) => {
       const sub = [+S.c.salary ? inr(S.c.salary) + '/month' : '<span class="neg">salary not set</span>', S.noAtt ? 'attendance not required' : `leave ${Math.round(S.balance * 100) / 100}/${S.allowed}`, S.absent ? 'no days present' : '', S.lop ? `${Math.round(S.lop * 100) / 100} short day${S.lop > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
-      return `<div class="salrow" data-sal="${esc(m.uid)}"><span class="uav">${initial(fullName(m))}</span><div class="salwho">${w ? `<button class="salname" data-saladd title="Add a salary payment for ${esc(fullName(m))}">${esc(fullName(m))}</button>` : `<b>${esc(fullName(m))}</b>`}<span class="sub2">${sub}</span></div>
-        <div class="saladj">${Math.round(plus) ? `<span class="ot">+${inr(plus)}</span>` : ''}${Math.round(minus) ? `<span class="neg">−${inr(minus)}</span>` : ''}</div>
-        <div class="salpaid"><b>${inr(S.pay)}</b>${pd ? `<span class="upill on">Paid ${inr(pd)}</span>` : ''}${w && due > 0 ? `<button class="salpay" data-salpay="${due}" title="Pay ${inr(due)}">${pd ? 'Pay ' + inr(due) : 'Pay'}</button>` : w ? `<button class="linkb" data-saladd title="Add an amount by hand (new joiner, extra amount…)">+ Add</button>` : ''}${w && paid.length ? `<button class="linkb" data-salundo="${esc(paid.map(x => x.id).join(','))}" title="Remove the payment entry">Undo</button>` : ''}</div></div>`; }).join('') || '<p class="stat">No staff yet.</p>'}
-    </div>
-    <p class="stat">${a.month < PAY().NEW_RULES_FROM ? `<b>Calculated with the old rules (before Dec 2026).</b> Payable = salary − leave deducted + unused leave + overtime` : `Payable = salary${a.month < todayKey.slice(0, 7) ? '' : ' so far'} − short days − short hours + OT hours + unused leave (paid at month end)`}${feat('clinic') ? ' + assist incentives' : ''}. The calculation for each person is in Attendance → Team. <b>Pay</b> records the salary as a clinic expense (category "Staff salary").</p>`;
+      const ded = S.absent ? 0 : (S.lopAmt || 0) + (S.shAmt || 0);
+      return `<tr data-sal="${esc(m.uid)}"><td>${w ? `<button class="salname" data-saladd title="Add an amount for ${esc(fullName(m))}">${esc(fullName(m))}</button>` : `<b>${esc(fullName(m))}</b>`}<span class="sub2">${sub}</span></td>
+        <td class="num">${inr(S.salary || 0)}${Math.round(ded) ? `<span class="sub2 neg">−${inr(ded)} short</span>` : ''}</td>
+        <td class="num">${Math.round(S.otHrPay || 0) ? `${inr(S.otHrPay)}<span class="sub2">${hrs(S.OT || 0)} h</span>` : '<span class="stat">—</span>'}</td>
+        <td class="num">${Math.round(S.otDayPay || 0) ? `${inr(S.otDayPay)}<span class="sub2">${Math.round((S.otDays || 0) * 100) / 100} day${S.otDays === 1 ? '' : 's'}</span>` : '<span class="stat">—</span>'}</td>
+        ${inc ? cell(S.inc || 0) : ''}${cell(add)}<td class="num"><b>${inr(total)}</b>${pd ? `<span class="sub2">Paid ${inr(pd)}</span>` : ''}</td>
+        <td class="nowrap"><div class="uact">${w && due > 0 ? `<button class="primary sm" data-salpay="${due}" title="Pay ${inr(due)}">Pay ${inr(due)}</button>` : ''}${w ? `<button class="linkb" data-saladd title="Add an amount by hand (new joiner, extra amount…)">+ Add</button>` : ''}${w && paid.length ? `<button class="linkb" data-salundo="${esc(paid.map(x => x.id).join(','))}" title="Remove the payment entries">Undo</button>` : ''}</div></td></tr>`; }).join('') || '<tr><td colspan="8" class="stat">No staff yet.</td></tr>'}
+    </tbody></table></div></div>
+    <p class="stat">${a.month < PAY().NEW_RULES_FROM ? '<b>Calculated with the old rules (before Dec 2026).</b> ' : ''}Total = salary (after short days${a.month < PAY().NEW_RULES_FROM ? '' : ' and short hours'}) + OT hours + extra days (unused leave)${inc ? ' + assist incentive' : ''} + amounts added by hand. The calculation for each person is in Attendance → Team.</p>`;
 }
+// a salary entry added by hand with + Add. The first + Add entries (25 Dec 2026, before this flag) are told apart by their note;
+// anything older is a normal salary payment, whatever its note
+const salManual = x => !!x.manual || ((x.at || 0) >= 1798200000000 && !/^Salary /.test(x.note || ''));

@@ -282,14 +282,17 @@ async function saveEdit(form){
   const uid = form.dataset.uid, upd = {name:$('#peName').value.trim(), title:$('#peTitle').value.trim(), reportsTo:$('#peTo').value};
   if ($('#peRole') && !$('#peRole').disabled) upd.role = $('#peRole').value;
   const m0 = (orgView.members || []).find(m => m.uid === uid) || {}, bad = t => formErr('pEdit', {t}, '#peSubmit');
-  try { Object.assign(upd, ...ZL.part('person', 'read', 'edit', upd.role || m0.role, m0)); } catch(err){ return bad(err.message); }
+  const after = [];      // a feature's own write after the member is saved (e.g. Payroll: salary in the pay record)
+  try { ZL.part('person', 'read', 'edit', upd.role || m0.role, m0).forEach(p => { if (p && p._after){ after.push(p._after); delete p._after; } Object.assign(upd, p); }); } catch(err){ return bad(err.message); }
   if (!upd.name) return bad('Enter their name.');
   if (!noReportLoop(uid, upd.reportsTo)) return bad("That would make a reporting loop: pick someone who doesn't report to this person.");
   { const mg = (orgView.members || []).find(m => m.uid === upd.reportsTo); upd.reportsToName = mg ? fullName(mg) : ''; upd.reportsToTitle = mg ? (mg.title || ROLE_LABEL[mg.role] || '') : ''; }
   if (m0.role === 'owner' && upd.role && upd.role !== 'owner' && lastOwner(uid)) return bad('This is the only Owner: make someone else Owner first.');
   if (m0.role === 'owner' && uid !== cloud.uid && orgCtx().role !== 'owner') return bad(`${fullName(m0)} is an Owner: only an Owner can change their details.`);
   $('#peSubmit').disabled = true;
-  try { await cloud.F.updateDoc(orgDoc('members', uid), upd); auditMember(m0, upd); if (upd.role === 'owner') markHasOwner(); orgView.msg = null; ogDone(); info('Saved.'); }
+  try { await cloud.F.updateDoc(orgDoc('members', uid), upd); auditMember(m0, upd); if (upd.role === 'owner') markHasOwner();
+    for (const f of after) await f();
+    orgView.msg = null; ogDone(); info('Saved.'); }
   catch(err){ bad('Could not save: ' + errText(err)); }
 }
 
