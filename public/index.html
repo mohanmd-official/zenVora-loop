@@ -1391,6 +1391,12 @@ button.ap-hl{display:flex;align-items:flex-start}
 @media (max-width:640px){.sal-tbl .sb{display:none}.sal-tbl td:first-child{white-space:normal}.sal-tbl th.sal-st{text-align:right}}
 @media (max-width:640px){.sal-st .upill,.sal-st .stat{display:none}.sal-st button.sm{padding:6px 12px;margin-left:0}.sal-tbl td,.sal-tbl th{padding-left:6px;padding-right:6px}}
 @media (max-width:640px){.sal-st button.sm{padding:5px 10px;font-size:12.5px}.sal-st .iconb{width:30px;height:30px;margin-left:4px}.sal-tbl td:last-child,.sal-tbl th:last-child{padding-right:2px}}
+.cons-grid{grid-template-columns:minmax(260px,340px) minmax(0,1fr)}@media (max-width:820px){.cons-grid{grid-template-columns:1fr}}
+.cons-list{padding:6px!important}.cl-doc{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;cursor:pointer}.cl-doc:hover{background:var(--panel)}.cl-doc.sel{background:color-mix(in srgb,var(--accent) 9%,transparent)}.cl-doc>span:first-child{flex:1;min-width:0}.cl-due{text-align:right}.cl-due b{display:block}.cl-tot{padding:10px 12px 6px;border-top:1px solid var(--line);margin-top:4px}
+.cp-strip{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px;margin:14px 0;padding:12px 16px;border-radius:14px;background:var(--panel)}.cp-strip>div{display:flex;flex-direction:column;gap:2px}.cp-strip b{font-weight:600}.cp-strip .cp-big{font-size:22px}.cp-strip .sp{flex:1}
+.cp-seg{margin-bottom:6px}.cp-body .cv-tog{margin:6px 0 4px auto;width:max-content}.cv-ln .cv-d{width:74px;flex:none;line-height:1.35}.cv-ln .cv-c{text-align:right;flex:none}.cv-ln .tin{width:96px;text-align:right}
+.cmenu{position:relative;display:inline-block}.cmenu>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:999px;width:38px;height:38px;display:grid;place-items:center;font-size:18px}.cmenu>summary::-webkit-details-marker{display:none}.cmenu>div{position:absolute;right:0;top:44px;z-index:5;background:var(--card,#fff);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:6px;min-width:180px;display:flex;flex-direction:column}.cmenu>div button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:10px}.cmenu>div button:hover{background:var(--panel)}
+.cl-doc b{display:block;font-weight:600}.cl-doc .sub2{display:block}.cp-body .cv-tog{display:flex}.cv-ln .sub2{display:block}
 /* ---------- toasts ---------- */
 .toasts{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:40;width:min(340px,calc(100% - 24px))}
 .toast{background:var(--paper);border-left:4px solid var(--prog);border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.25);animation:slide .25s ease-out}
@@ -7095,45 +7101,55 @@ function accVendorTab(type){
     </tbody></table></div></div>`;
 }
 function accConsultants(d){
-  const a = cl.acc, inM = x => (x.date || '').slice(0, 7) === a.month;
   const cons = cl.doctors.filter(x => x.type === 'consultant');
-  const sel = a.cf && cons.some(c => c.id === a.cf) ? a.cf : (cons[0] || {}).id; a.cfSel = sel;
+  const sel = cl.acc.cf && cons.some(c => c.id === cl.acc.cf) ? cl.acc.cf : (cons[0] || {}).id; cl.acc.cfSel = sel;
   if (!sel) return '<div class="box"><p class="stat">No consultant doctors. Add them in Clinic setup with type Consultant.</p></div>';
-  const list = d.fees.filter(t => t.doctorId === sel && inM(t)).map(t => ({date:t.date, what:`${t.typeName}${t.tooth ? ' (' + t.tooth + ')' : ''}`, patient:t.patientName, amt:+t.consultantFee || 0, kind:'Fee'}))
-    .concat(d.led.filter(x => x.kind === 'expense' && x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Fee', patient:x.patientName || '', amt:+x.amount, kind:'Fee'})))
-    .concat(d.cpay.filter(x => x.doctorId === sel && svcMonth(x) === cl.acc.month).map(x => ({date:x.date, what:x.note || 'Payment', patient:'', amt:-x.amount, kind:'Paid'})))
-    .concat((d.cadj || []).filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:`${adjWhat(x)} · ${x.note || ''}`, patient:'', amt:+x.amount, kind:'Change'}))).sort((x, y) => String(y.date).localeCompare(String(x.date)));
-  return `${consGrid(d, sel)}
-    ${consVisits(d, sel)}
-    <details class="box" style="margin-top:12px"><summary><b>All fees &amp; payments · ${esc(dName(sel))} · ${esc(monthLabel(a.month))}</b></summary>
-      ${tbl(['Date', 'Patient', 'For', 'Type', '₹Amount'], list.map(x => ({c:[esc(fmtShort(x.date)), esc(x.patient || '—'), esc(x.what), x.kind === 'Paid' ? '<span class="upill on">Paid</span>' : x.kind, x.kind === 'Change' ? signed(x.amt) : x.amt < 0 ? '− ' + inr(-x.amt) : inr(x.amt)]})))}</details>
-    `;
+  return consGrid(d, sel);
 }
 const signed = v => (v < 0 ? '− ' : '+ ') + inr(Math.abs(v));
 const adjWhat = x => `To pay ${inr(x.from)} → ${inr(x.to)}`;
 const teethTxt = t => t.tooth ? ' · ' + teethIn(t.tooth).join(', ') : '';
 /* the consultant list and the selected doctor: To pay (with Change to pay), every fee of every month, payments, To pay changes */
+const monShort = mk => parseDay(mk + '-01').toLocaleDateString([], {month:'short'});
+const consMonth = (d, id) => { const a = cl.acc, inM = x => (x.date || '').slice(0, 7) === a.month;
+  return {fees:r2(d.fees.filter(t => t.doctorId === id && inM(t)).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === id && inM(x)))),
+    paid:paidSum((d.cpay || []).filter(x => x.doctorId === id && svcMonth(x) === a.month))}; };      // paid FOR this month, whenever it was paid
+/* left: the consultants, each with this month's fees / paid and what is still to pay */
+function consList(d, sel){
+  const MT = {f:0, p:0}, mon = monShort(cl.acc.month);
+  const rows = cl.doctors.filter(x => x.type === 'consultant').map(c => { const M = consMonth(d, c.id), bal = consTot(d, c.id).bal, od = consOverdue(d, c.id); MT.f += M.fees; MT.p += M.paid;
+    return `<div class="cl-doc${c.id === sel ? ' sel' : ''}" data-cons="${esc(c.id)}" role="button" tabindex="0"><span><b>${esc(c.name)}</b><span class="sub2">${M.fees || M.paid ? `Fees ${inr(M.fees)} · paid ${inr(M.paid)}` : esc(c.specialty || 'Consultant')}</span></span>
+      <span class="cl-due"><b class="${bal > 0 ? 'neg' : ''}">${bal < 0 ? inr(-bal) : inr(bal)}</b><span class="sub2${od > 0 ? ' neg' : ''}">${bal < 0 ? 'paid ahead' : od > 0 ? `${inr(od)} overdue` : 'to pay'}</span></span></div>`; }).join('');
+  return `<div class="box cons-list">${rows}<div class="cl-tot stat">${esc(mon)} · fees ${inr(MT.f)} · paid ${inr(MT.p)}</div></div>`;
+}
+/* the strip under the doctor's name: To pay, this month's fees and payments, and the visits */
+function consStrip(d, sel){
+  const T = consTot(d, sel), M = consMonth(d, sel), mon = monShort(cl.acc.month), rows = consRows(d, sel), open = rows.filter(r => r.id && !r.trFee && r.cost == null).length;
+  return `<div class="cp-strip" id="cvStrip"><div><span class="stat">To pay</span><b class="cp-big${T.bal > 0 ? ' neg' : ''}">${T.bal < 0 ? `${inr(-T.bal)} paid ahead` : inr(T.bal)}</b></div>
+    <div><span class="stat">Fees in ${esc(mon)}</span><b>${inr(M.fees)}</b></div><div><span class="stat">Paid for ${esc(mon)}</span><b>${inr(M.paid)}</b></div>
+    <span class="sp"></span><span class="stat">${rows.length ? `${plural(new Set(rows.map(r => r.date)).size, 'day')} · ${plural(rows.length, 'patient')}${open ? ` · <span class="neg">${plural(open, 'cost')} to enter</span>` : ''}` : `No visits in ${esc(mon)}`}</span></div>`;
+}
 function consGrid(d, sel){
-  const a = cl.acc, w = canW('accounts'), inM = x => (x.date || '').slice(0, 7) === a.month;
-  const toPay = bal => bal < 0 ? `<span class="stat">${inr(-bal)} paid ahead</span>` : `<b class="${bal > 0 ? 'neg' : ''}">${inr(bal)}</b>`;
-  const MT = {f:0, p:0};
-  const rows = cl.doctors.filter(x => x.type === 'consultant').map(c => {
-    const feesM = d.fees.filter(t => t.doctorId === c.id && inM(t)).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === c.id && inM(x))), paidM = paidSum((d.cpay || []).filter(x => x.doctorId === c.id && svcMonth(x) === a.month));      // paid FOR this month, whenever it was paid
-    MT.f += feesM; MT.p += paidM;
-    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === sel ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${paidM ? inr(paidM) : '<span class="stat">—</span>'}</td><td class="num">${toPay(consTot(d, c.id).bal)}${(o => o > 0 ? `<span class="sub2 neg">${inr(o)} overdue</span>` : '')(consOverdue(d, c.id))}</td></tr>`; }).join('');
+  const a = cl.acc, w = canW('accounts'), tab = ['visits', 'fees', 'pays'].includes(a.ctab) ? a.ctab : 'visits', c = cl.doctors.find(x => x.id === sel) || {};
   const T = consTot(d, sel), newest = L => (L || []).filter(x => x.doctorId === sel).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.at || y.createdAt || 0) - (x.at || x.createdAt || 0));
   const row = (title, sub, amt, btn) => `<div class="cp-row"><span><b>${esc(title)}</b><span class="sub2">${esc(sub || '')}</span></span><b>${amt}</b>${w ? btn : ''}</div>`;
   // every fee: from a treatment, a visit's cost, or typed by hand
   const fees = newest(d.cfeesAll.map(t => ({key:'t:' + t.id, doctorId:t.doctorId, date:t.date, createdAt:t.createdAt, who:t.patientName, what:(t.typeName || '') + teethTxt(t), amt:+t.consultantFee}))
     .concat(d.cfeeManual.map(x => ({key:'l:' + x.id, doctorId:x.doctorId, date:x.date, at:x.at, who:x.appointmentId ? x.patientName : 'Added by hand', what:x.appointmentId ? 'Visit cost' : x.note, amt:+x.amount}))));
-  const pays = newest(d.cpay), adj = adjList(d, sel);     // only the newest change can be undone
-  return `<div class="cons-grid"><div class="box"><table class="atbl otbl cons-tbl"><thead><tr><th>Consultant</th><th class="num">Fees in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">Paid in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">To pay</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${inr(MT.f)}</b></td><td class="num"><b>${inr(MT.p)}</b></td><td></td></tr></tfoot></table></div>
-    <div class="box cons-one"><div class="cons-h"><div><h3>${esc(dName(sel))}</h3><span class="stat">Fees ${inr(T.fees)} · Paid ${inr(T.paid)}</span></div>
-        ${w ? `<div class="uact" data-cons="${esc(sel)}"><button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, T.bal)}">Pay</button></div>` : ''}</div>
-      <div class="cp-due"><span class="stat">To pay</span><b class="${T.bal > 0 ? 'neg' : ''}">${T.bal < 0 ? `${inr(-T.bal)} paid ahead` : inr(T.bal)}</b><span class="sp"></span>${w ? `<button data-cadj="${esc(sel)}">Change to pay</button>` : ''}</div>
-      <h4>Fees${fees.length ? ` (${fees.length})` : ''}</h4>${fees.map(x => row(`${fmtShort(x.date)} · ${x.who || '—'}`, x.what, inr2(x.amt), `<button class="linkb" data-feeedit="${esc(x.key)}" aria-label="Edit this fee">Edit</button>`)).join('') || '<p class="stat">No fees.</p>'}
-      <h4>Payments</h4>${pays.map(x => row(`${fmtShort(x.date)} · ${modeName(x.mode)}${svcMonth(x) !== (x.date || '').slice(0, 7) ? ' · for ' + parseDay(svcMonth(x) + '-01').toLocaleDateString([], {month:'short', year:'numeric'}) : ''}`, x.note, inr2(x.amount), `<button class="linkb" data-cpedit="${esc(x.id)}" aria-label="Edit this payment">Edit</button>`)).join('') || '<p class="stat">No payments yet.</p>'}
-      ${adj.length ? `<h4>To pay changes</h4>${adj.map((x, i) => row(i ? fmtShort(x.date) : `${fmtShort(x.date)} · ${adjWhat(x)}`, x.note, signed(+x.amount), i ? '<button class="linkb cp-ghost" disabled aria-hidden="true">Undo</button>' : `<button class="linkb" data-adjundo="${esc(x.id)}" aria-label="Undo this change">Undo</button>`)).join('')}` : ''}</div></div>`;
+  const pays = newest(d.cpay), adj = adjList(d, sel), rows = consRows(d, sel);     // only the newest change can be undone
+  const seg = [['visits', `Visits (${rows.length})`], ['fees', `Fees (${fees.length})`], ['pays', `Payments (${pays.length})`]].map(([k, l]) => `<button data-ctab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('');
+  let body;
+  if (tab === 'fees') body = fees.map(x => row(`${fmtShort(x.date)} · ${x.who || '—'}`, x.what, inr2(x.amt), `<button class="linkb" data-feeedit="${esc(x.key)}" aria-label="Edit this fee">Edit</button>`)).join('') || '<p class="stat">No fees.</p>';
+  else if (tab === 'pays') body = (pays.map(x => row(`${fmtShort(x.date)} · ${modeName(x.mode)}`, `for ${parseDay(svcMonth(x) + '-01').toLocaleDateString([], {month:'long', year:'numeric'})}${x.note && !/^Payment · /.test(x.note) ? ' · ' + x.note : ''}`, inr2(x.amount), `<button class="linkb" data-cpedit="${esc(x.id)}" aria-label="Edit this payment">Edit</button>`)).join('') || '<p class="stat">No payments yet.</p>')
+    + (adj.length ? `<h4>To pay changes</h4>${adj.map((x, i) => row(i ? fmtShort(x.date) : `${fmtShort(x.date)} · ${adjWhat(x)}`, x.note, signed(+x.amount), i ? '<button class="linkb cp-ghost" disabled aria-hidden="true">Undo</button>' : `<button class="linkb" data-adjundo="${esc(x.id)}" aria-label="Undo this change">Undo</button>`)).join('')}` : '');
+  else body = consVisits(d, sel, rows);
+  return `<div class="cons-grid">${consList(d, sel)}
+    <div class="box cons-one"><div class="cons-h"><div><h3>${esc(c.name || dName(sel))}</h3><span class="stat">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></div>
+      <div class="uact" data-cons="${esc(sel)}">${w ? `<button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, T.bal)}">Pay</button>` : ''}
+        <details class="cmenu"><summary aria-label="More">⋯</summary><div>${w ? `<button data-cadj="${esc(sel)}">Change to pay</button>` : ''}<button data-cexp="csv">Excel / CSV</button><button data-cexp="print">Statement</button></div></details></div></div>
+      ${consStrip(d, sel)}
+      <div class="seg cp-seg" id="cvSeg">${seg}</div>
+      <div class="cp-body">${body}</div></div></div>`;
 }
 const consReload = () => { cl.acc.key = ''; renderClinic(); clinicSync(true); };
 /* a doctor's "To pay" changes, the newest first (by the time they were saved) */
@@ -7224,34 +7240,22 @@ function consRows(d, sel){
   return rows.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
 }
 const consAmt = r => r.trFee + (r.cost || 0);
-function consVisits(d, sel){
-  const a = cl.acc, w = canW('accounts') || isOwnerLike(), rows = consRows(d, sel), view = a.cview || 'table';
-  const days = [...new Set(rows.map(r => r.date))], tot = rows.reduce((s, r) => s + consAmt(r), 0), open = rows.filter(r => r.id && !r.trFee && r.cost == null).length;
-  const fd = a.cday && days.includes(a.cday) ? a.cday : '', shown = fd ? rows.filter(r => r.date === fd) : rows;
-  let body;
+function consVisits(d, sel, rows){
+  const a = cl.acc, w = canW('accounts') || isOwnerLike(), view = a.cview === 'cal' ? 'cal' : 'list';
+  const days = [...new Set(rows.map(r => r.date))], fd = a.cday && days.includes(a.cday) ? a.cday : '', shown = fd ? rows.filter(r => r.date === fd) : rows;
+  const tog = rows.length ? `<div class="seg mini cv-tog"><button data-cview="list" class="${view === 'list' ? 'on' : ''}">List</button><button data-cview="cal" class="${view === 'cal' ? 'on' : ''}">Calendar</button></div>` : '';
   if (view === 'cal'){
     const s0 = parseDay(a.month + '-01'), lead = (s0.getDay() + 6) % 7, n = +mEnd(a.month).slice(8);
     let cells = '<div class="ccal">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<div class="cch">${x}</div>`).join('') + '<div></div>'.repeat(lead);
     for (let i = 1; i <= n; i++){ const k = `${a.month}-${pad2(i)}`, rs = rows.filter(r => r.date === k);
       cells += `<div class="ccd${rs.length ? ' on' : ''}${k === fd ? ' sel' : ''}${k === todayKey ? ' td' : ''}"${rs.length ? ` data-cday="${k}"` : ''}><span>${i}</span>${rs.length ? `<b>${plural(rs.length, 'patient')}</b><em>${inr(rs.reduce((s, r) => s + consAmt(r), 0))}</em>` : ''}</div>`; }
-    body = cells + '</div>' + (fd ? consTable(shown, w) : '<p class="stat">Click a day to see its patients and enter the cost.</p>');
-  } else body = consTable(shown, w);
-  return `<div class="box" style="margin-top:12px"><div class="cvh"><h3 style="margin:0">${esc(dName(sel))} · ${esc(monthLabel(a.month))}</h3>
-      <div class="seg mini"><button data-cview="table" class="${view === 'table' ? 'on' : ''}">☰ Table</button><button data-cview="cal" class="${view === 'cal' ? 'on' : ''}">▦ Calendar</button></div><span class="sp"></span>
-      <button data-cexp="csv">⬇ Excel / CSV</button><button data-cexp="print">🖨 Statement</button></div>
-    <div class="kpis" style="margin:10px 0"><div class="kpi"><div class="kl">Days visited</div><div class="kv">${days.length}</div></div><div class="kpi"><div class="kl">Patients</div><div class="kv">${rows.length}</div></div>
-      <div class="kpi"><div class="kl">Month total</div><div class="kv" id="cvTot">${inr(tot)}</div></div><div class="kpi"><div class="kl">Cost not entered</div><div class="kv${open ? ' neg' : ''}" id="cvOpen">${open}</div></div></div>
-    ${fd ? `<div class="stat">Showing ${esc(fmtLong(fd))} · <button class="linkb" data-cday="">show the whole month</button></div>` : ''}
-    ${body}
-    </div>`;
+    return tog + cells + '</div>' + (fd ? `<div class="stat">${esc(fmtLong(fd))} · <button class="linkb" data-cday="">whole month</button></div>` + consTable(shown, w) : '<p class="stat">Tap a day to see its patients and enter the cost.</p>');
+  }
+  return tog + consTable(rows, w);
 }
 function consTable(rows, w){
-  let html = '', last = '';
-  rows.forEach(r => { if (r.date !== last){ last = r.date; const rs = rows.filter(x => x.date === r.date); html += `<tr class="wk"><td colspan="5">${esc(fmtLong(r.date))} · ${plural(rs.length, 'patient')} · <span data-cdtot="${r.date}">${inr(rs.reduce((s, x) => s + consAmt(x), 0))}</span></td></tr>`; }
-    html += `<tr><td>${esc(r.time ? hm12(r.time) : '—')}</td><td><b>${esc(r.patient || '—')}</b></td><td>${esc(r.what || '')}</td>
-      <td class="num">${r.trFee ? `${inr(r.trFee)} <span class="stat">from treatment</span>` : ''}${r.id && !r.trFee ? (w ? `<input type="text" inputmode="decimal" class="tin" data-ccost="${esc(r.id)}" value="${r.cost != null ? r.cost : ''}" placeholder="₹ cost">` : r.cost != null ? inr(r.cost) : '—') : ''}</td>
-      <td class="num"><b${r.id ? ` data-camt="${esc(r.id)}"` : ''}>${inr(consAmt(r))}</b></td></tr>`; });
-  return `<div class="awrap"><table class="atbl"><thead><tr><th>Time</th><th>Patient</th><th>Treatment / reason</th><th class="num">Cost per patient</th><th class="num">Amount</th></tr></thead><tbody>${html || '<tr><td colspan="5" class="stat">No visits this month.</td></tr>'}</tbody></table></div>`;
+  return rows.map(r => `<div class="cp-row cv-ln"><span class="cv-d stat">${esc(fmtShort(r.date))}${r.time ? '<br>' + esc(hm12(r.time)) : ''}</span><span><b>${esc(r.patient || '—')}</b><span class="sub2">${esc(r.what || '')}</span></span>
+    <span class="cv-c">${r.trFee ? `<b>${inr(r.trFee)}</b><span class="sub2">from treatment</span>` : r.id ? (w ? `<input type="text" inputmode="decimal" class="tin" data-ccost="${esc(r.id)}" value="${r.cost != null ? r.cost : ''}" placeholder="₹ cost" aria-label="Cost for ${esc(r.patient || 'this visit')}">` : r.cost != null ? inr(r.cost) : '—') : ''}</span></div>`).join('') || '<p class="stat">No visits this month.</p>';
 }
 async function consSaveCost(inp, done){        // done: the box was left (change); the typing timer never opens a dialog
   const a = cl.acc, d = a.d, id = inp.dataset.ccost, ap = (d.mAppts || []).find(x => x.id === id); if (!ap) return;
@@ -7275,7 +7279,9 @@ async function consSaveCost(inp, done){        // done: the box was left (change
     const rows = consRows(d, a.cfSel), set = (sel, v) => { const e = document.querySelector(sel); if (e) e.textContent = v; };     // update the figures in place, so typing is not interrupted
     rows.forEach(r => { if (r.id) set(`[data-camt="${r.id}"]`, inr(consAmt(r))); });
     [...new Set(rows.map(r => r.date))].forEach(k => set(`[data-cdtot="${k}"]`, inr(rows.filter(r => r.date === k).reduce((s, r) => s + consAmt(r), 0))));
-    const g = document.querySelector('#clBody .cons-grid'); if (g) g.outerHTML = consGrid(d, a.cfSel);     // the Fees list and To pay above
+    const lst = document.querySelector('#clBody .cons-list'); if (lst) lst.outerHTML = consList(d, a.cfSel);     // the doctors' To pay and the strip; the typing box stays
+    const st = $('#cvStrip'); if (st) st.outerHTML = consStrip(d, a.cfSel);
+    { const fb = document.querySelector('#cvSeg [data-ctab="fees"]'), n = (d.cfeesAll || []).filter(t => t.doctorId === a.cfSel).length + (d.cfeeManual || []).filter(x => x.doctorId === a.cfSel).length; if (fb) fb.textContent = `Fees (${n})`; }
     set('#cvTot', inr(rows.reduce((s, r) => s + consAmt(r), 0))); const op = rows.filter(r => r.id && !r.trFee && r.cost == null).length; set('#cvOpen', op);
     const oe = $('#cvOpen'); if (oe) oe.classList.toggle('neg', op > 0);
   } catch(e){ inp.value = had ? had.amount : ''; info('The cost was not saved (' + errText(e) + '). It is back to what it was.'); }
@@ -8317,6 +8323,7 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-cmdel]')){ const m = ameta(), id = t.closest('[data-cm]').dataset.cm, gone = m.commitments.find(c => c.id === id); if (gone) m.oldCats = [...new Set((m.oldCats || []).concat(gone.name))]; m.commitments = m.commitments.filter(c => c.id !== id); await saveAMeta(m); }
     if (t.closest('[data-catdel]')){ const m = ameta(), gone = t.closest('[data-cat]').dataset.cat; m.oldCats = [...new Set((m.oldCats || []).concat(gone))]; m.cats = m.cats.filter(c => c !== gone); await saveAMeta(m); }
     const cvw = t.closest('[data-cview]'); if (cvw){ cl.acc.cview = cvw.dataset.cview; return renderClinic(); }
+    const ctb = t.closest('[data-ctab]'); if (ctb){ cl.acc.ctab = ctb.dataset.ctab; return renderClinic(); }
     const cdy = t.closest('[data-cday]'); if (cdy){ cl.acc.cday = cdy.dataset.cday; return renderClinic(); }
     const cex = t.closest('[data-cexp]'); if (cex) return consExport(cex.dataset.cexp);
     const cj = t.closest('[data-cadj]'), cu = t.closest('[data-adjundo]'), fe = t.closest('[data-feeedit]');
@@ -8393,7 +8400,7 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('#tlSave')) return once('tally', saveTally, t.closest('#tlSave'));
     if (t.closest('#auditBtn')) return auditPack(+$('#fySel').value);
     if (t.closest('#lgUpBtn')) return $('#stLogo').click();
-    const cr = t.closest('[data-cons]'); if (cr && !t.closest('button')){ cl.acc.cf = cr.dataset.cons; return renderClinic(); }
+    const cr = t.closest('[data-cons]'); if (cr && !t.closest('button, .cmenu')){ cl.acc.cf = cr.dataset.cons; return renderClinic(); }
     if (t.closest('[data-edit-appt]')){ cl.aOpen = null; const a = (cl.appts || []).find(x => x.id === t.closest('[data-appt]').dataset.appt); if (a) clOpenBook(Object.assign({}, a)); return; }
     const apo = t.closest('[data-apopen]'); if (apo){ if (window.__apDrag) return; cl.aOpen = apo.dataset.apopen; return renderClinic(); }
     const ac = t.closest('.achip[data-appt]'); if (ac){ const a = (cl.appts || []).find(x => x.id === ac.dataset.appt); if (a){ cl.sec = 'patients'; cl.ptab = 'appointments'; clOpenPatient(a.patientId); } return; }

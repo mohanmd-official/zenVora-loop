@@ -332,6 +332,7 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-cmdel]')){ const m = ameta(), id = t.closest('[data-cm]').dataset.cm, gone = m.commitments.find(c => c.id === id); if (gone) m.oldCats = [...new Set((m.oldCats || []).concat(gone.name))]; m.commitments = m.commitments.filter(c => c.id !== id); await saveAMeta(m); }
     if (t.closest('[data-catdel]')){ const m = ameta(), gone = t.closest('[data-cat]').dataset.cat; m.oldCats = [...new Set((m.oldCats || []).concat(gone))]; m.cats = m.cats.filter(c => c !== gone); await saveAMeta(m); }
     const cvw = t.closest('[data-cview]'); if (cvw){ cl.acc.cview = cvw.dataset.cview; return renderClinic(); }
+    const ctb = t.closest('[data-ctab]'); if (ctb){ cl.acc.ctab = ctb.dataset.ctab; return renderClinic(); }
     const cdy = t.closest('[data-cday]'); if (cdy){ cl.acc.cday = cdy.dataset.cday; return renderClinic(); }
     const cex = t.closest('[data-cexp]'); if (cex) return consExport(cex.dataset.cexp);
     const cj = t.closest('[data-cadj]'), cu = t.closest('[data-adjundo]'), fe = t.closest('[data-feeedit]');
@@ -408,7 +409,7 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('#tlSave')) return once('tally', saveTally, t.closest('#tlSave'));
     if (t.closest('#auditBtn')) return auditPack(+$('#fySel').value);
     if (t.closest('#lgUpBtn')) return $('#stLogo').click();
-    const cr = t.closest('[data-cons]'); if (cr && !t.closest('button')){ cl.acc.cf = cr.dataset.cons; return renderClinic(); }
+    const cr = t.closest('[data-cons]'); if (cr && !t.closest('button, .cmenu')){ cl.acc.cf = cr.dataset.cons; return renderClinic(); }
     if (t.closest('[data-edit-appt]')){ cl.aOpen = null; const a = (cl.appts || []).find(x => x.id === t.closest('[data-appt]').dataset.appt); if (a) clOpenBook(Object.assign({}, a)); return; }
     const apo = t.closest('[data-apopen]'); if (apo){ if (window.__apDrag) return; cl.aOpen = apo.dataset.apopen; return renderClinic(); }
     const ac = t.closest('.achip[data-appt]'); if (ac){ const a = (cl.appts || []).find(x => x.id === ac.dataset.appt); if (a){ cl.sec = 'patients'; cl.ptab = 'appointments'; clOpenPatient(a.patientId); } return; }
