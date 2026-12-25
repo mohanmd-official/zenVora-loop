@@ -10,7 +10,7 @@ ZL.add({
   supportView(){ if (!feat('attendance')) return null; att.mode = 'team'; return 'attendance'; },
   expose(z){ Object.defineProperty(z, 'att', {get:() => att}); Object.assign(z, {attSummary, sessionsOf}); },
   // what other features may use (Clinic → Accounts → Staff salary works from attendance)
-  api:{attSummary, sessionsOf, attCol, attCfg, canManageAtt, canPayAtt, payLoad, payOn, titleOf, OFFS_PER_MONTH, SHORT_GRACE_MIN},
+  api:{attSummary, sessionsOf, attCol, attCfg, canManageAtt, canPayAtt, payLoad, payOn, titleOf, SHORT_GRACE_MIN, NEW_RULES_FROM},
   home:{
     load:attHomeLoad, reset:attHomeReset, after(){ attTick(); },
     defaults:() => ['checkin', 'mark'],

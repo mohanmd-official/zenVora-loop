@@ -86,31 +86,43 @@
 .at-strip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;background:var(--paper);border-radius:24px;padding:16px 24px;margin-bottom:14px}
 .at-strip .sp{flex:1}.at-k{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}.at-k b{font-size:18px;font-weight:600;color:var(--ink)}
 .at-pay{text-align:right}.at-pay .stat{display:block;font-size:13px}.at-pay b{font-size:20px;font-weight:600}
+.at-today{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}.at-old{font-size:13px}
 .at-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.6;margin-right:6px;flex:none}
 .at-dot.in{background:var(--done);opacity:1}.at-dot.notyet{background:var(--prog);opacity:1}
 .at-card{background:var(--paper);border-radius:24px;padding:4px 24px 8px}
-.at-row{width:100%;display:grid;grid-template-columns:36px minmax(0,1.6fr) 140px 70px 60px minmax(90px,1fr) 100px 16px;gap:14px;align-items:center;min-height:64px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:none}
-.at-row.nopay{grid-template-columns:36px minmax(0,1.6fr) 140px 70px 60px minmax(90px,1fr) 16px}
+.at-row{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) 128px 52px 92px 70px 76px 70px 84px 10px;gap:12px;align-items:center;min-height:64px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:none}
+.at-row.nopay{grid-template-columns:36px minmax(0,1fr) 128px 52px 92px 70px 76px 70px 10px}
 .at-row:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
 .at-row.at-hd{min-height:40px;border-top:0;font-size:12px;color:var(--muted);cursor:default}.at-row.at-hd:hover{background:none}
 .at-row .uav{width:34px;height:34px;font-size:14px;background:var(--panel);color:var(--ink)}
 .at-row b{font-weight:500}.at-row .num{text-align:right}.at-row b.num{font-weight:600}
-.at-n{min-width:0}.at-n .stat{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-n{min-width:0}.at-n .stat{display:block;font-size:13px;line-height:1.35}
 .at-t{font-size:14px;white-space:nowrap;display:flex;align-items:center}
-.at-row .at-w span{display:block;font-size:12px}.at-go{color:var(--muted)}
+.at-row .at-w{text-align:center;white-space:nowrap;font-size:14px}.at-hd .at-w{font-size:12px}.at-go{color:var(--muted)}.at-figs{display:none;font-size:12.5px;margin-top:2px}
+.at-row .neg,.at-figs .neg,.at-tile b.neg,.at-ln b.neg{color:var(--high)}.at-row .ot,.at-figs .ot,.at-tile b.ot,.at-ln b.ot{color:var(--done)}.at-row .mut,.at-ln b.mut{color:var(--muted);font-weight:400}
+.at-bal{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:13px;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent-ink)}.at-bal.zero{background:var(--panel);color:var(--muted)}
 .at-dlg{width:min(560px,100%);padding:26px;display:flex;flex-direction:column;gap:14px}
 .at-dlg h2{margin:0;font-size:20px;font-weight:600}
-.at-bigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.at-big{background:var(--panel);border-radius:16px;padding:12px 14px}.at-big .stat{display:block;font-size:13px}.at-big b{font-size:19px;font-weight:600}
-.at-ln{display:flex;justify-content:space-between;gap:12px;min-height:40px;align-items:center;border-top:1px solid var(--line)}.at-ln > span:last-child{font-weight:500}
-.at-ln.at-tot{min-height:48px}.at-ln.at-tot b:last-child{font-size:18px}
+.at-ph{display:flex;gap:12px;align-items:center}.at-ph > div{flex:1;min-width:0}.at-ph .stat{font-size:13px}.at-ph .uav{width:44px;height:44px;font-size:17px;background:var(--panel);color:var(--ink);flex:none}.at-ph .at-x{border:0;background:none;color:var(--muted);min-width:40px;min-height:40px;box-shadow:none;align-self:flex-start}
+.at-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.at-tile{background:var(--panel);border-radius:14px;padding:10px 12px;min-width:0}.at-tile span{display:block;font-size:12px;color:var(--muted)}.at-tile b{display:block;font-size:18px;font-weight:600;margin:2px 0}.at-tile em{display:block;font-size:11.5px;line-height:1.35;color:var(--muted);font-style:normal}
+.at-calc{border:1px solid var(--line);border-radius:14px;padding:2px 14px}.at-calc > .at-ln:first-child{border-top:0}
+.at-ln{display:flex;justify-content:space-between;gap:12px;min-height:40px;align-items:center;border-top:1px solid var(--line)}.at-ln > b{font-weight:600;white-space:nowrap}.at-ln i{font-style:normal;font-size:12.5px;color:var(--muted);margin-left:8px}
+.at-ln.at-tot{min-height:48px;font-weight:600}.at-ln.at-tot b{font-size:19px;color:var(--accent-ink)}
+.paybox .at-calc{border:0;padding:0}
+.ats-card .at-tiles,#attBody > .at-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}.ats-card .at-tiles{margin-top:16px}#attBody > .at-tiles{margin-bottom:12px}#attBody > .at-tiles .at-tile{background:var(--paper)}.ats-mon{margin-top:14px}.ats-mon + .at-tiles{margin-top:6px}
 .at-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:4px}.at-foot .sp{flex:1}.at-foot button{min-height:44px;border-radius:22px;padding:0 18px}
-@media (max-width:760px){
-  .at-row,.at-row.nopay{grid-template-columns:34px minmax(0,1fr) auto auto 12px;gap:10px}
-  .at-row .at-w,.at-row.at-hd{display:none}
-  .at-t{font-size:0}.at-t .at-dot{margin:0}
+@media (max-width:1100px){
+  .at-row{grid-template-columns:34px minmax(0,1fr) auto auto 12px;gap:10px}
   .at-row.nopay{grid-template-columns:34px minmax(0,1fr) auto 12px}
+  .at-row .at-w,.at-row.at-hd{display:none}
+  .at-figs{display:block}.at-row{padding:8px 0}
+}
+@media (max-width:760px){
+  .at-t{font-size:0}.at-t .at-dot{margin:0}
   .at-card{padding:4px 14px 8px}.at-strip{padding:14px 16px}
+  .at-dlg{padding:20px 16px}.at-tiles,.ats-card .at-tiles,#attBody > .at-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .at-ln i{display:block;margin-left:0}.at-ln{padding:6px 0}
   #attBar #attMode{width:100%}
 }
 /* who changed a day: one quiet line in the person pop-up, details on tap */

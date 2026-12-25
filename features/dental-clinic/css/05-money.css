@@ -1,7 +1,10 @@
 /* money forms and tables */
-.saltbl .sr-more summary{margin-top:2px}
-.saltbl td,.saltbl th{padding-left:8px;padding-right:8px}
-.saltbl td:first-child{white-space:normal;min-width:150px}
-.saltbl button.salpay{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:999px;padding:4px 14px;font-weight:600}
+.salbox{padding-top:4px;padding-bottom:4px}
+.salrow{display:grid;grid-template-columns:34px minmax(0,1.5fr) minmax(0,1fr) auto;gap:12px;align-items:center;min-height:64px;border-top:1px solid var(--line)}.salrow:first-child{border-top:0}
+.salrow .uav{width:34px;height:34px;font-size:14px;background:var(--panel);color:var(--ink)}.salwho{min-width:0}.salwho b{font-weight:500}.salwho .sub2{display:block}
+.saladj{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 10px;font-size:13px;white-space:nowrap}.saladj .ot{color:var(--done)}.saladj .neg,.salwho .neg{color:var(--high)}
+.salpaid{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:190px}
+.salrow button.salpay{border:1px solid var(--accent);background:none;color:var(--accent-ink);border-radius:999px;padding:6px 16px;font-weight:600}
+@media (max-width:760px){.salrow{grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;padding:10px 0}.salrow .uav{grid-row:1 / 3}.salwho{grid-column:2 / 4}.saladj{justify-content:flex-start;align-self:center}.salpaid{min-width:0;gap:8px;flex-wrap:wrap}}
 .mr-err{color:var(--high);font-size:12px;margin:4px 0 2px;text-transform:none;letter-spacing:0}
 .upill.wraps{white-space:normal;max-width:100%;line-height:1.4;text-align:left}

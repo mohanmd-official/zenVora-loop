@@ -1,9 +1,12 @@
 /* ================= attendance: check-in / check-out, team summary, pay ================= */
-const OFFS_PER_MONTH = 4;
-/* Short hours: a finished day under the work timing by more than SHORT_GRACE_MIN counts its full shortfall. Short hours turn into
-   days (÷ the shift length) and use the same monthly allowance as days off: leave + short days up to OFFS_PER_MONTH are paid, beyond
-   that is loss of pay. Unused allowance (offs worked, e.g. Sundays) is paid as extra days. Overtime is every minute beyond the shift. */
-const SHORT_GRACE_MIN = 15;
+/* Leave and pay: the month's Sundays are the paid leave allowed (from the joining date). Any day without a check-in takes one.
+   Leave left when the month is over is paid as extra days; days off beyond it are short days (day rate). Short hours (late, leaving
+   early, a long break; more than SHORT_GRACE_MIN in a day) come off at the hour rate; once no leave is left, a day short by half the
+   shift or more is 0.5 short day instead. OT (after the shift end, or working through the break) is paid; the two are not set off.
+   A Sunday worked has no short hours; only time beyond the shift length is OT. Nobody present in the month: nothing is paid.
+   These rules start in NEW_RULES_FROM: earlier months (already paid) are worked out by attSummaryOld, unchanged. */
+const NEW_RULES_FROM = '2026-12';
+const SHORT_GRACE_MIN = 10;
 const dfx = x => Math.round((+x || 0) * 100) / 100;                // days, 2 decimals (0.44 day)
 const att = {mode:null, month:todayKey.slice(0, 7), ev:{}, accts:[], detail:null, pop:null, unsub:null, key:'', gen:0, tick:null, edits:{}, editsOpen:false};
 /* Pay (salary, overtime rate) lives in orgs/{org}/pay/{uid}, which the rules give to the Owner / Account Manager only: everyone
@@ -75,7 +78,29 @@ function sessionsOf(events){
   if (open) out.push({in:open.at, out:null, ids:[open.id], m:open.src === 'manager'});
   return out;
 }
+/* one day against the work timing (times to the minute). The break is a length, not a fixed hour: a gap longer than it is short
+   time, working through it is OT. Arriving before the shift start counts for nothing. `now` closes a session still open. */
+function dayTimes(k, ss, c, now){
+  const at = t => parseDay(k).setHours(0, toMin(t), 0, 0), min = t => Math.floor(t / 60000) * 60000, over = (a, b, x, y) => Math.max(0, Math.min(b, y) - Math.max(a, x));
+  const S = at(c.shiftStart), E = at(c.shiftEnd), fixed = !!(c.brkS && c.brkE), bs = fixed ? at(c.brkS) : 0, be = fixed ? at(c.brkE) : 0;
+  const iv = ss.map(s => [min(s.in), s.out ? min(s.out) : now ? min(now) : 0]).filter(v => v[1] > v[0]).sort((a, b) => a[0] - b[0]);
+  if (parseDay(k).getDay() === 0) return {late:0, early:0, long:0, ot:Math.max(0, iv.reduce((t, [a, b]) => t + b - a, 0) - shiftMs(c))};   // holiday: never short
+  const after = iv.reduce((t, [a, b]) => t + Math.max(0, b - Math.max(a, E)), 0);
+  const win = iv.map(([a, b]) => [Math.max(a, S), Math.min(b, E)]).filter(v => v[1] > v[0]);
+  if (!win.length) return {late:shiftMs(c), early:0, long:0, ot:after};
+  const first = win[0][0], last = win[win.length - 1][1], sched = (a, b) => Math.max(0, b - a - (fixed ? over(a, b, bs, be) : 0));
+  const gap = last - first - win.reduce((t, [a, b]) => t + b - a, 0), allow = fixed ? over(first, last, bs, be) : (+c.brk || 0) * 60000;
+  return {late:sched(S, first), early:sched(last, E), long:Math.max(0, gap - allow), ot:after + (fixed ? Math.max(0, allow - gap) : 0)};
+}
+// the month under the rules in force then
 function attSummary(events, mk, acc){
+  if (mk >= NEW_RULES_FROM) return attSummaryNew(events, mk, acc);
+  const S = attSummaryOld(events, mk, acc);                   // old figures, plus the names the screens read
+  return Object.assign(S, {old:true, absent:false, allowed:S.offs, balance:S.offsLeft, excess:S.lop, halfDays:0, pendDays:0, lateMs:0, earlyMs:0, longMs:0, shAmt:0});
+}
+// before NEW_RULES_FROM: 4 leave days a month earned by working, short hours counted as leave (do not change: those months are paid)
+function attSummaryOld(events, mk, acc){
+  const OFFS_PER_MONTH = 4, SHORT_GRACE_MIN = 15;              // the old rules' own values
   const c = attCfg(acc), sh = shiftMs(c), B = monthBounds(mk), now = Date.now();
   const evs0 = (events || []).filter(e => e.at != null), firstEv = evs0.length ? dayKey(Math.min(...evs0.map(e => e.at))) : null;
   let join = acc && acc.createdAt ? dayKey(acc.createdAt) : B.s; if (firstEv && firstEv < join) join = firstEv;
@@ -120,6 +145,49 @@ function attSummary(events, mk, acc){
   const salary = noNeg0(base - lopAmt - aheadAmt), pay0 = noNeg0(salary + otDayPay + otHrPay);
   return {noAtt, rows, c, sh, B, P, L, H, OT, SH, shortD, offsLeft, lop, otDays, W, need, earned, used, offs, sun, offsUsed:Math.min(used, offs), perDay, perHour, mult, base, lopAmt, otDayPay, otHrPay, inc,
           ahead:noAtt ? 0 : ahead, aheadFrom, aheadAmt, salary, extra:otDayPay + otHrPay, pay:pay0 + inc, done:B.e < todayKey, effMonth};
+}
+function attSummaryNew(events, mk, acc){
+  const c = attCfg(acc), sh = shiftMs(c), B = monthBounds(mk), now = Date.now();
+  const evs0 = (events || []).filter(e => e.at != null), firstEv = evs0.length ? dayKey(Math.min(...evs0.map(e => e.at))) : null;
+  let join = acc && acc.createdAt ? dayKey(acc.createdAt) : B.s; if (firstEv && firstEv < join) join = firstEv;
+  const noAtt = !!(acc && acc.role && !attRequired(acc));     // Attendance not required: never absent, full salary, no extras
+  const mine = days(B.s, B.e).filter(k => k >= join), effMonth = mine.length, allowed = mine.filter(k => parseDay(k).getDay() === 0).length;   // nothing before joining
+  const byDay = {};
+  sessionsOf(events).forEach(s => (byDay[dayKey(s.in)] = byDay[dayKey(s.in)] || []).push(s));
+  const rows = []; let P = 0, L = 0, H = 0, OT = 0, SH = 0, sun = 0, halfDays = 0, lateMs = 0, earlyMs = 0, longMs = 0, ahead = 0, aheadFrom = '';
+  for (let k = B.s; k <= B.e; k = shiftDay(k, 1)){
+    const ss = byDay[k] || [];
+    if (k > todayKey && k >= join){ ahead++; aheadFrom = aheadFrom || k; }      // days still to come: not paid yet ("so far")
+    if (k > todayKey || k < join){ rows.push({k, st:k > todayKey ? 'future' : 'na', ss}); continue; }
+    const open = ss.find(s => !s.out);
+    const worked = ss.reduce((t, s) => t + (s.out ? s.out - s.in : (k === todayKey ? now - s.in : 0)), 0);
+    let st, ot = 0, short = 0, half = false;
+    if (ss.length){ st = open ? (k < todayKey ? 'missed' : 'in') : 'present'; P++; if (parseDay(k).getDay() === 0) sun++; }
+    else { st = k === todayKey ? 'notyet' : 'leave'; if (st === 'notyet'){ ahead++; aheadFrom = k; } }
+    if (ss.length && !noAtt){
+      const t = dayTimes(k, ss, c, k === todayKey ? now : 0), miss = t.late + t.early + t.long; ot = t.ot;
+      if (st === 'present' && k < todayKey && miss > SHORT_GRACE_MIN * 60000){          // finished days only
+        if (L >= allowed && miss >= sh / 2){ half = true; halfDays += 0.5; }            // no leave left at this point in the month
+        else { short = miss; lateMs += t.late; earlyMs += t.early; longMs += t.long; }
+      }
+    }
+    if (st === 'leave' && !noAtt) L++;
+    H += worked; OT += ot; SH += short;
+    rows.push({k, st, ss, worked, ot, short, half});
+  }
+  const done = B.e < todayKey, balance = Math.max(0, allowed - L), excess = Math.max(0, L - allowed), lop = excess + halfDays;
+  const absent = !noAtt && effMonth > 0 && !P;                 // not one day present: no salary, no paid Sundays, no unused leave
+  const otDays = noAtt || absent || !done ? 0 : balance, pendDays = noAtt || absent || done ? 0 : balance;     // unused leave is paid once the month is over
+  const perDay = (+c.salary || 0) / B.days, perHour = perDay / (sh / 3600000), mult = +c.otMult || 1;
+  const base = perDay * effMonth, lopAmt = lop * perDay, shAmt = (SH / 3600000) * perHour, otDayPay = otDays * perDay, otHrPay = (OT / 3600000) * perHour * mult;
+  const inc = acc && acc._inc != null ? +acc._inc || 0 : acc && att.inc && att.incM === mk && att.inc[acc.uid] != null ? +att.inc[acc.uid] || 0 : 0;
+  // the current month pays only what is earned so far: today (not checked in yet) and the days after it come off until they are worked
+  const aheadAmt = noAtt ? 0 : ahead * perDay;
+  const noNeg0 = v => Math.abs(v) < 0.5 ? 0 : v;                     // float leftovers never show as ₹-0
+  const salary = absent ? 0 : noNeg0(base - lopAmt - shAmt - aheadAmt), extra = otDayPay + otHrPay;
+  return {noAtt, absent, rows, c, sh, B, P, L, H, OT, SH, shortD:SH / sh, sun, allowed, offs:allowed, used:L, offsUsed:Math.min(L, allowed), balance, offsLeft:balance, excess, halfDays, lop, otDays, pendDays,
+          lateMs, earlyMs, longMs, perDay, perHour, mult, base, lopAmt, shAmt, otDayPay, otHrPay, inc,
+          ahead:noAtt ? 0 : ahead, aheadFrom, aheadAmt, salary, extra, pay:Math.max(0, noNeg0(salary + extra)) + inc, done, effMonth};
 }
 
 // the staff who check in
@@ -202,17 +270,37 @@ document.addEventListener('click', async e => {
   if (!(await proxyPunch(uid, b.dataset.mkt, b))) return;
   if (state.settings.view === 'home'){ attHome.px = null; renderHome(); } else { att.key = ''; renderAttendance(); }
 });
-function attKpis(S, pay){
-  const k = (l, v, s, cls = '') => `<div class="kpi"><div class="kl">${l}</div><div class="kv ${cls}">${v}</div><div class="ks">${s}</div></div>`;
-  return `<div class="kpis">
-    ${k('Days present', S.P, S.done ? `of ${S.effMonth} days` : 'so far this month')}
-    ${k('Leave taken', S.effMonth ? dfx(S.used) : '—', !S.effMonth ? 'not employed this month' : S.lop ? `${dfx(S.earned)} of ${S.offs} earned${S.done ? '' : ' so far'} · <span class="neg">${dfx(S.lop)} day(s) deducted</span>` : `${S.offs} allocated · ${dfx(S.offsLeft)} left`)}
-    ${k('Hours worked', hm(S.H), `shift ${hm(S.sh)} / day`)}
-    ${k('Short hours', S.SH ? `<span class="neg">${hm(S.SH)}</span>` : '—', S.SH ? `= ${dfx(S.shortD)} day of leave` : `under the shift (${SHORT_GRACE_MIN} min grace)`)}
-    ${k('Overtime hours', hm(S.OT), 'beyond shift timing')}
-    ${k('Unused leave', dfx(S.otDays), S.done ? 'paid as extra days' : 'paid at month end')}
-    ${pay ? k(S.done ? 'Payable' : 'Payable so far', inr(S.pay), (+S.c.salary ? `salary ${inr(S.c.salary)}/month` : canPayAtt() ? 'set salary below' : 'salary not set')) : ''}
+const OLD_NOTE = 'Calculated with the old rules (before Dec 2026)';
+// the month in five tiles (Team pop-up, a person's page, Attendance summary)
+function attTiles(S){
+  const t = (l, v, help, cls = '') => `<div class="at-tile"><span>${l}</span><b class="${cls}">${v}</b><em>${help}</em></div>`;
+  const parts = [['late', S.lateMs], ['left early', S.earlyMs], ['long break', S.longMs]].filter(x => x[1]).map(([l, v]) => `${l} ${hm(v)}`).join(' · ');
+  return `${S.old ? `<div class="stat at-old">${OLD_NOTE}</div>` : ''}<div class="at-tiles">
+    ${t('Present', plural(S.P, 'day'), 'days with a check-in')}
+    ${t('Leave balance', S.noAtt ? '—' : `${dfx(S.balance)}/${S.allowed}`, S.noAtt ? 'attendance not required' : `${dfx(S.used)} taken · ${S.old ? `${S.allowed} allocated` : plural(S.allowed, 'Sunday')}`)}
+    ${t('Short days', dfx(S.lop), S.old ? 'leave deducted' : S.halfDays ? `${S.excess} beyond balance · ${dfx(S.halfDays)} from half days` : 'leave beyond balance', S.lop ? 'neg' : '')}
+    ${t('Short hours', S.SH ? hm(S.SH) : '—', S.old ? 'counted in leave taken' : parts || 'late, left early, long break', S.SH ? 'neg' : '')}
+    ${t('OT hours', S.OT ? hm(S.OT) : '—', S.old ? 'beyond the shift length' : 'after shift end or in the break, not before start', S.OT ? 'ot' : '')}
   </div>`;
+}
+// how Payable is made up (money: only shown to the Owner / Account Manager, the callers check paySee())
+function attCalc(S){
+  const ln = (l, d, v, cls = '') => `<div class="at-ln"><span>${l}${d ? `<i>${d}</i>` : ''}</span><b class="${cls}">${v}</b></div>`;
+  const amt = (v, sign) => Math.round(v) ? `${sign > 0 ? '+' : '−'} ${inr(v)}` : '₹0', cls = (v, sign) => Math.round(v) ? sign > 0 ? 'ot' : 'neg' : '';
+  const part = S.effMonth < S.B.days || S.ahead, sal = +S.c.salary;
+  return `<div class="at-calc">
+    ${!sal ? ln('Monthly salary', '', 'not set') : part && !S.absent ? ln(S.done ? 'Salary' : 'Salary so far', `${S.effMonth - S.ahead} of ${S.B.days} days · ${inr(sal)}/month`, inr(S.base - S.aheadAmt)) : ln('Monthly salary', '', inr(sal))}
+    ${S.noAtt || !S.effMonth ? '' : S.absent ? ln('No days present', S.done ? 'absent the whole month: nothing is paid' : 'nothing is payable until a day is worked', '₹0', 'mut')
+      : S.old ? ln('Unused leave paid', `${dfx(S.otDays)} days × ${inr(S.perDay)}`, amt(S.otDayPay, 1), cls(S.otDayPay, 1))
+        + ln('Leave deducted', `${dfx(S.lop)} × ${inr(S.perDay)}`, amt(S.lopAmt, -1), cls(S.lopAmt, -1))
+        + ln('OT hours', `${hm(S.OT)} × ${inr(S.perHour)}/h${S.mult !== 1 ? ` × ${S.mult}` : ''}`, amt(S.otHrPay, 1), cls(S.otHrPay, 1))
+      : (S.done ? ln('Unused leave paid', `${plural(S.otDays, 'day')} × ${inr(S.perDay)}`, amt(S.otDayPay, 1), cls(S.otDayPay, 1))
+        : ln('Unused leave', `${plural(S.pendDays, 'day')} left so far, paid at month end`, 'pending', 'mut'))
+      + ln('Short days', `${dfx(S.lop)} × ${inr(S.perDay)}`, amt(S.lopAmt, -1), cls(S.lopAmt, -1))
+      + ln('Short hours', `${hm(S.SH)} × ${inr(S.perHour)}/h`, amt(S.shAmt, -1), cls(S.shAmt, -1))
+      + ln('OT hours', `${hm(S.OT)} × ${inr(S.perHour)}/h${S.mult !== 1 ? ` × ${S.mult}` : ''}`, amt(S.otHrPay, 1), cls(S.otHrPay, 1))}
+    ${feat('clinic') && S.inc ? ln('Assist incentive', 'approved patient assists', '+ ' + inr(S.inc), 'ot') : ''}
+    <div class="at-ln at-tot"><span>${S.done ? 'Payable for ' + parseDay(S.B.s).toLocaleDateString([], {month:'long'}) : 'Payable so far'}</span><b>${inr(S.pay)}</b></div></div>`;
 }
 
 const ST_LABEL = {present:'Present', in:'Checked in', leave:'Absent', missed:'Missed check-out', notyet:'Not checked in'};
@@ -220,7 +308,7 @@ function attTable(S){
   const rows = S.rows.filter(r => r.st !== 'future' && r.st !== 'na').reverse();
   if (!rows.length) return '<div class="empty" style="margin-top:10px">No working days in this month yet.</div>';
   let html = '', wk = null; const lv = r => (r.st === 'leave' || r.st === 'notyet') && leaveOn(att.detail, r.k);
-  const wkTot = w => { const rs = rows.filter(r => weekStart(r.k) === w), sh = rs.reduce((a, r) => a + (r.short || 0), 0); return `${hm(rs.reduce((a, r) => a + r.worked, 0))} worked · ${hm(rs.reduce((a, r) => a + r.ot, 0))} overtime${sh ? ` · ${hm(sh)} short` : ''} · ${rs.filter(r => r.ss.length).length} day(s) present`; };
+  const wkTot = w => { const rs = rows.filter(r => weekStart(r.k) === w), sh = rs.reduce((a, r) => a + (r.short || 0), 0), hd = rs.filter(r => r.half).length; return `${hm(rs.reduce((a, r) => a + r.worked, 0))} worked · ${hm(rs.reduce((a, r) => a + r.ot, 0))} overtime${sh ? ` · ${hm(sh)} short` : ''}${hd ? ` · ${hd / 2} short day` : ''} · ${rs.filter(r => r.ss.length).length} day(s) present`; };
   rows.forEach(r => {
     const w = weekStart(r.k);
     if (w !== wk){ wk = w; html += `<tr class="wk"><td colspan="6">Week of ${esc(fmtDM(w))} – ${esc(fmtDM(shiftDay(w, 6)))} · ${wkTot(w)}</td></tr>`; }
@@ -231,17 +319,19 @@ function attTable(S){
       <td>${first ? esc(timeOnly(first.in)) : '—'}</td>
       <td>${last && last.out ? esc(timeOnly(last.out)) : last ? '<span class="neg">—</span>' : '—'}</td>
       <td class="num">${r.ss.length ? hm(r.worked) : '—'}</td>
-      <td class="num ${r.ot ? 'ot' : r.short ? 'neg' : ''}">${r.ot ? '+' + hm(r.ot) : r.short ? '−' + hm(r.short) + ' short' : '—'}</td>
+      <td class="num">${[r.ot ? `<span class="ot">+${hm(r.ot)}</span>` : '', r.short ? `<span class="neg">−${hm(r.short)} short</span>` : '', r.half ? '<span class="neg">½ short day</span>' : ''].filter(Boolean).join(' ') || '—'}</td>
     </tr>`;
   });
   return `<div class="awrap"><table class="atbl"><thead><tr><th>Date</th><th>Status</th><th>First in</th><th>Last out</th><th class="num">Worked</th><th class="num">Overtime / short</th></tr></thead><tbody>${html}</tbody></table></div>`;
 }
 
-/* Team: today's counts in one strip, one line per person (Today · Present · Leave · Hours · Payable); tap a person
-   for the pop-up with the rest of their month (attPop) and Edit times / Shift & salary */
+/* Team: the month's leave allowance in one strip, one line per person (Today · Present · Leave balance · Short days · Short hours ·
+   OT hours · Payable); tap a person for the pop-up with the calculation (attPop) and Edit times / Shift & salary */
+const balPill = S => S.noAtt ? '—' : `<span class="at-bal${S.balance ? '' : ' zero'}">${dfx(S.balance)}/${S.allowed}</span>`;
 function attTeam(){
   if (!att.accts.length) return att.key ? '<div class="empty">No people yet. The Account Manager adds them in People, then they can check in here.</div>' : '<div class="empty">Loading team…</div>';
-  const cur = att.month === todayKey.slice(0, 7), pay = paySee();
+  const cur = att.month === todayKey.slice(0, 7), pay = paySee(), B = monthBounds(att.month), suns = days(B.s, B.e).filter(k => parseDay(k).getDay() === 0).length;
+  const none = '<span class="mut">—</span>';
   let inNow = 0, outNow = 0, notIn = 0, onLeave = 0, totPay = 0;
   const rows = att.accts.map(a => {
     const S = attSummary(att.ev[a.uid] || [], att.month, a), t = S.rows.find(r => r.k === todayKey);
@@ -254,33 +344,34 @@ function attTeam(){
     }
     if (!a.active) today = ['Disabled', 'out'];
     totPay += S.pay;
+    const figs = [S.noAtt ? '' : `Leave ${dfx(S.balance)}/${S.allowed}`, S.lop ? `<span class="neg">${dfx(S.lop)} short day${S.lop > 1 ? 's' : ''}</span>` : '', S.SH ? `<span class="neg">−${hm(S.SH)}</span>` : '', S.OT ? `<span class="ot">OT ${hm(S.OT)}</span>` : ''].filter(Boolean).join(' · ');
     return `<button type="button" class="at-row${pay ? '' : ' nopay'}" data-atpop="${esc(a.uid)}">
       <span class="uav">${initial(fullName(a))}</span>
-      <span class="at-n"><b>${esc(fullName(a))}</b><span class="stat">${esc([titleOf(a), shiftTxt(attCfg(a))].filter(Boolean).join(' · '))}</span></span>
+      <span class="at-n"><b>${esc(fullName(a))}</b><span class="stat">${esc([titleOf(a), shiftTxt(attCfg(a))].filter(Boolean).join(' · '))}</span><span class="at-figs">${figs}</span></span>
       <span class="at-t"><i class="at-dot ${today[1]}"></i>${esc(today[0])}</span>
-      <span class="num at-w">${S.P}</span><span class="num at-w">${dfx(S.used)}</span>
-      <span class="num at-w">${hm(S.H)}${S.SH ? `<span class="neg">−${hm(S.SH)}</span>` : S.OT ? `<span class="ot">+${hm(S.OT)}</span>` : ''}</span>
+      <span class="at-w">${S.P}</span><span class="at-w">${balPill(S)}</span>
+      <span class="at-w">${S.lop ? `<span class="neg">${dfx(S.lop)}</span>` : '<span class="mut">0</span>'}</span>
+      <span class="at-w">${S.SH ? `<span class="neg">${hm(S.SH)}</span>` : none}</span>
+      <span class="at-w">${S.OT ? `<span class="ot">${hm(S.OT)}</span>` : none}</span>
       ${pay ? `<b class="num">${inr(S.pay)}</b>` : ''}<span class="at-go" aria-hidden="true">›</span></button>`;
   }).join('');
-  return `${cur || pay ? `<div class="at-strip">${cur ? `<span class="stat">Today</span>
-      <span class="at-k"><i class="at-dot in"></i><b>${inNow}</b> checked in</span><span class="at-k"><i class="at-dot out"></i><b>${outNow}</b> checked out</span><span class="at-k"><i class="at-dot notyet"></i><b>${notIn}</b> not in yet</span>${onLeave ? `<span class="at-k"><i class="at-dot out"></i><b>${onLeave}</b> on leave</span>` : ''}` : ''}
-      <span class="sp"></span>${pay ? `<span class="at-pay"><span class="stat">Team payable ${cur ? 'so far' : 'this month'}</span><b>${inr(totPay)}</b></span>` : ''}</div>` : ''}
-    <div class="at-card"><div class="at-row at-hd${pay ? '' : ' nopay'}"><span></span><span>Staff</span><span>Today</span><span class="num at-w">Present</span><span class="num at-w">Leave</span><span class="num at-w">Hours</span>${pay ? '<span class="num">Payable</span>' : ''}<span></span></div>${rows}</div>
+  return `<div class="at-strip">${cur ? `<div class="at-today"><span class="stat">Today:</span>
+      <span class="at-k"><i class="at-dot in"></i><b>${inNow}</b> checked in</span><span class="at-k"><i class="at-dot out"></i><b>${outNow}</b> checked out</span><span class="at-k"><i class="at-dot notyet"></i><b>${notIn}</b> not in yet</span>${onLeave ? `<span class="at-k"><i class="at-dot out"></i><b>${onLeave}</b> on leave</span>` : ''}</div>` : ''}
+      <span class="stat">${parseDay(B.s).toLocaleDateString([], {month:'long'})}</span>
+      <span class="at-k"><b>${B.days}</b> days</span>${att.month < NEW_RULES_FROM ? `<span class="at-k">${OLD_NOTE}</span>` : `<span class="at-k"><b>${suns}</b> Sundays (holidays) → <b>${suns}</b> leave days allowed</span>`}
+      <span class="sp"></span>${pay ? `<span class="at-pay"><span class="stat">Team payable ${cur ? 'so far' : ''}</span><b>${inr(totPay)}</b></span>` : ''}</div>
+    <div class="at-card"><div class="at-row at-hd${pay ? '' : ' nopay'}"><span></span><span>Staff</span><span>Today</span><span class="at-w">Present</span><span class="at-w">Leave balance</span><span class="at-w">Short days</span><span class="at-w">Short hours</span><span class="at-w">OT hours</span>${pay ? '<span class="num">Payable</span>' : ''}<span></span></div>${rows}</div>
     <p class="stat">Tap a person for their days, hours${pay ? ' and pay' : ''}${attRO() ? '' : ', or to fix their times'}.</p>
     ${att.pop ? attPop() : ''}`;
 }
-/* the pop-up for one person: the month in a few lines */
+/* the pop-up for one person: five tiles, then the calculation (money for the Owner / Account Manager only) */
 function attPop(){
   const a = att.accts.find(x => x.uid === att.pop); if (!a){ att.pop = null; return ''; }
-  const S = attSummary(att.ev[a.uid] || [], att.month, a), pay = paySee(), ro = attRO(), feats = feat('clinic');
-  const big = (l, v) => `<div class="at-big"><span class="stat">${l}</span><b>${v}</b></div>`;
-  const ln = (l, v, cls) => `<div class="at-ln"><span class="stat">${l}</span><span class="${v === '—' ? '' : cls || ''}">${v}</span></div>`;
+  const S = attSummary(att.ev[a.uid] || [], att.month, a), pay = paySee(), ro = attRO();
   return `<div class="ov on at-ov" data-atclose><div class="modal at-dlg" role="dialog" aria-label="${esc(fullName(a))}">
-    <div><h2>${esc(fullName(a))}</h2><span class="stat">${esc([titleOf(a), parseDay(att.month + '-01').toLocaleDateString([], {month:'long', year:'numeric'})].filter(Boolean).join(' · '))}</span></div>
-    ${!S.effMonth ? `<p class="stat">Not employed this month (before the joining date).</p>${pay && S.pay ? `<div class="at-ln at-tot"><b>Payable</b><b>${inr(S.pay)}</b></div>` : ''}` : `<div class="at-bigs">${big('Present', plural(S.P, 'day'))}${big('Hours', hm(S.H))}${big(S.done ? 'Leave' : 'Leave so far', S.lop ? dfx(S.used) : `${dfx(S.used)} of ${S.offs}`)}</div>
-    <div>${ln('Short of shift hours', S.SH ? '−' + hm(S.SH) : '—', 'neg')}${ln('OT hours', S.OT ? hm(S.OT) : '—', 'ot')}${S.lop && S.earned < S.used ? ln(S.done ? 'Leave earned' : 'Leave earned so far', `${dfx(S.earned)} of ${S.offs}`) : ''}${ln(S.done ? 'Days deducted' : 'Days deducted so far', S.lop ? dfx(S.lop) : '—', 'neg')}${ln('OT days (unused leave)', S.otDays ? dfx(S.otDays) : '—', 'ot')}${ln('Sundays worked', S.sun || '—')}
-      ${pay ? `${ln('Monthly salary', +S.c.salary ? inr(S.c.salary) : 'not set')}${ln('Extra hours / days', S.extra ? '+ ' + inr(S.extra) : '—', 'ot')}${feats ? ln('Patient assist incentive', S.inc ? '+ ' + inr(S.inc) : '—', 'ot') : ''}
-      <div class="at-ln at-tot"><b>${S.done ? 'Payable' : 'Payable so far'}</b><b>${inr(S.pay)}</b></div>` : ''}</div>`}
+    <div class="at-ph"><span class="uav">${initial(fullName(a))}</span><div><h2>${esc(fullName(a))}</h2><span class="stat">${esc([titleOf(a), shiftTxt(S.c), `${Math.round(S.sh / 360000) / 10} h/day`, monthLabel(att.month)].filter(Boolean).join(' · '))}</span></div>
+      <button type="button" class="at-x" data-atclose aria-label="Close">✕</button></div>
+    ${!S.effMonth ? `<p class="stat">Not employed this month (before the joining date).</p>${pay && S.pay ? `<div class="at-ln at-tot"><span>Payable</span><b>${inr(S.pay)}</b></div>` : ''}` : attTiles(S) + (pay ? attCalc(S) : '')}
     ${attEditsHtml(a.uid)}
     <div class="at-foot">${!S.effMonth ? '' : ro ? `<button type="button" data-staff="${esc(a.uid)}">Days &amp; hours</button>` : `${attOwnLocked(a.uid) ? '' : `<button type="button" data-staffed="${esc(a.uid)}">Edit times</button>`}<button type="button" data-staff="${esc(a.uid)}">${attOwnLocked(a.uid) ? 'Days &amp; hours' : pay && canPayAtt() ? 'Shift &amp; salary' : 'Shift'}</button>`}
       <span class="sp"></span><button type="button" class="primary" data-atclose>Done</button></div>
@@ -309,10 +400,9 @@ function attDetail(){
   if (!a) return '<div class="empty">Loading…</div>';
   if (!att.ev[a.uid]) return '<button class="abk" id="attBack">← Team</button><div class="empty">Loading…</div>';
   const S = attSummary(att.ev[a.uid], att.month, a), c = S.c, pay = paySee(), ro = attRO(), own = attOwnLocked(a.uid), payEd = pay && canPayAtt();
-  const pr = (l, v) => `<div class="payrow"><span>${l}</span><span>${v}</span></div>`;
   return `<button class="abk" id="attBack">← Team</button>
     <div class="ahead"><div class="uav">${esc(fullName(a).charAt(0).toUpperCase())}</div><div><b>${esc(fullName(a))}</b>${a.role !== 'employee' && ROLE_LABEL[a.role] ? `<em class="rtag">${ROLE_LABEL[a.role]}</em>` : ''}<div class="stat">${esc(titleOf(a) ? titleOf(a) + ' · ' : '')}${esc(a.email || '')}</div></div></div>
-    ${attKpis(S, pay)}
+    ${attTiles(S)}
     <div class="acards">
       ${ro ? '' : `<div class="box"><h3>Shift${payEd ? ' &amp; pay' : ''} settings</h3>
         <form class="aform" id="attCfgForm">
@@ -323,17 +413,7 @@ function attDetail(){
         </form>
         
       </div>`}
-      ${pay ? (() => { const mon = parseDay(att.month + '-01').toLocaleDateString([], {month:'long'}), dm = d => parseDay(d).toLocaleDateString([], {day:'numeric', month:'short'});
-        const row = (l, d, v, cls = '') => `<tr class="${cls}"><td>${l}</td><td class="stat">${d}</td><td class="num">${v}</td></tr>`;
-        return `<div class="box paybox"><h3>Pay for ${esc(mon)}${S.done ? '' : ' (so far)'}</h3><table class="paytbl"><tbody>
-        ${row('Base salary', `${S.effMonth} days × ${inr(S.perDay)}`, inr(S.base))}
-        ${!S.effMonth ? row('Attendance', 'Not employed this month', '') : S.noAtt ? row('Attendance', 'not required: full salary', '') : row('Allocated leave', `${S.offs < OFFS_PER_MONTH ? `${S.offs} this month (${S.effMonth} days employed)` : `${OFFS_PER_MONTH} days a month`} · ${dfx(S.used)} taken${S.SH ? ` (incl. ${hm(S.SH)} short)` : ''}`, '')}
-        ${S.lop ? row(S.done ? 'Leave deducted' : 'Leave deducted so far', `${dfx(S.lop)} day${S.lop === 1 ? '' : 's'}${S.earned < S.offs ? ` · worked ${dfx(S.W)} of ${S.need} days, so ${dfx(S.earned)} of ${S.offs} leave earned${S.done ? '' : ' so far'}` : ` beyond ${S.offs}`}`, '− ' + inr(S.lopAmt), 'neg') : ''}
-        ${S.ahead ? row('Not worked yet', `${S.ahead} day${S.ahead === 1 ? '' : 's'} (${dm(S.aheadFrom)}${S.ahead > 1 ? '–' + dm(S.B.e) : ''})`, '− ' + inr(S.aheadAmt), 'stat') : ''}
-        ${S.otDays ? row('Unused leave', `${dfx(S.otDays)} day${S.otDays === 1 ? '' : 's'} worked instead`, '+ ' + inr(S.otDayPay)) : ''}
-        ${S.otHrPay ? row('Overtime', `${hm(S.OT)} beyond the shift`, '+ ' + inr(S.otHrPay)) : ''}
-        ${feat('clinic') && S.inc ? row('Incentive', 'approved patient assists', '+ ' + inr(S.inc)) : ''}
-        <tr class="ptot"><td>Total</td><td></td><td class="num">${inr(S.pay)}</td></tr></tbody></table></div>`; })() : ''}
+      ${pay ? `<div class="box paybox"><h3>Pay for ${esc(parseDay(att.month + '-01').toLocaleDateString([], {month:'long'}))}${S.done ? '' : ' (so far)'}</h3>${attCalc(S)}</div>` : ''}
     </div>
     ${ro || own ? attTable(S) : attMonthEditor(S, a)}`;
 }
@@ -357,7 +437,7 @@ function attMonthEditor(S, a){
     html += `<tr data-ed="${k}" data-sig="${esc(daySig(dayEvents(att.ev[a.uid], k)))}"><td style="white-space:nowrap"><b>${esc(fmtShort(k))}</b></td>
       <td>${r.st === 'na' ? '<span class="stat">—</span>' : (r.st === 'leave' || r.st === 'notyet') && att.detail && leaveOn(att.detail, r.k) ? '<span class="astat leave">Leave · approved</span>' : `<span class="astat ${r.st}">${ST_LABEL[r.st] || ''}</span>`}</td>
       <td class="edsc">${ss.map(x => edSess(hhmm(x.in), x.out ? hhmm(x.out) : '')).join('')}<button type="button" data-edadd title="Add a check-in / check-out">+ Session</button></td>
-      <td class="num">${ss.length ? hm(r.worked || 0) + (r.ot ? `<div class="ot" style="font-size:11.5px">+${hm(r.ot)} OT</div>` : r.short ? `<div class="neg" style="font-size:11.5px">−${hm(r.short)} short</div>` : '') : '—'}</td>
+      <td class="num">${ss.length ? hm(r.worked || 0) + (r.ot ? `<div class="ot" style="font-size:11.5px">+${hm(r.ot)} OT</div>` : '') + (r.short ? `<div class="neg" style="font-size:11.5px">−${hm(r.short)} short</div>` : r.half ? '<div class="neg" style="font-size:11.5px">½ short day</div>' : '') : '—'}</td>
       <td style="white-space:nowrap">${ss.length ? '' : `<button type="button" data-edshift title="Fill with the work timing: ${esc(shiftTxt(S.c))}">Fill shift</button> `}<button type="button" class="primary" data-edsave disabled>Save</button></td></tr>`;
   }
   return `<div class="box" id="attEditor"><h3>Edit attendance for ${esc(parseDay(att.month + '-01').toLocaleDateString([], {month:'long', year:'numeric'}))}</h3>
@@ -420,9 +500,9 @@ async function punch(type, btn){
 }
 function attCsv(){
   const pay = paySee();
-  const head = ['Staff', 'Email', 'Job title', 'Shift', 'Days present', 'Leave taken', 'Leave deducted (days)', 'Hours worked', 'Short hours', 'Overtime hours', 'Unused leave paid (days)'].concat(pay ? ['Monthly salary', 'Payable'] : []);
+  const head = ['Staff', 'Email', 'Job title', 'Shift', 'Present', 'Leave allowed', 'Leave taken', 'Leave balance', 'Short days', 'Short hours', 'OT hours'].concat(pay ? ['Monthly salary', 'Unused leave paid', 'Payable'] : []);
   const lines = [head].concat(att.accts.map(a => { const S = attSummary(att.ev[a.uid] || [], att.month, a);
-    return [fullName(a), a.email, a.title || '', `${S.c.shiftStart}-${S.c.shiftEnd}`, S.P, dfx(S.used), dfx(S.lop), (S.H / 3600000).toFixed(2), (S.SH / 3600000).toFixed(2), (S.OT / 3600000).toFixed(2), dfx(S.otDays)].concat(pay ? [+S.c.salary || 0, Math.round(S.pay)] : []); }));
+    return [fullName(a), a.email, a.title || '', `${S.c.shiftStart}-${S.c.shiftEnd}`, S.P, S.allowed, dfx(S.used), dfx(S.balance), dfx(S.lop), (S.SH / 3600000).toFixed(2), (S.OT / 3600000).toFixed(2)].concat(pay ? [+S.c.salary || 0, Math.round(S.otDayPay), Math.round(S.pay)] : []); }));
   download(new Blob([csvText(lines)], {type:'text/csv'}), `${slugify(orgCtx().org.name) || 'team'}-attendance-${att.month}.csv`);
 }
 // leaving the month: unsaved editor rows belong to it, so ask first; then nothing blocks the redraw

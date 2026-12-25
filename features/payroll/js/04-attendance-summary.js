@@ -7,7 +7,7 @@ const atsWho = () => { const T = atsTeam(); return T.some(a => a.uid === att.sel
 const atsMember = uid => att.accts.find(a => a.uid === uid) || (uid === cloud.uid ? orgCtx().me : null) || {};
 const atsCanReq = uid => !attRO() && (uid === cloud.uid || isProxyMe());       // the rules let only a Proxy attendance person ask for others
 const atsWeek = () => att.wk || weekStart(todayKey);
-const atsMonth = () => { const m = shiftDay(atsWeek(), 3).slice(0, 7), n = todayKey.slice(0, 7); return m > n ? n : m; };   // the month the two totals are for
+const atsMonth = () => { const m = shiftDay(atsWeek(), 3).slice(0, 7), n = todayKey.slice(0, 7); return m > n ? n : m; };   // the month the tiles are for
 // what is loaded: whole weeks around that month (and the week shown, when it is a future one)
 const atsRange = () => { const B = monthBounds(atsMonth()), w = shiftDay(atsWeek(), 6), e = shiftDay(weekStart(B.e), 6); return {s:weekStart(B.s), e:w > e ? w : e}; };
 const atsReqs = (uid, kind) => ((kind === 'leave' ? regs.leaves : regs.list) || []).filter(x => x.uid === uid).map(x => Object.assign({kind}, x));
@@ -42,8 +42,8 @@ function atsHtml(){
   const wk = atsWeek(), thisWk = weekStart(todayKey), dm = k => parseDay(k).toLocaleDateString([], {day:'numeric', month:'short'});
   return chips + `<div class="ats-card">
     <div class="ats-head"><div class="ats-id"><h2>${esc(fullName(m))}</h2><div>${[esc(titleOf(m) || ROLE_LABEL[m.role] || ''), now].filter(Boolean).join(' · ')}</div></div>
-      <div class="ats-n"><b>${S.P}</b>Present days${mon}</div><div class="ats-n"><b>${S.L}</b>Leave taken${mon}</div>
       <div class="ats-act">${live && !attRO() && (uid === cloud.uid ? attSelf() : canMarkAtt()) ? `<button class="ats-punch ${open ? 'out' : 'in'}" data-atpunch="${open ? 'out' : 'in'}">${open ? 'Check out' : 'Check in'}</button>` : ''}${atsCanReq(uid) ? `<button data-atreq="leave">Request</button>` : ''}</div></div>
+    ${mon ? `<div class="stat ats-mon">${esc(monthLabel(M))}</div>` : ''}${attTiles(S)}
     <div class="ats-bar"><div class="ats-tabs">${[['week', 'Attendance summary'], ['leave', 'Leave'], ['reg', 'Regularisation']].map(([k, t]) => `<button data-atab="${k}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>
       ${tab === 'week' ? `<div class="ats-wk">${wk !== thisWk ? '<button data-atw="0">This week</button>' : ''}<button data-atw="-7" aria-label="Previous week">‹</button><span>${esc(dm(wk))} – ${esc(dm(shiftDay(wk, 6)))}</span><button data-atw="7" aria-label="Next week">›</button></div>` : ''}</div>
     ${tab === 'week' ? atsDays(uid, m, evs) : atsList(uid, tab)}</div>`;
