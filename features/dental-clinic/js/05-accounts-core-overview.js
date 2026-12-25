@@ -1,5 +1,5 @@
 /* ---------- Accounts ----------
-   Five tabs (ACC_GROUPS), each with chips; a chip is a "page" (cl.acc.tab, also the address #/clinic/accounts/<page>).
+   Four tabs (ACC_GROUPS), each with chips; a chip is a "page" (cl.acc.tab, also the address #/clinic/accounts/<page>).
    Income  = patient payments + any manual / past income entries.
    Clinic expenses = expenses (incl. lab & material bills) + consultant fees from treatments.
    Petty cash is a separate purse (24-petty-cash).
@@ -75,8 +75,9 @@ function commitStatus(mk, led, vens = (cl.acc.d || {}).vendors || []){
 }
 const ACC_TABS = [['overview', 'Overview', 'accounts'], ['tally', 'Daily tally', 'tally'], ['expenses', 'All', 'accounts'], ['clinic', 'Clinic', 'accounts'], ['petty', 'Petty cash', 'petty'],
   ['lab', 'Lab', 'accounts'], ['materials', 'Materials', 'accounts'], ['pharma', 'Pharma', 'accounts'], ['consultants', 'Consultants', 'accounts'], ['salary', 'Staff salary', 'accounts'], ['setup', 'Commitments & categories', 'accounts'], ['import', 'Past data & audit', 'accounts']];
-const ACC_GROUPS = [['overview', 'Overview', ['overview']], ['expenses', 'Expenses', ['expenses', 'clinic', 'lab', 'materials', 'pharma']], ['cash', 'Cash', ['tally', 'petty']],
-  ['people', 'People', ['consultants', 'salary']], ['setup', 'Setup', ['setup', 'import']]];
+// consultant fees and staff salary are expenses too: they sit in Expenses, after the bills
+const ACC_GROUPS = [['overview', 'Overview', ['overview']], ['expenses', 'Expenses', ['expenses', 'clinic', 'lab', 'materials', 'pharma', 'consultants', 'salary']], ['cash', 'Cash', ['tally', 'petty']],
+  ['setup', 'Setup', ['setup', 'import']]];
 // the Chief doctor (not an admin) gets Consultants only when they can also read the treatments it is worked out from (rules)
 const consultSee = () => !!(can('accounts') || (isOwnerLike() && ['treatments', 'billing', 'reports', 'doctorReports'].some(can)));
 const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'pharma', 'consultants', 'salary'].includes(t[0]) || modOn(t[0] === 'pharma' ? 'materials' : t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && consultSee()));
@@ -236,7 +237,7 @@ function ovRows(N){
   const add = (key, name, group, page, v) => { const r = R[key] = R[key] || {name, from:`${group} · ${ACC_TABS.find(t => t[0] === page)[1]}`, at:shown.includes(page) ? page : 'expenses', v:0}; r.v += +v || 0; };
   N.exp.forEach(x => { const k = x.source;
     if (k === 'other') add('c:' + catKey(x.category), x.category || 'Other', 'Expenses', 'clinic', x.amount);
-    else add(k, EXP_SRC[k][0], ['salary', 'consult'].includes(k) ? 'People' : 'Expenses', EXP_SRC[k][1], x.amount); });
+    else add(k, EXP_SRC[k][0], 'Expenses', EXP_SRC[k][1], x.amount); });
   if (N.petty) add('petty', 'Petty cash', 'Cash', 'petty', N.petty);
   return Object.values(R).filter(r => r.v).sort((x, y) => y.v - x.v);
 }

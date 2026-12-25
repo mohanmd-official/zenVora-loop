@@ -89,3 +89,5 @@
 .paydlg-del{color:var(--high);margin-right:auto}
 @media (max-width:760px){.xtbl .x-w .sub2{white-space:normal;overflow-wrap:anywhere}}
 .salname{background:none;border:0;padding:0;font:inherit;font-weight:600;color:inherit;cursor:pointer;text-align:left}.salname:hover{color:var(--accent)}
+@media (max-width:560px){.cons-tbl th,.cons-tbl td{padding:9px 5px;font-size:12.5px}.cons-tbl th{font-size:10.5px;letter-spacing:.02em}.cons-tbl td .sub2{font-size:11px}.cons-tbl th:first-child,.cons-tbl td:first-child{padding-left:8px}}
+@media (max-width:560px){.cons-tbl th,.cons-tbl td:first-child,.cons-tbl td .sub2{white-space:normal}.cons-tbl th.num{width:22%}}
