@@ -113,9 +113,10 @@ async function payReminders(wpush, q, W){
       if (left.length) wpush('salpay', 'sal-' + pm, 'Payments due', `Pay ${monthLabel(pm)} salary (${whenTxt(due)}): ${left.map(m => fullName(m)).join(', ')}`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'salary', month:pm}}); } catch(e){} } }
   // 4) consultants with fees not yet paid (up to the end of last month)
   { const due = dueFor(pm);
-    if (due <= soon){ const [fees, man, outs] = await Promise.all([q('treatments', W('consultantFee', '>', 0)), ledQ([['kind', '==', 'expense']]), q('ledger', W('kind', '==', 'cpayout'))]);
+    if (due <= soon){ const [fees, man, outs, adj] = await Promise.all([q('treatments', W('consultantFee', '>', 0)), ledQ([['kind', '==', 'expense']]), q('ledger', W('kind', '==', 'cpayout')), q('ledger', W('kind', '==', 'cadjust'))]);
       cl.doctors.filter(c => c.type === 'consultant').forEach(c => { const upto = mEnd(pm);
-        const owed = fees.filter(t => feeOwed(t) && t.doctorId === c.id && t.date <= upto).reduce((s2, t) => s2 + (+t.consultantFee || 0), 0) + paidSum(man.filter(x => x.doctorId === c.id && !x.vendorId && (x.date || '') <= upto)) - paidSum(outs.filter(x => x.doctorId === c.id));
+        // fees up to that month; every payment and "To pay" change counts
+        const owed = consTot({cfeesAll:fees.filter(t => feeOwed(t) && t.date <= upto), cfeeManual:man.filter(x => !x.vendorId && (x.date || '') <= upto), cpay:outs, cadj:adj}, c.id).bal;
         if (owed > 0) wpush('conspay', 'cons-' + c.id + '-' + pm, 'Payments due', `Pay ${c.name} ${inr(owed)} consultant fees up to ${monthLabel(pm)} (${whenTxt(due)})`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'consultants', month:pm}}); }); } }
   // 5) monthly outstanding summary for last month
   { const due = dueFor(pm), xs = unpaid.filter(x => svcMonth(x) === pm);
@@ -129,7 +130,8 @@ async function otMerge(docId, items, cats, manualCats){
       const s = await tx.get(ref), cur = (s.exists() && s.data().items) || {}, live = new Set(items.map(i => i.id));
       let ch = false;
       items.forEach(i => { const c = cur[i.id];
-        if (!c){ cur[i.id] = {cat:i.cat, epic:i.epic, title:i.title, day:i.day, priority:i.priority, link:i.link || null, status:'open', createdAt:now}; ch = true; }
+        // a consultant balance can come back (a "To pay" change undone, a payment deleted): its self-closed reminder opens again
+        if (!c || (i.cat === 'conspay' && c.status === 'done' && c.doneHow === 'auto')){ cur[i.id] = {cat:i.cat, epic:i.epic, title:i.title, day:i.day, priority:i.priority, link:i.link || null, status:'open', createdAt:now}; ch = true; }
         else if (c.status === 'open' && (c.title !== i.title || c.day !== i.day || stable(c.link || null) !== stable(i.link || null))){ c.title = i.title; c.day = i.day; c.link = i.link || null; ch = true; } });
       Object.entries(cur).forEach(([id, c]) => {
         if (c.status === 'open' && cats.has(c.cat) && !manualCats.includes(c.cat) && !live.has(id)){ Object.assign(c, {status:'done', doneHow:'auto', doneBy:cloud.uid, doneName:'Done in the clinic', doneAt:now}); ch = true; }

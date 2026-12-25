@@ -33,9 +33,9 @@ function auditInto(b, coll, id, data){
   const aid = `del-${coll}-${id}` + (/^chg-/.test(id) ? '' : '-' + (+(data || {}).at || 0));
   b.set(cDoc('auditLog', aid), {coll, docId:id, action:'delete', data:JSON.parse(JSON.stringify(data || {})), by:cloud.user.email || '', at:Date.now()});
 }
-async function auditDelete(coll, id){
+async function auditDelete(coll, id, why){      // why: a last history line, kept in the audit copy
   const {F, fs} = cloud, s = await F.getDoc(cDoc(coll, id)); if (!s.exists()) return;      // the stored record, not a cached row
-  const b = F.writeBatch(fs); auditInto(b, coll, id, s.data()); b.delete(cDoc(coll, id));
+  const b = F.writeBatch(fs); auditInto(b, coll, id, why ? Object.assign({}, s.data(), withHist(s.data(), why)) : s.data()); b.delete(cDoc(coll, id));
   if (coll === 'ledger' && isSalary(s.data()) && (await F.getDoc(cDoc('ledger', 'co-' + id))).exists()) b.delete(cDoc('ledger', 'co-' + id));
   await b.commit(); accDirty();
 }
@@ -82,7 +82,7 @@ const consultSee = () => !!(can('accounts') || (isOwnerLike() && ['treatments', 
 const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'pharma', 'consultants', 'salary'].includes(t[0]) || modOn(t[0] === 'pharma' ? 'materials' : t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && consultSee()));
 /* Salary payment rows (staff name + amount) are the Owner / Account Manager's only: the rules refuse anyone else a query that could
    return one. Everyone else asks by kind (expenses by category, never 'Staff salary') and filters dates here, so no composite index. */
-const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cashout'];
+const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cadjust', 'cashout'];
 const salaryFreeCats = () => [...new Set(otherCats().concat(expCats(), ameta().oldCats || [], ['Consultant fees', 'Other', '']))].filter(c => c !== 'Staff salary');
 const loadCats = () => cloud.F.getDoc(cDoc('clinicMeta', 'accounts')).then(s => { if (s.exists()) cl.ameta = s.data(); return salaryFreeCats(); });
 const getRows = (coll, conds) => cloud.F.getDocs(cloud.F.query(cCol(coll), ...conds.map(c => cloud.F.where(...c)))).then(docsOf);
@@ -100,6 +100,13 @@ const ledQ = conds => isOwner() ? getRows('ledger', conds) : salaryFreeQ('ledger
 const auditQ = () => isOwner() ? getRows('auditLog', []) :
   Promise.all([getRows('auditLog', [['coll', '==', 'tallies']]), salaryFreeQ('auditLog', 'data.', [], [['coll', '==', 'ledger']])]).then(r => r.flat());
 const feeOwed = t => +t.consultantFee > 0 && t.status !== 'planned';        // a planned treatment owes the consultant nothing yet
+/* a consultant's account, the one place the balance is worked out: treatment fees + visit costs and fees added by hand + "To pay" changes
+   (ledger kind 'cadjust', signed; not an expense) − payments. A negative balance = paid ahead. */
+function consTot(d, id){
+  const mine = L => (L || []).filter(x => x.doctorId === id);
+  const fees = r2(mine(d.cfeesAll).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(mine(d.cfeeManual))), paid = paidSum(mine(d.cpay));
+  return {fees, paid, bal:r2(fees + paidSum(mine(d.cadj)) - paid)};
+}
 function clAccLoad(){
   const {F} = cloud, a = cl.acc;
   if (!a.month) a.month = todayKey.slice(0, 7);
@@ -118,6 +125,7 @@ function clAccLoad(){
     jobs.trM = inRange('treatments', from, to).catch(() => []); jobs.fees = jobs.trM.then(ts => ts.filter(feeOwed));   // trM: every treatment (Consultants: what was done, tooth numbers)
     jobs.vendors = can('accounts') ? q('vendors') : Promise.resolve([]);
     jobs.cpay = q('ledger', W('kind', '==', 'cpayout'));
+    jobs.cadj = q('ledger', W('kind', '==', 'cadjust'));
     jobs.cfeesAll = q('treatments', W('consultantFee', '>', 0)).then(ts => ts.filter(feeOwed));
     jobs.expAll = ledQ([['kind', '==', 'expense']]);
   }

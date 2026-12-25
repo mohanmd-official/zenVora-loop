@@ -329,6 +329,11 @@ service cloud.firestore {
           let pB = permIn(d, m, 'billing');
           return (pT && tFree())
             || (ch.hasOnly(['docAttached']) && permIn(d, m, 'patients'))
+            // Accounts changes or removes a consultant's fee (billed too): only the fee, and one more line in its history (never a line alone)
+            || (ch.hasOnly(['consultantFee', 'feeHist']) && 'consultantFee' in ch && permIn(d, m, 'accounts')
+                && request.resource.data.consultantFee is number && request.resource.data.consultantFee >= 0
+                && request.resource.data.feeHist.size() == resource.data.get('feeHist', []).size() + 1
+                && request.resource.data.feeHist.hasAll(resource.data.get('feeHist', [])))
             || (ch.hasOnly(['date']) && (pT || pB))
             // a visit's doctor corrected: its treatments follow (even when billed)
             || (ch.hasOnly(['doctorId', 'doctorName']) && (pT || pB || permIn(d, m, 'appointments')))

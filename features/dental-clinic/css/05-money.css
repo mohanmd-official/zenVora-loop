@@ -83,6 +83,8 @@
 .cons-h{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.cons-h > div:first-child{flex:1;min-width:200px}.cons-h h3{margin:0 0 2px}.cons-h .neg{color:var(--high);font-weight:600}
 .cons-one h4{margin:16px 0 2px;font-size:14px;font-weight:600}
 .cp-row{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--line)}.cp-row > span{flex:1;min-width:0}.cp-row > span b{font-weight:500}.cp-row .sub2{display:block}
-.cp-fees summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:8px}
+.cp-due{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+.cp-due > b{font-size:22px}.cp-due b.neg{color:var(--high)}.cp-due .sp{flex:1}
+.cp-row .cp-ghost{visibility:hidden}
 .paydlg-del{color:var(--high);margin-right:auto}
 @media (max-width:760px){.xtbl .x-w .sub2{white-space:normal;overflow-wrap:anywhere}}

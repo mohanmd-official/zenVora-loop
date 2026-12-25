@@ -54,8 +54,7 @@ function accExpenses(d){
     .sort((x, y) => String(y.date).localeCompare(String(x.date)));
   // outstanding: unpaid bills (any month), consultant balances, salary still to pay for a finished month
   const unpaid = (d.expAll || []).filter(x => x.paid === false && (!clinic || expSource(x) === 'other')).sort((x, y) => xDue(x).localeCompare(xDue(y))), overdue = unpaid.filter(x => payState(x) === 'overdue');
-  const cons = clinic ? [] : cl.doctors.filter(x => x.type === 'consultant').map(c => { const fe = (d.cfeesAll || []).filter(t => t.doctorId === c.id).reduce((s2, t) => s2 + (+t.consultantFee || 0), 0) + paidSum((d.cfeeManual || []).filter(x => x.doctorId === c.id));
-    return {c, bal:fe - paidSum((d.cpay || []).filter(x => x.doctorId === c.id))}; }).filter(x => x.bal > 0);
+  const cons = clinic ? [] : cl.doctors.filter(x => x.type === 'consultant').map(c => ({c, bal:consTot(d, c.id).bal})).filter(x => x.bal > 0);
   const sal = !clinic && a.month < todayKey.slice(0, 7) && !preOrg(a.month) ? (d.staff || []).map(r => ({r, due:Math.max(0, Math.round(r.S.pay) - paidSum(r.paid))})).filter(x => x.due > 0) : [];
   const outTot = paidSum(unpaid) + cons.reduce((s2, x) => s2 + x.bal, 0) + sal.reduce((s2, x) => s2 + x.due, 0), nOut = unpaid.length + cons.length + sal.length;
   const party = x => x.vendorId ? vName(x.vendorId).name || '' : x.doctorId ? dName(x.doctorId) : x.staffName || '';

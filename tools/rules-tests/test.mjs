@@ -252,7 +252,7 @@ deny(G, 'support view cannot change a member', () => upd('super', O('members/emp
 /* ---------- 5. ledger, salary rows, audit log ---------- */
 G = 'Ledger reading';
 const W = where;
-const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cashout'];
+const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cadjust', 'cashout'];
 const CATS = ['Rent', 'Electricity (EB)', 'Clinic loan', 'Internet & phone', 'Water & utilities', 'Maintenance & repairs', 'Miscellaneous', 'Lab', 'Materials', 'Consultant fees', 'Other', '', 'OldCat'];
 const L = (u, ...w) => list(u, O('ledger'), ...w);
 allow(G, 'tally-only: expenses of the day by category', () => L('tal', W('kind', '==', 'expense'), W('category', 'in', CATS), W('date', '==', D)));
@@ -274,6 +274,7 @@ const accountsQueries = u => [
   ['ledger: other kinds', () => L(u, W('kind', 'in', OTHER_KINDS))],
   ['ledger: expenses by category', () => L(u, W('kind', '==', 'expense'), W('category', 'in', CATS))],
   ['ledger: consultant payments', () => L(u, W('kind', '==', 'cpayout'))],
+  ['ledger: consultant To pay changes', () => L(u, W('kind', '==', 'cadjust'))],
   ['ledger: petty top-ups', () => L(u, W('kind', '==', 'petty'))],
   ['ledger: petty spends', () => L(u, W('kind', '==', 'pettyspend'))],
   ['payments by date', () => list(u, O('payments'), W('date', '>=', '2026-07-01'), W('date', '<=', '2026-12-31'))],
@@ -509,6 +510,47 @@ allow(G, 'the Account Manager corrects the cash in purse', () => add('am', O('le
 deny(G, 'an acknowledgement cannot be re-signed', () => upd('am', O('ledger/pa1'), { ackBy: 'am' }), { [O('ledger/pa1')]: ptAck('petty') });
 allow(G, 'the Account Manager still edits a petty entry', () => upd('am', O('ledger/ps1'), { amount: 40 }));
 deny(G, 'petty-only cannot edit their tally', () => upd('petty', O('ledger/pa1'), { counted: 1 }), { [O('ledger/pa1')]: ptAck('petty') });
+
+/* ---------- consultants: "To pay" changes and fee edits ---------- */
+G = 'Consultant To pay and fees';
+{
+  const adj = { kind: 'cadjust', doctorId: 'd1', amount: -2400, from: 2400, to: 0, note: 'settled earlier', date: D, at: 31, by: 'acc@t.t' };
+  const seeded = { [O('ledger/ad1')]: adj };
+  const hist = (from, to) => ({ at: NOW, by: 'acc@t.t', from, to, why: 'agreed' });
+  const fee = { consultantFee: 1400, billId: 'b1', appointmentId: 'a1', cost: 4500 };
+  const billed = { [O('treatments/t1')]: trt(fee) };
+  const had = { [O('treatments/t1')]: trt({ ...fee, feeHist: [hist(2000, 1400)] }) };
+  const change = (u, to, extra = {}, h = [hist(1400, to)]) => () => upd(u, O('treatments/t1'), { consultantFee: to, feeHist: h, ...extra });
+  for (const u of ['acc', 'mgracc', 'am', 'owner']) {
+    allow(G, `${u} records a To pay change`, () => add(u, O('ledger'), adj));
+    allow(G, `${u} undoes a To pay change (with audit)`, () => delWithAudit(u, 'ad1', adj), seeded);
+    allow(G, `${u} changes the fee on a billed treatment`, change(u, 900), billed);
+  }
+  for (const u of ['petty', 'front', 'chief', 'doc', 'tal', 'rep', 'emp', 'billonly', 'out']) {
+    deny(G, `${u} cannot record a To pay change`, () => add(u, O('ledger'), adj));
+    deny(G, `${u} cannot undo a To pay change`, () => delWithAudit(u, 'ad1', adj), seeded);
+    deny(G, `${u} cannot change the fee on a billed treatment`, change(u, 900), billed);
+  }
+  allow(G, 'chief (no Accounts) reads the To pay changes', () => L('chief', W('kind', '==', 'cadjust')));
+  deny(G, 'front desk cannot read the To pay changes', () => L('front', W('kind', '==', 'cadjust')));
+  deny(G, 'a To pay change is not undone without its audit copy', () => del('acc', O('ledger/ad1')), seeded);
+  allow(G, 'Accounts removes a fee (0)', change('acc', 0), billed);
+  allow(G, 'Accounts changes a fee that already has history (arrayUnion adds one)', change('acc', 900, {}, [hist(2000, 1400), hist(1400, 900)]), had);
+  deny(G, 'the fee history cannot be replaced', change('acc', 900, {}, [hist(1, 2), hist(1400, 900)]), had);
+  deny(G, 'the fee history must grow', change('acc', 900, {}, [hist(1400, 900)]), had);
+  deny(G, 'a history line without a fee change', () => upd('acc', O('treatments/t1'), { feeHist: [hist(1400, 900)] }), billed);
+  deny(G, 'a second history line without a fee change', () => upd('acc', O('treatments/t1'), { feeHist: [hist(2000, 1400), hist(1400, 900)] }), had);
+  deny(G, 'a history line with the fee written unchanged', change('acc', 1400), billed);
+  deny(G, 'two history lines in one fee change', change('acc', 900, {}, [hist(1400, 1000), hist(1000, 900)]), billed);
+  deny(G, 'a fee change without history', () => upd('acc', O('treatments/t1'), { consultantFee: 900 }), billed);
+  deny(G, 'a fee cannot be negative', change('acc', -1), billed);
+  deny(G, 'a fee must be a number', change('acc', '900'), billed);
+  deny(G, 'Accounts cannot change the charge in the same write', change('acc', 900, { cost: 1 }), billed);
+  deny(G, 'Accounts cannot change the status in the same write', change('acc', 900, { status: 'planned' }), billed);
+  deny(G, 'Accounts cannot take the treatment off its bill', change('acc', 900, { billId: '' }), billed);
+  deny(G, 'Accounts cannot change a charge at all', () => upd('acc', O('treatments/t2'), { cost: 1 }));
+  allow(G, 'Accounts edits a visit cost', () => upd('acc', O('ledger/cf-a2'), { amount: 100, history: [{ at: NOW }] }), { [O('ledger/cf-a2')]: CF });
+}
 
 /* ---------- run ---------- */
 /* ---------- who adds treatments & medicines (orgs/{o}.trtByFront) ---------- */

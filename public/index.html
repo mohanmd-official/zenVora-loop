@@ -1374,7 +1374,9 @@ button.ap-hl{display:flex;align-items:flex-start}
 .cons-h{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.cons-h > div:first-child{flex:1;min-width:200px}.cons-h h3{margin:0 0 2px}.cons-h .neg{color:var(--high);font-weight:600}
 .cons-one h4{margin:16px 0 2px;font-size:14px;font-weight:600}
 .cp-row{display:flex;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--line)}.cp-row > span{flex:1;min-width:0}.cp-row > span b{font-weight:500}.cp-row .sub2{display:block}
-.cp-fees summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:8px}
+.cp-due{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+.cp-due > b{font-size:22px}.cp-due b.neg{color:var(--high)}.cp-due .sp{flex:1}
+.cp-row .cp-ghost{visibility:hidden}
 .paydlg-del{color:var(--high);margin-right:auto}
 @media (max-width:760px){.xtbl .x-w .sub2{white-space:normal;overflow-wrap:anywhere}}
 /* ---------- toasts ---------- */
@@ -6720,9 +6722,9 @@ function auditInto(b, coll, id, data){
   const aid = `del-${coll}-${id}` + (/^chg-/.test(id) ? '' : '-' + (+(data || {}).at || 0));
   b.set(cDoc('auditLog', aid), {coll, docId:id, action:'delete', data:JSON.parse(JSON.stringify(data || {})), by:cloud.user.email || '', at:Date.now()});
 }
-async function auditDelete(coll, id){
+async function auditDelete(coll, id, why){      // why: a last history line, kept in the audit copy
   const {F, fs} = cloud, s = await F.getDoc(cDoc(coll, id)); if (!s.exists()) return;      // the stored record, not a cached row
-  const b = F.writeBatch(fs); auditInto(b, coll, id, s.data()); b.delete(cDoc(coll, id));
+  const b = F.writeBatch(fs); auditInto(b, coll, id, why ? Object.assign({}, s.data(), withHist(s.data(), why)) : s.data()); b.delete(cDoc(coll, id));
   if (coll === 'ledger' && isSalary(s.data()) && (await F.getDoc(cDoc('ledger', 'co-' + id))).exists()) b.delete(cDoc('ledger', 'co-' + id));
   await b.commit(); accDirty();
 }
@@ -6769,7 +6771,7 @@ const consultSee = () => !!(can('accounts') || (isOwnerLike() && ['treatments', 
 const accTabs = () => ACC_TABS.filter(t => !['tally', 'petty', 'lab', 'materials', 'pharma', 'consultants', 'salary'].includes(t[0]) || modOn(t[0] === 'pharma' ? 'materials' : t[0])).filter(t => t[0] !== 'salary' || (!!PAY() && feat('attendance') && PAY().canPayAtt())).filter(t => can(t[2]) || (t[2] !== 'accounts' && can('accounts')) || (t[0] === 'consultants' && consultSee()));
 /* Salary payment rows (staff name + amount) are the Owner / Account Manager's only: the rules refuse anyone else a query that could
    return one. Everyone else asks by kind (expenses by category, never 'Staff salary') and filters dates here, so no composite index. */
-const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cashout'];
+const OTHER_KINDS = ['income', 'petty', 'pettyspend', 'cpayout', 'cadjust', 'cashout'];
 const salaryFreeCats = () => [...new Set(otherCats().concat(expCats(), ameta().oldCats || [], ['Consultant fees', 'Other', '']))].filter(c => c !== 'Staff salary');
 const loadCats = () => cloud.F.getDoc(cDoc('clinicMeta', 'accounts')).then(s => { if (s.exists()) cl.ameta = s.data(); return salaryFreeCats(); });
 const getRows = (coll, conds) => cloud.F.getDocs(cloud.F.query(cCol(coll), ...conds.map(c => cloud.F.where(...c)))).then(docsOf);
@@ -6787,6 +6789,13 @@ const ledQ = conds => isOwner() ? getRows('ledger', conds) : salaryFreeQ('ledger
 const auditQ = () => isOwner() ? getRows('auditLog', []) :
   Promise.all([getRows('auditLog', [['coll', '==', 'tallies']]), salaryFreeQ('auditLog', 'data.', [], [['coll', '==', 'ledger']])]).then(r => r.flat());
 const feeOwed = t => +t.consultantFee > 0 && t.status !== 'planned';        // a planned treatment owes the consultant nothing yet
+/* a consultant's account, the one place the balance is worked out: treatment fees + visit costs and fees added by hand + "To pay" changes
+   (ledger kind 'cadjust', signed; not an expense) − payments. A negative balance = paid ahead. */
+function consTot(d, id){
+  const mine = L => (L || []).filter(x => x.doctorId === id);
+  const fees = r2(mine(d.cfeesAll).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(mine(d.cfeeManual))), paid = paidSum(mine(d.cpay));
+  return {fees, paid, bal:r2(fees + paidSum(mine(d.cadj)) - paid)};
+}
 function clAccLoad(){
   const {F} = cloud, a = cl.acc;
   if (!a.month) a.month = todayKey.slice(0, 7);
@@ -6805,6 +6814,7 @@ function clAccLoad(){
     jobs.trM = inRange('treatments', from, to).catch(() => []); jobs.fees = jobs.trM.then(ts => ts.filter(feeOwed));   // trM: every treatment (Consultants: what was done, tooth numbers)
     jobs.vendors = can('accounts') ? q('vendors') : Promise.resolve([]);
     jobs.cpay = q('ledger', W('kind', '==', 'cpayout'));
+    jobs.cadj = q('ledger', W('kind', '==', 'cadjust'));
     jobs.cfeesAll = q('treatments', W('consultantFee', '>', 0)).then(ts => ts.filter(feeOwed));
     jobs.expAll = ledQ([['kind', '==', 'expense']]);
   }
@@ -6999,8 +7009,7 @@ function accExpenses(d){
     .sort((x, y) => String(y.date).localeCompare(String(x.date)));
   // outstanding: unpaid bills (any month), consultant balances, salary still to pay for a finished month
   const unpaid = (d.expAll || []).filter(x => x.paid === false && (!clinic || expSource(x) === 'other')).sort((x, y) => xDue(x).localeCompare(xDue(y))), overdue = unpaid.filter(x => payState(x) === 'overdue');
-  const cons = clinic ? [] : cl.doctors.filter(x => x.type === 'consultant').map(c => { const fe = (d.cfeesAll || []).filter(t => t.doctorId === c.id).reduce((s2, t) => s2 + (+t.consultantFee || 0), 0) + paidSum((d.cfeeManual || []).filter(x => x.doctorId === c.id));
-    return {c, bal:fe - paidSum((d.cpay || []).filter(x => x.doctorId === c.id))}; }).filter(x => x.bal > 0);
+  const cons = clinic ? [] : cl.doctors.filter(x => x.type === 'consultant').map(c => ({c, bal:consTot(d, c.id).bal})).filter(x => x.bal > 0);
   const sal = !clinic && a.month < todayKey.slice(0, 7) && !preOrg(a.month) ? (d.staff || []).map(r => ({r, due:Math.max(0, Math.round(r.S.pay) - paidSum(r.paid))})).filter(x => x.due > 0) : [];
   const outTot = paidSum(unpaid) + cons.reduce((s2, x) => s2 + x.bal, 0) + sal.reduce((s2, x) => s2 + x.due, 0), nOut = unpaid.length + cons.length + sal.length;
   const party = x => x.vendorId ? vName(x.vendorId).name || '' : x.doctorId ? dName(x.doctorId) : x.staffName || '';
@@ -7058,33 +7067,110 @@ function accVendorTab(type){
     </tbody></table></div></div>`;
 }
 function accConsultants(d){
-  const a = cl.acc, w = canW('accounts'), inM = x => (x.date || '').slice(0, 7) === a.month;
+  const a = cl.acc, inM = x => (x.date || '').slice(0, 7) === a.month;
   const cons = cl.doctors.filter(x => x.type === 'consultant');
-  const feeOf = t => +t.consultantFee || 0;
   const sel = a.cf && cons.some(c => c.id === a.cf) ? a.cf : (cons[0] || {}).id; a.cfSel = sel;
-  const tot = id => { const fees = d.cfeesAll.filter(t => t.doctorId === id).reduce((s, t) => s + feeOf(t), 0) + paidSum(d.cfeeManual.filter(x => x.doctorId === id)), paid = paidSum(d.cpay.filter(x => x.doctorId === id));
-    return {fees, paid, bal:r2(fees - paid)}; };
-  const toPay = bal => bal < 0 ? `<span class="stat">${inr(-bal)} paid ahead</span>` : `<b class="${bal > 0 ? 'neg' : ''}">${inr(bal)}</b>`;
-  const rows = cons.map(c => {
-    const feesM = d.fees.filter(t => t.doctorId === c.id && inM(t)).reduce((s, t) => s + feeOf(t), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === c.id && inM(x)));
-    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === sel ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${toPay(tot(c.id).bal)}</td></tr>`; }).join('');
   if (!sel) return '<div class="box"><p class="stat">No consultant doctors. Add them in Clinic setup with type Consultant.</p></div>';
-  const T = tot(sel), newest = L => L.filter(x => x.doctorId === sel).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.at || 0) - (x.at || 0));
-  // one line per payment (and per fee typed by hand; a visit's cost is edited in the visit table below)
-  const entry = (x, pay) => `<div class="cp-row"><span><b>${esc(fmtShort(x.date))}${pay ? ' · ' + esc(modeName(x.mode)) : ''}</b><span class="sub2">${esc(x.note || '')}</span></span><b>${inr2(x.amount)}</b>${w ? `<button class="linkb" data-cpedit="${esc(x.id)}" aria-label="Edit this ${pay ? 'payment' : 'fee'}">Edit</button>` : ''}</div>`;
-  const pays = newest(d.cpay), manual = newest(d.cfeeManual.filter(x => !x.appointmentId && !x.vendorId));
-  const list = d.fees.filter(t => t.doctorId === sel && inM(t)).map(t => ({date:t.date, what:`${t.typeName}${t.tooth ? ' (' + t.tooth + ')' : ''}`, patient:t.patientName, amt:feeOf(t), kind:'Fee'}))
+  const list = d.fees.filter(t => t.doctorId === sel && inM(t)).map(t => ({date:t.date, what:`${t.typeName}${t.tooth ? ' (' + t.tooth + ')' : ''}`, patient:t.patientName, amt:+t.consultantFee || 0, kind:'Fee'}))
     .concat(d.led.filter(x => x.kind === 'expense' && x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Fee', patient:x.patientName || '', amt:+x.amount, kind:'Fee'})))
-    .concat(d.cpay.filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Payment', patient:'', amt:-x.amount, kind:'Paid'}))).sort((x, y) => String(y.date).localeCompare(String(x.date)));
-  return `<div class="cons-grid"><div class="box"><table class="atbl otbl cons-tbl"><thead><tr><th>Consultant</th><th class="num">Fees in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">To pay</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="box cons-one"><div class="cons-h"><div><h3>${esc(dName(sel))}</h3><span class="stat">Fees ${inr(T.fees)} · Paid ${inr(T.paid)} · ${T.bal < 0 ? `${inr(-T.bal)} paid ahead` : `<span class="${T.bal > 0 ? 'neg' : ''}">To pay ${inr(T.bal)}</span>`}</span></div>
-        ${w ? `<div class="uact" data-cons="${esc(sel)}"><button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, T.bal)}">Pay</button></div>` : ''}</div>
-      <h4>Payments</h4>${pays.map(x => entry(x, true)).join('') || '<p class="stat">No payments yet.</p>'}
-      ${manual.length ? `<details class="cp-fees"><summary>Fees added by hand (${manual.length})</summary>${manual.map(x => entry(x, false)).join('')}</details>` : ''}</div></div>
+    .concat(d.cpay.filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Payment', patient:'', amt:-x.amount, kind:'Paid'})))
+    .concat((d.cadj || []).filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:`${adjWhat(x)} · ${x.note || ''}`, patient:'', amt:+x.amount, kind:'Change'}))).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  return `${consGrid(d, sel)}
     ${consVisits(d, sel)}
     <details class="box" style="margin-top:12px"><summary><b>All fees &amp; payments · ${esc(dName(sel))} · ${esc(monthLabel(a.month))}</b></summary>
-      ${tbl(['Date', 'Patient', 'For', 'Type', '₹Amount'], list.map(x => ({c:[esc(fmtShort(x.date)), esc(x.patient || '—'), esc(x.what), x.kind === 'Paid' ? '<span class="upill on">Paid</span>' : 'Fee', x.amt < 0 ? '− ' + inr(-x.amt) : inr(x.amt)]})))}</details>
+      ${tbl(['Date', 'Patient', 'For', 'Type', '₹Amount'], list.map(x => ({c:[esc(fmtShort(x.date)), esc(x.patient || '—'), esc(x.what), x.kind === 'Paid' ? '<span class="upill on">Paid</span>' : x.kind, x.kind === 'Change' ? signed(x.amt) : x.amt < 0 ? '− ' + inr(-x.amt) : inr(x.amt)]})))}</details>
     `;
+}
+const signed = v => (v < 0 ? '− ' : '+ ') + inr(Math.abs(v));
+const adjWhat = x => `To pay ${inr(x.from)} → ${inr(x.to)}`;
+const teethTxt = t => t.tooth ? ' · ' + teethIn(t.tooth).join(', ') : '';
+/* the consultant list and the selected doctor: To pay (with Change to pay), every fee of every month, payments, To pay changes */
+function consGrid(d, sel){
+  const a = cl.acc, w = canW('accounts'), inM = x => (x.date || '').slice(0, 7) === a.month;
+  const toPay = bal => bal < 0 ? `<span class="stat">${inr(-bal)} paid ahead</span>` : `<b class="${bal > 0 ? 'neg' : ''}">${inr(bal)}</b>`;
+  const rows = cl.doctors.filter(x => x.type === 'consultant').map(c => {
+    const feesM = d.fees.filter(t => t.doctorId === c.id && inM(t)).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === c.id && inM(x)));
+    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === sel ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${toPay(consTot(d, c.id).bal)}</td></tr>`; }).join('');
+  const T = consTot(d, sel), newest = L => (L || []).filter(x => x.doctorId === sel).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.at || y.createdAt || 0) - (x.at || x.createdAt || 0));
+  const row = (title, sub, amt, btn) => `<div class="cp-row"><span><b>${esc(title)}</b><span class="sub2">${esc(sub || '')}</span></span><b>${amt}</b>${w ? btn : ''}</div>`;
+  // every fee: from a treatment, a visit's cost, or typed by hand
+  const fees = newest(d.cfeesAll.map(t => ({key:'t:' + t.id, doctorId:t.doctorId, date:t.date, createdAt:t.createdAt, who:t.patientName, what:(t.typeName || '') + teethTxt(t), amt:+t.consultantFee}))
+    .concat(d.cfeeManual.map(x => ({key:'l:' + x.id, doctorId:x.doctorId, date:x.date, at:x.at, who:x.appointmentId ? x.patientName : 'Added by hand', what:x.appointmentId ? 'Visit cost' : x.note, amt:+x.amount}))));
+  const pays = newest(d.cpay), adj = adjList(d, sel);     // only the newest change can be undone
+  return `<div class="cons-grid"><div class="box"><table class="atbl otbl cons-tbl"><thead><tr><th>Consultant</th><th class="num">Fees in ${esc(parseDay(a.month + '-01').toLocaleDateString([], {month:'short'}))}</th><th class="num">To pay</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="box cons-one"><div class="cons-h"><div><h3>${esc(dName(sel))}</h3><span class="stat">Fees ${inr(T.fees)} · Paid ${inr(T.paid)}</span></div>
+        ${w ? `<div class="uact" data-cons="${esc(sel)}"><button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, T.bal)}">Pay</button></div>` : ''}</div>
+      <div class="cp-due"><span class="stat">To pay</span><b class="${T.bal > 0 ? 'neg' : ''}">${T.bal < 0 ? `${inr(-T.bal)} paid ahead` : inr(T.bal)}</b><span class="sp"></span>${w ? `<button data-cadj="${esc(sel)}">Change to pay</button>` : ''}</div>
+      <h4>Fees${fees.length ? ` (${fees.length})` : ''}</h4>${fees.map(x => row(`${fmtShort(x.date)} · ${x.who || '—'}`, x.what, inr2(x.amt), `<button class="linkb" data-feeedit="${esc(x.key)}" aria-label="Edit this fee">Edit</button>`)).join('') || '<p class="stat">No fees.</p>'}
+      <h4>Payments</h4>${pays.map(x => row(`${fmtShort(x.date)} · ${modeName(x.mode)}`, x.note, inr2(x.amount), `<button class="linkb" data-cpedit="${esc(x.id)}" aria-label="Edit this payment">Edit</button>`)).join('') || '<p class="stat">No payments yet.</p>'}
+      ${adj.length ? `<h4>To pay changes</h4>${adj.map((x, i) => row(i ? fmtShort(x.date) : `${fmtShort(x.date)} · ${adjWhat(x)}`, x.note, signed(+x.amount), i ? '<button class="linkb cp-ghost" disabled aria-hidden="true">Undo</button>' : `<button class="linkb" data-adjundo="${esc(x.id)}" aria-label="Undo this change">Undo</button>`)).join('')}` : ''}</div></div>`;
+}
+const consReload = () => { cl.acc.key = ''; renderClinic(); clinicSync(true); };
+/* a doctor's "To pay" changes, the newest first (by the time they were saved) */
+const adjList = (d, id) => (d.cadj || []).filter(x => x.doctorId === id).sort((x, y) => (y.at || 0) - (x.at || 0));
+const balText = v => v < 0 ? `${inr2(-v)} paid ahead` : inr2(v);
+/* one doctor's fees, payments and To pay changes (and the closed months) read again from the server just before money is worked
+   out from them: someone else may have changed them since the page was opened. Returns the page's figures with those rows replaced. */
+async function consFresh(docId){
+  const d = cl.acc.d, {F} = cloud, get = F.getDocsFromServer || F.getDocs, q = (c, ...w) => get(F.query(cCol(c), ...w.map(x => F.where(...x)))).then(docsOf);
+  const got = await Promise.all([q('treatments', ['doctorId', '==', docId]), q('ledger', ['kind', '==', 'expense'], ['category', '==', 'Consultant fees']),
+    q('ledger', ['kind', '==', 'cpayout']), q('ledger', ['kind', '==', 'cadjust']), loadCats()]);
+  const [fees, manual, pay, adj] = got.slice(0, 4).map(L => L.filter(x => x.doctorId === docId));
+  const put = (k, rows) => d[k] = (d[k] || []).filter(x => x.doctorId !== docId).concat(rows);
+  put('cfeesAll', fees.filter(feeOwed)); put('cfeeManual', manual.filter(x => !x.vendorId)); put('cpay', pay); put('cadj', adj);
+  return d;
+}
+/* what changing or removing a fee does that may not be expected, to be asked before saving ('' = nothing): the fee's month is
+   closed, so that month's expenses and profit change; To pay was set by hand, so it moves once more (it can end up "paid ahead") */
+function feeWarn(d, x, docId, old, to){
+  if (to === old) return '';
+  const mk = svcMonth(x), diff = inr2(Math.abs(r2(to - old))), adj = adjList(d, docId)[0], m = monthLabel(mk);
+  const w = [(ameta().closed || {})[mk] ? `${m} accounts are closed. Changing this fee changes ${m}'s expenses and profit by ${diff}.` : '',
+    adj ? `To pay was changed by hand on ${fmtShort(adj.date)}. This fee change moves To pay by ${diff} again, to ${balText(r2(consTot(d, docId).bal + to - old))}.` : ''].filter(Boolean).join(' ');
+  return w && w + ' Continue?';
+}
+/* "Change to pay": the difference from today's balance is saved with the reason; nothing else changes */
+async function consAdjust(docId){
+  const shown = consTot(cl.acc.d, docId).bal, nm = dName(docId);
+  const got = await payAsk({title:`Change to pay · ${nm}`, amount:shown < 0 ? '' : String(shown), amountLabel:'New to pay (₹)', zero:true, note:'', noteLabel:'Reason', noteReq:true, modes:false});
+  if (!got) return;
+  const from = consTot(await consFresh(docId), docId).bal, amount = r2(got.amount - from);
+  if (from !== shown){
+    if (!amount){ info(`To pay for ${nm} is already ${inr2(from)}.`); return consReload(); }
+    if (!await askDlg({title:'To pay has changed', text:`To pay for ${nm} is now ${balText(from)} (the screen showed ${balText(shown)}). Change it to ${inr2(got.amount)}?`, ok:'Change'})) return consReload();
+  }
+  if (!amount) return;
+  await cloud.F.addDoc(cCol('ledger'), {kind:'cadjust', doctorId:docId, amount, from, to:got.amount, note:got.note, date:todayKey, at:Date.now(), by:cloud.user.email || ''});
+  info(`To pay for ${nm} changed to ${inr2(got.amount)}.`); consReload();
+}
+async function consAdjUndo(id){
+  const x = (cl.acc.d.cadj || []).find(y => y.id === id); if (!x) return;
+  if (!await askDlg({title:'Undo this change?', text:`${adjWhat(x)} on ${fmtShort(x.date)} · ${dName(x.doctorId)}. A copy is kept in the audit log.`, ok:'Undo', danger:true})) return;
+  const last = adjList(await consFresh(x.doctorId), x.doctorId)[0];
+  if (!last || last.id !== id){ info('Not undone: To pay was changed again. Only the newest change can be undone.'); return consReload(); }
+  await auditDelete('ledger', id); info('Change undone.'); consReload();
+}
+/* Edit / Remove one fee (a reason is needed for both). A treatment's fee stays on the treatment (with its history, even when billed);
+   a visit cost or a fee typed by hand is its own ledger entry. */
+async function consFeeEdit(key){
+  const {F} = cloud, id = key.slice(2), isT = key[0] === 't', find = d => (isT ? d.cfeesAll : d.cfeeManual).find(y => y.id === id);
+  const seen = find(cl.acc.d); if (!seen) return;
+  const docId = seen.doctorId, nm = dName(docId), val = x => +(isT ? x.consultantFee : x.amount) || 0;
+  const got = await payAsk({title:`Edit fee · ${nm}`, amount:String(val(seen)), zero:true, note:'', noteLabel:'Reason', noteReq:true, modes:false, del:'Remove fee'});
+  if (!got) return;
+  const d = await consFresh(docId), x = find(d);
+  if (!x){ info('This fee was already removed.'); return consReload(); }
+  const old = val(x), to = got.del ? 0 : got.amount;
+  if (!got.del && to === old) return old === val(seen) ? undefined : consReload();
+  const warn = feeWarn(d, x, docId, old, to);
+  if (got.del){
+    if (!await askDlg({title:'Remove this fee?', text:`${inr2(old)} on ${fmtShort(x.date)}${x.patientName ? ' · ' + x.patientName : ''} · ${nm}. ${isT ? 'The treatment and its bill stay as they are.' : 'A copy is kept in the audit log.'}${warn ? ' ' + warn : ''}`, ok:'Remove', danger:true})) return consReload();
+  } else if (warn && !await askDlg({title:'Change this fee?', text:warn, ok:'Continue'})) return consReload();
+  if (isT) await F.updateDoc(cDoc('treatments', id), {consultantFee:to, feeHist:F.arrayUnion({at:Date.now(), by:cloud.user.email || '', from:old, to, why:got.note})});
+  else { const change = {amount:[old, to], reason:['', got.note]};
+    if (got.del) await auditDelete('ledger', id, change);
+    else await F.updateDoc(cDoc('ledger', id), Object.assign({amount:to}, withHist(x, change))); }
+  info(got.del ? 'Fee removed.' : 'Fee updated.'); consReload();
 }
 /* consultant visits: the days a consultant came (from their appointments), each patient seen and what the clinic pays for that patient */
 function consRows(d, sel){
@@ -7137,36 +7223,49 @@ function consTable(rows, w){
       <td class="num"><b${r.id ? ` data-camt="${esc(r.id)}"` : ''}>${inr(consAmt(r))}</b></td></tr>`; });
   return `<div class="awrap"><table class="atbl"><thead><tr><th>Time</th><th>Patient</th><th>Treatment / reason</th><th class="num">Cost per patient</th><th class="num">Amount</th></tr></thead><tbody>${html || '<tr><td colspan="5" class="stat">No visits this month.</td></tr>'}</tbody></table></div>`;
 }
-async function consSaveCost(inp){
+async function consSaveCost(inp, done){        // done: the box was left (change); the typing timer never opens a dialog
   const a = cl.acc, d = a.d, id = inp.dataset.ccost, ap = (d.mAppts || []).find(x => x.id === id); if (!ap) return;
   const raw = inp.value.trim(), ref = cDoc('ledger', 'cf-' + id), {F} = cloud;
   if (isNaN(parseAmt(raw))) return info('Enter the cost as a number, e.g. 1500 or 1500.50.');
+  const had = (d.cfeeManual || []).find(y => y.id === 'cf-' + id), next = raw === '' ? 0 : parseAmt(raw);
+  if (had ? raw !== '' && next === +had.amount : raw === '') return;          // nothing changed
   try {
+    if (had && next !== +had.amount){
+      const warn = feeWarn(await consFresh(had.doctorId), had, had.doctorId, +had.amount || 0, next);
+      if (warn && !done) return;                // ask once the box is left, not in the middle of typing
+      if (warn && !await askDlg({title:raw === '' ? 'Remove this fee?' : 'Change this fee?', text:warn, ok:'Continue'})){ inp.value = had.amount; return; }
+    }
     if (raw === ''){ await auditDelete('ledger', 'cf-' + id); d.led = d.led.filter(x => x.id !== 'cf-' + id); d.cfeeManual = (d.cfeeManual || []).filter(x => x.id !== 'cf-' + id); }
     else { const x = {kind:'expense', category:'Consultant fees', doctorId:ap.doctorId, appointmentId:id, patientId:ap.patientId || '', patientName:ap.patientName || '', amount:parseAmt(raw),
         date:ap.date, mode:'', paid:true, note:`Consultant fee · ${ap.patientName || ''}`, at:Date.now(), by:cloud.user.email || ''};
+      const was = (d.cfeeManual || []).find(y => y.id === 'cf-' + id); if (was) Object.assign(x, withHist(was, {amount:[was.amount, x.amount]}));
       await F.setDoc(ref, x); const o = Object.assign({id:'cf-' + id}, x);
       d.led = d.led.filter(y => y.id !== o.id).concat(o); d.cfeeManual = (d.cfeeManual || []).filter(y => y.id !== o.id).concat(o); }
     accDirty(); inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 900);
     const rows = consRows(d, a.cfSel), set = (sel, v) => { const e = document.querySelector(sel); if (e) e.textContent = v; };     // update the figures in place, so typing is not interrupted
     rows.forEach(r => { if (r.id) set(`[data-camt="${r.id}"]`, inr(consAmt(r))); });
     [...new Set(rows.map(r => r.date))].forEach(k => set(`[data-cdtot="${k}"]`, inr(rows.filter(r => r.date === k).reduce((s, r) => s + consAmt(r), 0))));
+    const g = document.querySelector('#clBody .cons-grid'); if (g) g.outerHTML = consGrid(d, a.cfSel);     // the Fees list and To pay above
     set('#cvTot', inr(rows.reduce((s, r) => s + consAmt(r), 0))); const op = rows.filter(r => r.id && !r.trFee && r.cost == null).length; set('#cvOpen', op);
     const oe = $('#cvOpen'); if (oe) oe.classList.toggle('neg', op > 0);
-  } catch(e){ info('Could not save: ' + errText(e)); }
+  } catch(e){ inp.value = had ? had.amount : ''; info('The cost was not saved (' + errText(e) + '). It is back to what it was.'); }
 }
 function consExport(kind){
   const a = cl.acc, sel = a.cfSel; if (!sel) return;
   const rows = consRows(a.d, sel), tot = rows.reduce((s, r) => s + consAmt(r), 0), nm = dName(sel), ml = monthLabel(a.month), days = new Set(rows.map(r => r.date)).size;
+  const adj = (a.d.cadj || []).filter(x => x.doctorId === sel).sort((x, y) => String(x.date).localeCompare(String(y.date)) || (x.at || 0) - (y.at || 0)), bal = consTot(a.d, sel).bal;
+  const balLabel = bal < 0 ? 'Paid ahead now (all months)' : 'To pay now (all months)';
   if (kind === 'csv'){
-    const csv = csvOf([[`${nm} · ${ml}`], [], ['Date', 'Time', 'Patient', 'Treatment / reason', 'Amount']].concat(rows.map(r => [r.date, r.time, r.patient, r.what, consAmt(r)]), [[], ['', '', `${days} days · ${rows.length} patients`, 'Month total', tot]]));
+    const csv = csvOf([[`${nm} · ${ml}`], [], ['Date', 'Time', 'Patient', 'Treatment / reason', 'Amount']].concat(rows.map(r => [r.date, r.time, r.patient, r.what, consAmt(r)]), [[], ['', '', `${days} days · ${rows.length} patients`, 'Month total', tot]], adj.length ? [[], ['Date', '', '', 'To pay changes', 'Change']].concat(adj.map(x => [x.date, '', '', `${adjWhat(x)} · ${x.note || ''}`, x.amount])) : [], [[], ['', '', '', balLabel, Math.abs(bal)]]));
     const b = new Blob([csv], {type:'text/csv'}), l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = `${nm.replace(/[^\w]+/g, '-')}-${a.month}.csv`; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 2000);
     return;
   }
   printDoc(`${nm} · ${ml}`, `<h2>Consultant statement · ${esc(nm)}</h2><div class="muted">${esc(ml)} · ${days} days · ${rows.length} patients</div>
     <table><thead><tr><th>Date</th><th>Time</th><th>Patient</th><th>Treatment / reason</th><th class="n">Amount</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td>${esc(fmtShort(r.date))}</td><td>${esc(r.time ? hm12(r.time) : '')}</td><td>${esc(r.patient)}</td><td>${esc(r.what)}</td><td class="n">${inr(consAmt(r))}</td></tr>`).join('')}
-    <tr class="tot"><td colspan="4">Month total</td><td class="n">${inr(tot)}</td></tr></tbody></table>`);
+    <tr class="tot"><td colspan="4">Month total</td><td class="n">${inr(tot)}</td></tr></tbody></table>
+    ${adj.length ? `<table><thead><tr><th>Date</th><th>To pay changes</th><th class="n">Change</th></tr></thead><tbody>${adj.map(x => `<tr><td>${esc(fmtShort(x.date))}</td><td>${esc(adjWhat(x))} · ${esc(x.note || '')}</td><td class="n">${signed(+x.amount)}</td></tr>`).join('')}</tbody></table>` : ''}
+    <p><b>${balLabel}: ${inr(Math.abs(bal))}</b></p>`);
 }
 /* Staff salary: the month's attendance (salary − short days − short hours + OT + unused leave) + patient-assist incentives = payable; "Pay" records it as a clinic expense */
 async function loadStaffPay(month){
@@ -7228,7 +7327,7 @@ function accImport(){
   </div>
   ${(cl.acc.d && cl.acc.d.audit) ? `<div class="box" style="margin-top:12px"><h3>Audit log</h3>
     ${tbl(['When', 'By', 'What', 'Details', '₹Amount'], cl.acc.d.audit.slice().sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 100).map(x => { const d0 = x.data || {};
-      return {c:[esc(fmt(x.at)), esc((x.by || '').split('@')[0]), esc(x.coll === 'tallies' ? 'Daily tally ' + (d0.date || '') : (d0.kind === 'pettyspend' ? 'Petty spend' : d0.kind === 'petty' ? 'Petty top-up' : d0.kind === 'cpayout' ? 'Consultant payment' : d0.kind || 'Entry') + (d0.category ? ' · ' + d0.category : '')), esc([d0.date, d0.note].filter(Boolean).join(' · ').slice(0, 80)), inr(d0.amount != null ? d0.amount : d0.counted ?? d0.cashIn ?? 0)]}; }))}</div>` : ''}`;
+      return {c:[esc(fmt(x.at)), esc((x.by || '').split('@')[0]), esc(x.coll === 'tallies' ? 'Daily tally ' + (d0.date || '') : (d0.kind === 'pettyspend' ? 'Petty spend' : d0.kind === 'petty' ? 'Petty top-up' : d0.kind === 'cpayout' ? 'Consultant payment' : d0.kind === 'cadjust' ? 'Consultant To pay change' : d0.kind || 'Entry') + (d0.category ? ' · ' + d0.category : '')), esc([d0.date, d0.note].filter(Boolean).join(' · ').slice(0, 80)), inr(d0.amount != null ? d0.amount : d0.counted ?? d0.cashIn ?? 0)]}; }))}</div>` : ''}`;
 }
 const csvOf = csvText;
 function loadScript(src){ return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
@@ -7948,6 +8047,7 @@ $('#clBody').addEventListener('input', e => {
    list never changed. Apply the filter and redraw. */
 function asFilterSet(t){ const f = cl.asst.f, k = t.dataset.asf; if (f[k] === t.value) return; f[k] = t.value; document.activeElement.blur(); renderClinic(); }
 $('#clBody').addEventListener('change', async e => {
+  if (e.target.matches && e.target.matches('[data-ccost]')){ clearTimeout(e.target._t); return consSaveCost(e.target, true); }
   const {F} = cloud, t = e.target;
   if (t.id === 'tfType'){ const o = t.selectedOptions[0]; $('#tfCost').value = o && o.value ? o.dataset.cost : ''; }
   if (t.matches('[data-dhf]')){ cl.dhF[t.dataset.dhf] = t.value; return renderClinic(); }
@@ -8130,6 +8230,9 @@ $('#clBody').addEventListener('click', async e => {
     const cvw = t.closest('[data-cview]'); if (cvw){ cl.acc.cview = cvw.dataset.cview; return renderClinic(); }
     const cdy = t.closest('[data-cday]'); if (cdy){ cl.acc.cday = cdy.dataset.cday; return renderClinic(); }
     const cex = t.closest('[data-cexp]'); if (cex) return consExport(cex.dataset.cexp);
+    const cj = t.closest('[data-cadj]'), cu = t.closest('[data-adjundo]'), fe = t.closest('[data-feeedit]');
+    if ((cj || cu || fe) && canW('accounts')){
+      await once('consfee', () => cj ? consAdjust(cj.dataset.cadj) : cu ? consAdjUndo(cu.dataset.adjundo) : consFeeEdit(fe.dataset.feeedit)); return; }
     const cf = t.closest('[data-cfee]'), cp = t.closest('[data-cpay]');
     if (cf || cp){
       const docId = t.closest('[data-cons]').dataset.cons, nm = dName(docId);
@@ -8141,21 +8244,21 @@ $('#clBody').addEventListener('click', async e => {
         : {kind:'cpayout', doctorId:docId, amount:amt, date:got.date, mode:got.mode, note:got.note, at:Date.now(), by:cloud.user.email || ''});
       info(cf ? `Fee of ${inr2(amt)} added for ${nm}.` : `Payment of ${inr2(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
     }
-    // a consultant payment (or a fee typed by hand) entered by mistake: change it, or delete it (an audit copy is kept)
+    // a consultant payment entered by mistake: change it, or delete it (an audit copy is kept); fees are edited in consFeeEdit
     const ce = t.closest('[data-cpedit]');
     if (ce && canW('accounts')){
-      const id = ce.dataset.cpedit, x = (cl.acc.d.cpay || []).concat(cl.acc.d.cfeeManual || []).find(y => y.id === id); if (!x) return;
-      const fee = x.kind === 'expense', what = fee ? 'fee' : 'payment', nm = dName(x.doctorId);
-      const got = await payAsk({title:`Edit ${what} · ${nm}`, amount:String(x.amount), date:x.date, dateLabel:fee ? 'Date' : 'Paid on', note:x.note || '', modes:!fee, mode0:x.mode, del:`Delete ${what}`});
+      const id = ce.dataset.cpedit, x = (cl.acc.d.cpay || []).find(y => y.id === id); if (!x) return;
+      const nm = dName(x.doctorId);
+      const got = await payAsk({title:`Edit payment · ${nm}`, amount:String(x.amount), date:x.date, note:x.note || '', mode0:x.mode, del:'Delete payment'});
       if (!got) return;
       if (got.del){
-        if (!await askDlg({title:`Delete this ${what}?`, text:`${inr2(x.amount)} on ${fmtShort(x.date)} · ${nm}. A copy is kept in the audit log.`, ok:'Delete', danger:true})) return;
-        await auditDelete('ledger', id); info(`${fee ? 'Fee' : 'Payment'} deleted. A copy is in the audit log.`);
+        if (!await askDlg({title:'Delete this payment?', text:`${inr2(x.amount)} on ${fmtShort(x.date)} · ${nm}. A copy is kept in the audit log.`, ok:'Delete', danger:true})) return;
+        await auditDelete('ledger', id); info('Payment deleted. A copy is in the audit log.');
       } else {
-        const up = Object.assign({amount:got.amount, date:got.date, note:got.note}, fee ? {} : {mode:got.mode}), ch = {};
+        const up = {amount:got.amount, date:got.date, note:got.note, mode:got.mode}, ch = {};
         Object.keys(up).forEach(k => { const old = k === 'note' ? x.note || '' : x[k]; if (up[k] !== old) ch[k] = [old == null ? '' : old, up[k]]; });
         if (!Object.keys(ch).length) return;
-        await F.updateDoc(cDoc('ledger', id), Object.assign(up, withHist(x, ch))); info(`${fee ? 'Fee' : 'Payment'} updated.`);
+        await F.updateDoc(cDoc('ledger', id), Object.assign(up, withHist(x, ch))); info('Payment updated.');
       }
       cl.acc.key = ''; renderClinic(); clinicSync(true); return;
     }
@@ -8330,27 +8433,28 @@ document.addEventListener('change', async e => {
 /* a small form for recording money: amount, date, method chips (none pre-chosen, so nothing silently becomes "bank"), note.
    Resolves with {amount, mode, date, note}, or null when closed. */
 const grouped = v => { const n = parseAmt(v); return n > 0 ? n.toLocaleString('en-IN', {maximumFractionDigits:2}) : String(v ?? ''); };     // 12000 → 12,000 (parseAmt reads both)
-function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true, mode0 = '', del = ''}){
+function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true, mode0 = '', del = '', amountLabel = 'Amount (₹)', zero = false, noteLabel = 'Note', noteReq = false}){
   return new Promise(done => {
     const d = document.createElement('dialog'); d.className = 'paydlg';
     d.innerHTML = `<form novalidate><h3>${esc(title)}</h3>
-      ${amount !== undefined ? `<label>Amount (₹)<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(grouped(amount))}"></label>` : ''}
+      ${amount !== undefined ? `<label>${esc(amountLabel)}<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(grouped(amount))}"></label>` : ''}
       ${date ? `<label>${esc(dateLabel)}<input type="date" name="on" value="${esc(date === true ? todayKey : date)}" max="${todayKey}"></label>` : ''}
       ${modes ? `<span class="paydlg-l">Paid how?</span><div class="paydlg-m">${PMODES.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="${k === mode0}">${esc(l)}</button>`).join('')}</div>` : ''}
-      ${note !== undefined ? `<label>Note<input name="nt" value="${esc(note)}"></label>` : ''}
+      ${note !== undefined ? `<label>${esc(noteLabel)}<input name="nt" value="${esc(note)}"></label>` : ''}
       <p class="paydlg-e" role="alert"></p>
       <div class="paydlg-f">${del ? `<button type="button" class="paydlg-del" data-del>${esc(del)}</button>` : ''}<button type="button" data-x>Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
     let mode = PMODES.some(m => m[0] === mode0) ? mode0 : '';
     const end = v => { d.close(); d.remove(); done(v); }, err = t => { d.querySelector('.paydlg-e').textContent = t; }, val = n => ((d.querySelector(`[name="${n}"]`) || {}).value || '').trim();
     d.addEventListener('click', e => { const m = e.target.closest('[data-pm]'); if (m){ mode = m.dataset.pm; d.querySelectorAll('[data-pm]').forEach(x => x.setAttribute('aria-pressed', x === m)); err(''); }
-      else if (e.target.closest('[data-del]')) end({del:true});
+      else if (e.target.closest('[data-del]')){ if (noteReq && !val('nt')) return err(`Enter the ${noteLabel.toLowerCase()}.`); end({del:true, note:val('nt')}); }
       else if (e.target.closest('[data-x]')) end(null); });
     d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
     d.addEventListener('keydown', e => e.stopPropagation());
     d.addEventListener('focusout', e => { if (e.target.name === 'amt') e.target.value = grouped(e.target.value); });
     d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); e.stopPropagation();
       const amt = parseAmt(val('amt')), on = val('on');
-      if (amount !== undefined && !(amt > 0)) return err('Enter the amount, e.g. 6000 or 4500.50.');
+      if (amount !== undefined && !(zero ? val('amt') !== '' && amt >= 0 : amt > 0)) return err('Enter the amount, e.g. 6000 or 4500.50.');
+      if (noteReq && !val('nt')) return err(`Enter the ${noteLabel.toLowerCase()}.`);
       if (date && (!on || on > todayKey)) return err('Pick a date up to today.');
       if (modes && !mode) return err('Choose how it was paid.');
       end({amount:amt, mode, date:on, note:val('nt')}); });
@@ -8693,9 +8797,10 @@ async function payReminders(wpush, q, W){
       if (left.length) wpush('salpay', 'sal-' + pm, 'Payments due', `Pay ${monthLabel(pm)} salary (${whenTxt(due)}): ${left.map(m => fullName(m)).join(', ')}`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'salary', month:pm}}); } catch(e){} } }
   // 4) consultants with fees not yet paid (up to the end of last month)
   { const due = dueFor(pm);
-    if (due <= soon){ const [fees, man, outs] = await Promise.all([q('treatments', W('consultantFee', '>', 0)), ledQ([['kind', '==', 'expense']]), q('ledger', W('kind', '==', 'cpayout'))]);
+    if (due <= soon){ const [fees, man, outs, adj] = await Promise.all([q('treatments', W('consultantFee', '>', 0)), ledQ([['kind', '==', 'expense']]), q('ledger', W('kind', '==', 'cpayout')), q('ledger', W('kind', '==', 'cadjust'))]);
       cl.doctors.filter(c => c.type === 'consultant').forEach(c => { const upto = mEnd(pm);
-        const owed = fees.filter(t => feeOwed(t) && t.doctorId === c.id && t.date <= upto).reduce((s2, t) => s2 + (+t.consultantFee || 0), 0) + paidSum(man.filter(x => x.doctorId === c.id && !x.vendorId && (x.date || '') <= upto)) - paidSum(outs.filter(x => x.doctorId === c.id));
+        // fees up to that month; every payment and "To pay" change counts
+        const owed = consTot({cfeesAll:fees.filter(t => feeOwed(t) && t.date <= upto), cfeeManual:man.filter(x => !x.vendorId && (x.date || '') <= upto), cpay:outs, cadj:adj}, c.id).bal;
         if (owed > 0) wpush('conspay', 'cons-' + c.id + '-' + pm, 'Payments due', `Pay ${c.name} ${inr(owed)} consultant fees up to ${monthLabel(pm)} (${whenTxt(due)})`, {priority:todayKey >= due ? 'high' : 'med', link:{sec:'accounts', tab:'consultants', month:pm}}); }); } }
   // 5) monthly outstanding summary for last month
   { const due = dueFor(pm), xs = unpaid.filter(x => svcMonth(x) === pm);
@@ -8709,7 +8814,8 @@ async function otMerge(docId, items, cats, manualCats){
       const s = await tx.get(ref), cur = (s.exists() && s.data().items) || {}, live = new Set(items.map(i => i.id));
       let ch = false;
       items.forEach(i => { const c = cur[i.id];
-        if (!c){ cur[i.id] = {cat:i.cat, epic:i.epic, title:i.title, day:i.day, priority:i.priority, link:i.link || null, status:'open', createdAt:now}; ch = true; }
+        // a consultant balance can come back (a "To pay" change undone, a payment deleted): its self-closed reminder opens again
+        if (!c || (i.cat === 'conspay' && c.status === 'done' && c.doneHow === 'auto')){ cur[i.id] = {cat:i.cat, epic:i.epic, title:i.title, day:i.day, priority:i.priority, link:i.link || null, status:'open', createdAt:now}; ch = true; }
         else if (c.status === 'open' && (c.title !== i.title || c.day !== i.day || stable(c.link || null) !== stable(i.link || null))){ c.title = i.title; c.day = i.day; c.link = i.link || null; ch = true; } });
       Object.entries(cur).forEach(([id, c]) => {
         if (c.status === 'open' && cats.has(c.cat) && !manualCats.includes(c.cat) && !live.has(id)){ Object.assign(c, {status:'done', doneHow:'auto', doneBy:cloud.uid, doneName:'Done in the clinic', doneAt:now}); ch = true; }

@@ -151,6 +151,7 @@ $('#clBody').addEventListener('input', e => {
    list never changed. Apply the filter and redraw. */
 function asFilterSet(t){ const f = cl.asst.f, k = t.dataset.asf; if (f[k] === t.value) return; f[k] = t.value; document.activeElement.blur(); renderClinic(); }
 $('#clBody').addEventListener('change', async e => {
+  if (e.target.matches && e.target.matches('[data-ccost]')){ clearTimeout(e.target._t); return consSaveCost(e.target, true); }
   const {F} = cloud, t = e.target;
   if (t.id === 'tfType'){ const o = t.selectedOptions[0]; $('#tfCost').value = o && o.value ? o.dataset.cost : ''; }
   if (t.matches('[data-dhf]')){ cl.dhF[t.dataset.dhf] = t.value; return renderClinic(); }
@@ -333,6 +334,9 @@ $('#clBody').addEventListener('click', async e => {
     const cvw = t.closest('[data-cview]'); if (cvw){ cl.acc.cview = cvw.dataset.cview; return renderClinic(); }
     const cdy = t.closest('[data-cday]'); if (cdy){ cl.acc.cday = cdy.dataset.cday; return renderClinic(); }
     const cex = t.closest('[data-cexp]'); if (cex) return consExport(cex.dataset.cexp);
+    const cj = t.closest('[data-cadj]'), cu = t.closest('[data-adjundo]'), fe = t.closest('[data-feeedit]');
+    if ((cj || cu || fe) && canW('accounts')){
+      await once('consfee', () => cj ? consAdjust(cj.dataset.cadj) : cu ? consAdjUndo(cu.dataset.adjundo) : consFeeEdit(fe.dataset.feeedit)); return; }
     const cf = t.closest('[data-cfee]'), cp = t.closest('[data-cpay]');
     if (cf || cp){
       const docId = t.closest('[data-cons]').dataset.cons, nm = dName(docId);
@@ -344,21 +348,21 @@ $('#clBody').addEventListener('click', async e => {
         : {kind:'cpayout', doctorId:docId, amount:amt, date:got.date, mode:got.mode, note:got.note, at:Date.now(), by:cloud.user.email || ''});
       info(cf ? `Fee of ${inr2(amt)} added for ${nm}.` : `Payment of ${inr2(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
     }
-    // a consultant payment (or a fee typed by hand) entered by mistake: change it, or delete it (an audit copy is kept)
+    // a consultant payment entered by mistake: change it, or delete it (an audit copy is kept); fees are edited in consFeeEdit
     const ce = t.closest('[data-cpedit]');
     if (ce && canW('accounts')){
-      const id = ce.dataset.cpedit, x = (cl.acc.d.cpay || []).concat(cl.acc.d.cfeeManual || []).find(y => y.id === id); if (!x) return;
-      const fee = x.kind === 'expense', what = fee ? 'fee' : 'payment', nm = dName(x.doctorId);
-      const got = await payAsk({title:`Edit ${what} · ${nm}`, amount:String(x.amount), date:x.date, dateLabel:fee ? 'Date' : 'Paid on', note:x.note || '', modes:!fee, mode0:x.mode, del:`Delete ${what}`});
+      const id = ce.dataset.cpedit, x = (cl.acc.d.cpay || []).find(y => y.id === id); if (!x) return;
+      const nm = dName(x.doctorId);
+      const got = await payAsk({title:`Edit payment · ${nm}`, amount:String(x.amount), date:x.date, note:x.note || '', mode0:x.mode, del:'Delete payment'});
       if (!got) return;
       if (got.del){
-        if (!await askDlg({title:`Delete this ${what}?`, text:`${inr2(x.amount)} on ${fmtShort(x.date)} · ${nm}. A copy is kept in the audit log.`, ok:'Delete', danger:true})) return;
-        await auditDelete('ledger', id); info(`${fee ? 'Fee' : 'Payment'} deleted. A copy is in the audit log.`);
+        if (!await askDlg({title:'Delete this payment?', text:`${inr2(x.amount)} on ${fmtShort(x.date)} · ${nm}. A copy is kept in the audit log.`, ok:'Delete', danger:true})) return;
+        await auditDelete('ledger', id); info('Payment deleted. A copy is in the audit log.');
       } else {
-        const up = Object.assign({amount:got.amount, date:got.date, note:got.note}, fee ? {} : {mode:got.mode}), ch = {};
+        const up = {amount:got.amount, date:got.date, note:got.note, mode:got.mode}, ch = {};
         Object.keys(up).forEach(k => { const old = k === 'note' ? x.note || '' : x[k]; if (up[k] !== old) ch[k] = [old == null ? '' : old, up[k]]; });
         if (!Object.keys(ch).length) return;
-        await F.updateDoc(cDoc('ledger', id), Object.assign(up, withHist(x, ch))); info(`${fee ? 'Fee' : 'Payment'} updated.`);
+        await F.updateDoc(cDoc('ledger', id), Object.assign(up, withHist(x, ch))); info('Payment updated.');
       }
       cl.acc.key = ''; renderClinic(); clinicSync(true); return;
     }
@@ -533,27 +537,28 @@ document.addEventListener('change', async e => {
 /* a small form for recording money: amount, date, method chips (none pre-chosen, so nothing silently becomes "bank"), note.
    Resolves with {amount, mode, date, note}, or null when closed. */
 const grouped = v => { const n = parseAmt(v); return n > 0 ? n.toLocaleString('en-IN', {maximumFractionDigits:2}) : String(v ?? ''); };     // 12000 → 12,000 (parseAmt reads both)
-function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true, mode0 = '', del = ''}){
+function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true, mode0 = '', del = '', amountLabel = 'Amount (₹)', zero = false, noteLabel = 'Note', noteReq = false}){
   return new Promise(done => {
     const d = document.createElement('dialog'); d.className = 'paydlg';
     d.innerHTML = `<form novalidate><h3>${esc(title)}</h3>
-      ${amount !== undefined ? `<label>Amount (₹)<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(grouped(amount))}"></label>` : ''}
+      ${amount !== undefined ? `<label>${esc(amountLabel)}<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(grouped(amount))}"></label>` : ''}
       ${date ? `<label>${esc(dateLabel)}<input type="date" name="on" value="${esc(date === true ? todayKey : date)}" max="${todayKey}"></label>` : ''}
       ${modes ? `<span class="paydlg-l">Paid how?</span><div class="paydlg-m">${PMODES.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="${k === mode0}">${esc(l)}</button>`).join('')}</div>` : ''}
-      ${note !== undefined ? `<label>Note<input name="nt" value="${esc(note)}"></label>` : ''}
+      ${note !== undefined ? `<label>${esc(noteLabel)}<input name="nt" value="${esc(note)}"></label>` : ''}
       <p class="paydlg-e" role="alert"></p>
       <div class="paydlg-f">${del ? `<button type="button" class="paydlg-del" data-del>${esc(del)}</button>` : ''}<button type="button" data-x>Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
     let mode = PMODES.some(m => m[0] === mode0) ? mode0 : '';
     const end = v => { d.close(); d.remove(); done(v); }, err = t => { d.querySelector('.paydlg-e').textContent = t; }, val = n => ((d.querySelector(`[name="${n}"]`) || {}).value || '').trim();
     d.addEventListener('click', e => { const m = e.target.closest('[data-pm]'); if (m){ mode = m.dataset.pm; d.querySelectorAll('[data-pm]').forEach(x => x.setAttribute('aria-pressed', x === m)); err(''); }
-      else if (e.target.closest('[data-del]')) end({del:true});
+      else if (e.target.closest('[data-del]')){ if (noteReq && !val('nt')) return err(`Enter the ${noteLabel.toLowerCase()}.`); end({del:true, note:val('nt')}); }
       else if (e.target.closest('[data-x]')) end(null); });
     d.addEventListener('cancel', e => { e.preventDefault(); end(null); });
     d.addEventListener('keydown', e => e.stopPropagation());
     d.addEventListener('focusout', e => { if (e.target.name === 'amt') e.target.value = grouped(e.target.value); });
     d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); e.stopPropagation();
       const amt = parseAmt(val('amt')), on = val('on');
-      if (amount !== undefined && !(amt > 0)) return err('Enter the amount, e.g. 6000 or 4500.50.');
+      if (amount !== undefined && !(zero ? val('amt') !== '' && amt >= 0 : amt > 0)) return err('Enter the amount, e.g. 6000 or 4500.50.');
+      if (noteReq && !val('nt')) return err(`Enter the ${noteLabel.toLowerCase()}.`);
       if (date && (!on || on > todayKey)) return err('Pick a date up to today.');
       if (modes && !mode) return err('Choose how it was paid.');
       end({amount:amt, mode, date:on, note:val('nt')}); });
