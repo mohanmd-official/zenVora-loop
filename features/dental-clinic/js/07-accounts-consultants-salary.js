@@ -221,20 +221,20 @@ function accSalary(d){
   const L = rows.map(({a:m, S, paid}) => { const add = paidSum(paid.filter(salManual)), calc = Math.round(S.pay), total = calc + add, pd = paidSum(paid);
     return {m, S, paid, add, total, pd, due:Math.max(0, total - pd)}; });
   const T = L.reduce((t, r) => { t.pay += r.total; t.paid += r.pd; t.due += r.due; return t; }, {pay:0, paid:0, due:0});
-  const cell = (v, cls = '') => `<td class="num${cls}">${Math.round(v) ? inr(v) : '<span class="stat">—</span>'}</td>`;
+  const cell = (v, cls = '') => `<td class="num sb${cls}">${Math.round(v) ? inr(v) : '<span class="stat">—</span>'}</td>`;
   return `<div class="kpis">${kpi('Payable ' + esc(monthLabel(a.month)), inr(T.pay), plural(rows.length, 'staff member'))}${kpi('Paid', inr(T.paid), 'recorded as clinic expenses')}${kpi('Still to pay', inr(T.due), a.month < todayKey.slice(0, 7) ? 'for this month' : 'so far this month', T.due > 0 ? 'neg' : '')}</div>
-    <div class="box"><div class="awrap"><table class="atbl sal-tbl"><thead><tr><th>Staff</th><th class="num">Salary</th><th class="num">OT hours</th><th class="num">Extra days</th>${inc ? '<th class="num">Incentive</th>' : ''}<th class="num">Added</th><th class="num">Total</th><th></th></tr></thead><tbody>
+    <div class="box"><div class="awrap"><table class="atbl sal-tbl"><thead><tr><th>Staff</th><th class="num sb">Salary</th><th class="num sb">OT hours</th><th class="num sb">Extra days</th>${inc ? '<th class="num sb">Incentive</th>' : ''}<th class="num sb">Added</th><th class="num">Total</th><th class="sal-st">Status</th></tr></thead><tbody>
     ${L.map(({m, S, paid, add, total, pd, due}) => {
       const sub = [+S.c.salary ? inr(S.c.salary) + '/month' : '<span class="neg">salary not set</span>', S.noAtt ? 'attendance not required' : `leave ${Math.round(S.balance * 100) / 100}/${S.allowed}`, S.absent ? 'no days present' : '', S.lop ? `${Math.round(S.lop * 100) / 100} short day${S.lop > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
       const ded = S.absent ? 0 : (S.lopAmt || 0) + (S.shAmt || 0);
-      return `<tr data-sal="${esc(m.uid)}"><td>${w ? `<button class="salname" data-saladd title="Add an amount for ${esc(fullName(m))}">${esc(fullName(m))}</button>` : `<b>${esc(fullName(m))}</b>`}<span class="sub2">${sub}</span></td>
-        <td class="num">${inr(S.salary || 0)}${Math.round(ded) ? `<span class="sub2 neg">−${inr(ded)} short</span>` : ''}</td>
-        <td class="num">${Math.round(S.otHrPay || 0) ? `${inr(S.otHrPay)}<span class="sub2">${hrs(S.OT || 0)} h</span>` : '<span class="stat">—</span>'}</td>
-        <td class="num">${Math.round(S.otDayPay || 0) ? `${inr(S.otDayPay)}<span class="sub2">${Math.round((S.otDays || 0) * 100) / 100} day${S.otDays === 1 ? '' : 's'}</span>` : '<span class="stat">—</span>'}</td>
-        ${inc ? cell(S.inc || 0) : ''}${cell(add)}<td class="num"><b>${inr(total)}</b>${pd ? `<span class="sub2">Paid ${inr(pd)}</span>` : ''}</td>
-        <td class="nowrap"><div class="uact">${w && due > 0 ? `<button class="primary sm" data-salpay="${due}" title="Pay ${inr(due)}">Pay ${inr(due)}</button>` : ''}${w ? `<button class="linkb" data-saladd title="Add an amount by hand (new joiner, extra amount…)">+ Add</button>` : ''}${w && paid.length ? `<button class="linkb" data-salundo="${esc(paid.map(x => x.id).join(','))}" title="Remove the payment entries">Undo</button>` : ''}</div></td></tr>`; }).join('') || '<tr><td colspan="8" class="stat">No staff yet.</td></tr>'}
+      return `<tr data-sal="${esc(m.uid)}"><td><b>${esc(fullName(m))}</b><span class="sub2">${sub}</span></td>
+        <td class="num sb">${inr(S.salary || 0)}${Math.round(ded) ? `<span class="sub2 neg">−${inr(ded)} short</span>` : ''}</td>
+        <td class="num sb">${Math.round(S.otHrPay || 0) ? `${inr(S.otHrPay)}<span class="sub2">${hrs(S.OT || 0)} h</span>` : '<span class="stat">—</span>'}</td>
+        <td class="num sb">${Math.round(S.otDayPay || 0) ? `${inr(S.otDayPay)}<span class="sub2">${Math.round((S.otDays || 0) * 100) / 100} day${S.otDays === 1 ? '' : 's'}</span>` : '<span class="stat">—</span>'}</td>
+        ${inc ? cell(S.inc || 0) : ''}${cell(add)}<td class="num"><b>${inr(total)}</b></td>
+        <td class="sal-st">${pd && !due ? '<span class="upill on">Paid</span>' : due && pd ? `<span class="stat">${inr(due)} left</span>` : ''}${w ? `<button class="sm${due > 0 ? ' primary' : ''}" data-salupd="${due}"${pd && !due ? ' disabled title="Fully paid. Use ✎ to change a payment."' : ''}>Update</button><button class="iconb" data-saledit aria-label="Edit ${esc(fullName(m))}'s payments" title="Edit payments"${paid.length ? '' : ' disabled'}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="8" class="stat">No staff yet.</td></tr>'}
     </tbody></table></div></div>
-    <p class="stat">${a.month < PAY().NEW_RULES_FROM ? '<b>Calculated with the old rules (before Dec 2026).</b> ' : ''}Total = salary (after short days${a.month < PAY().NEW_RULES_FROM ? '' : ' and short hours'}) + OT hours + extra days (unused leave)${inc ? ' + assist incentive' : ''} + amounts added by hand. The calculation for each person is in Attendance → Team.</p>`;
+    <p class="stat">${a.month < PAY().NEW_RULES_FROM ? '<b>Calculated with the old rules (before Dec 2026).</b> ' : ''}Total = salary (after short days${a.month < PAY().NEW_RULES_FROM ? '' : ' and short hours'}) + OT hours + extra days (unused leave)${inc ? ' + assist incentive' : ''} + amounts added by hand. <b>Update</b> records a payment (or an amount added by hand); ✎ edits or deletes a payment.</p>`;
 }
 // a salary entry added by hand with + Add. The first + Add entries (25 Dec 2026, before this flag) are told apart by their note;
 // anything older is a normal salary payment, whatever its note
@@ -245,4 +245,44 @@ function consOverdue(d, id){
   const mine = L => (L || []).filter(x => x.doctorId === id), old = x => (x.date || '').slice(0, 7) <= last;
   const fees = mine(d.cfeesAll).filter(old).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(mine(d.cfeeManual).filter(old));
   return Math.max(0, Math.min(consTot(d, id).bal, r2(fees + paidSum(mine(d.cadj)) - paidSum(mine(d.cpay)))));
+}
+/* ✎: one person's payments for the month, each with Edit (amount, date, mode, note) and Delete (with a reason, audit copy kept) */
+function salSheet(uid){
+  const a = cl.acc, r = (a.d && a.d.staff || []).find(x => x.a.uid === uid); if (!r) return;
+  const {a:m, paid} = r, dl = document.createElement('dialog'); dl.className = 'paydlg salsheet';
+  dl.innerHTML = `<div class="ss-h"><div><h3>${esc(fullName(m))}</h3><span class="stat">Payments · ${esc(monthLabel(a.month))}</span></div><button class="iconx" data-x aria-label="Close">✕</button></div>
+    ${paid.slice().sort((x, y) => String(y.date).localeCompare(String(x.date))).map(x => `<div class="ss-ln"><span>${esc(fmtShort(x.date))} · ${esc(modeName(x.mode))}<span class="sub2">${esc(x.note || '')}</span></span><b>${inr2(x.amount)}</b><button class="linkb" data-ed="${esc(x.id)}">Edit</button></div>`).join('') || '<p class="stat">No payments yet.</p>'}`;
+  const end = () => { dl.close(); dl.remove(); };
+  dl.addEventListener('cancel', e => { e.preventDefault(); end(); });
+  dl.addEventListener('click', e => { if (e.target === dl || e.target.closest('[data-x]')) return end();
+    const ed = e.target.closest('[data-ed]'); if (ed){ end(); salEdit(paid.find(y => y.id === ed.dataset.ed), m); } });
+  document.body.appendChild(dl); dl.showModal();
+}
+async function salEdit(x, m){
+  if (!x) return;
+  const {F} = cloud, got = await payAsk({title:`Edit payment · ${fullName(m)}`, amount:String(x.amount), date:x.paidDate || x.date, mode0:x.mode, note:x.note || '', noteLabel:'Note / reason', del:'Delete payment'}); if (!got) return;
+  if (got.del){
+    const why = await askDlg({title:'Delete this payment?', text:`${inr2(x.amount)} on ${fmtShort(x.paidDate || x.date)} · ${fullName(m)}. A copy is kept in the audit log.`, input:'Reason', ok:'Delete', danger:true});
+    if (!why || !String(why).trim()) return why === null ? null : info('Enter a reason to delete the payment.');
+    await auditDelete('ledger', x.id, {deleted:true, why:String(why).trim()}); info('Payment deleted. A copy is in the audit log.'); cl.acc.key = ''; return renderClinic();
+  }
+  const up = {amount:got.amount, date:got.date, paidDate:got.date, mode:got.mode, note:got.note}, ch = {};
+  Object.keys(up).forEach(k => { const old = k === 'paidDate' ? x.paidDate || x.date : x[k] ?? ''; if (up[k] !== old) ch[k] = [old, up[k]]; });
+  if (!Object.keys(ch).length) return;
+  const nx = Object.assign({}, x, up), b = F.writeBatch(cloud.fs);
+  b.update(cDoc('ledger', x.id), Object.assign(up, withHist(x, ch)));
+  if (cashSalary(nx)) mirrorInto(b, x.id, nx); else if (cashSalary(x)) b.delete(cDoc('ledger', 'co-' + x.id));      // the tally's nameless cash copy follows
+  await b.commit(); accDirty(); info('Payment updated.'); cl.acc.key = ''; renderClinic();
+}
+/* Update: the balance for the month when there is one, else an amount added by hand (a new joiner, an extra amount); always with the date paid */
+async function salPay(uid, due){
+  const {F} = cloud, a = cl.acc, r = (a.d && a.d.staff || []).find(x => x.a.uid === uid); if (!r) return;
+  const add = !(+due > 0);
+  const got = await payAsk(add ? {title:`Add amount · ${fullName(r.a)} · ${monthLabel(a.month)}`, amount:'', date:true, note:'', noteLabel:'What for (e.g. joined on 20th, festival bonus)', noteReq:true}
+    : {title:`Salary · ${fullName(r.a)} · ${monthLabel(a.month)}`, amount:String(due), date:true}); if (!got) return;
+  const amt = got.amount, ref = F.doc(cCol('ledger'));
+  const sx = {kind:'expense', category:'Staff salary', staffUid:uid, staffName:fullName(r.a), salMonth:a.month, serviceMonth:a.month, dueDate:dueFor(a.month), amount:amt, date:got.date, paidDate:got.date, mode:got.mode, paid:true, paidAt:Date.now(),
+    note:add ? `${String(got.note || '').trim()} · ${fullName(r.a)}` : `Salary ${monthLabel(a.month)} · ${fullName(r.a)}`, manual:add, at:Date.now(), by:cloud.user.email || ''};
+  const b = F.writeBatch(cloud.fs); b.set(ref, sx); mirrorInto(b, ref.id, sx); await b.commit(); accDirty();
+  info(`${inr2(amt)} salary to ${fullName(r.a)} recorded for ${fmtShort(got.date)}.`); a.key = ''; renderClinic();
 }

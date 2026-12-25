@@ -91,3 +91,12 @@
 .salname{background:none;border:0;padding:0;font:inherit;font-weight:600;color:inherit;cursor:pointer;text-align:left}.salname:hover{color:var(--accent)}
 @media (max-width:560px){.cons-tbl th,.cons-tbl td{padding:9px 5px;font-size:12.5px}.cons-tbl th{font-size:10.5px;letter-spacing:.02em}.cons-tbl td .sub2{font-size:11px}.cons-tbl th:first-child,.cons-tbl td:first-child{padding-left:8px}}
 @media (max-width:560px){.cons-tbl th,.cons-tbl td:first-child,.cons-tbl td .sub2{white-space:normal}.cons-tbl th.num{width:22%}}
+.sal-st{text-align:right;white-space:nowrap;width:1%}.sal-st .upill{margin-right:4px}
+.salsheet{width:min(460px,94vw)}.ss-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}.ss-h>div{flex:1}.ss-h h3{margin:0}.iconx{background:none;border:0;font-size:16px;color:var(--muted);cursor:pointer;padding:4px 6px}
+.ss-box{background:var(--panel);border-radius:14px;padding:4px 14px;margin-bottom:14px}.ss-ln{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.ss-ln:last-child{border-bottom:0}.ss-ln>span{flex:1;min-width:0}
+.ss-tot{font-weight:600;font-size:15px}.salsheet h4{margin:4px 0 2px;font-size:14px}.ss-rm{color:var(--high)}.ss-f{display:flex;align-items:center;gap:8px;margin-top:16px}.ss-f .stat{flex:1}
+.sal-st button.sm{margin-left:8px}.sal-st button.sm:disabled{opacity:.45;cursor:default}.iconb{background:none;border:1px solid var(--line);border-radius:999px;width:32px;height:32px;display:inline-grid;place-items:center;margin-left:6px;color:var(--ink);cursor:pointer;vertical-align:middle}.iconb:disabled{opacity:.35;cursor:default}.iconb:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.ss-ln .sub2{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+@media (max-width:640px){.sal-tbl .sb{display:none}.sal-tbl td:first-child{white-space:normal}.sal-tbl th.sal-st{text-align:right}}
+@media (max-width:640px){.sal-st .upill,.sal-st .stat{display:none}.sal-st button.sm{padding:6px 12px;margin-left:0}.sal-tbl td,.sal-tbl th{padding-left:6px;padding-right:6px}}
+@media (max-width:640px){.sal-st button.sm{padding:5px 10px;font-size:12.5px}.sal-st .iconb{width:30px;height:30px;margin-left:4px}.sal-tbl td:last-child,.sal-tbl th:last-child{padding-right:2px}}

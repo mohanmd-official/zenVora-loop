@@ -395,14 +395,8 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-vcancel]')){ cl.acc.venAdd = false; cl.acc.venEdit = null; return renderClinic(); }
     if (t.closest('[data-vfilter]')){ cl.acc.vf = t.closest('[data-ven]').dataset.ven; return renderClinic(); }
     const td = t.closest('[data-td]'); if (td){ const n = +td.dataset.td, d0 = cl.acc.tday || todayKey; cl.acc.tday = n ? shiftDay(d0, n) : todayKey; if (cl.acc.tday > todayKey) cl.acc.tday = todayKey; return renderClinic(); }
-    const sp = t.closest('[data-salpay],[data-saladd]'); if (sp){ const uid = t.closest('[data-sal]').dataset.sal, r = (cl.acc.d.staff || []).find(x => x.a.uid === uid); if (!r) return;
-      const add = sp.hasAttribute('data-saladd');      // an amount typed by hand: a new joiner, an extra amount …
-      const got = await payAsk(add ? {title:`Add salary · ${fullName(r.a)} · ${monthLabel(cl.acc.month)}`, amount:'', note:'', noteLabel:'What for (e.g. joined on 20th, festival bonus)', noteReq:true}
-        : {title:`Salary · ${fullName(r.a)} · ${monthLabel(cl.acc.month)}`, amount:sp.dataset.salpay}); if (!got) return;
-      const amt = got.amount;
-      const ref = F.doc(cCol('ledger')), sx = {kind:'expense', category:'Staff salary', staffUid:uid, staffName:fullName(r.a), salMonth:cl.acc.month, serviceMonth:cl.acc.month, dueDate:dueFor(cl.acc.month), amount:amt, date:todayKey, paidDate:todayKey, mode:got.mode, paid:true, paidAt:Date.now(), note:add ? `${String(got.note || '').trim()} · ${fullName(r.a)}` : `Salary ${monthLabel(cl.acc.month)} · ${fullName(r.a)}`, manual:add, at:Date.now(), by:cloud.user.email || ''};
-      const b = F.writeBatch(cloud.fs); b.set(ref, sx); mirrorInto(b, ref.id, sx); await b.commit();
-      info(`${inr2(amt)} salary to ${fullName(r.a)} recorded as a clinic expense.`); cl.acc.key = ''; return renderClinic(); }
+    const sp = t.closest('[data-salupd]'); if (sp){ if (sp.disabled) return; return salPay(t.closest('[data-sal]').dataset.sal, sp.dataset.salupd); }
+    const se = t.closest('[data-saledit]'); if (se){ if (se.disabled) return; return salSheet(t.closest('[data-sal]').dataset.sal); }
     const su = t.closest('[data-salundo]'); if (su){ if (!confirm('Remove the salary payment entry?')) return; for (const id of su.dataset.salundo.split(',')) await auditDelete('ledger', id); cl.acc.key = ''; return renderClinic(); }
     if (t.closest('#efClear')){ cl.acc.ef = {}; cl.clear = true; return renderClinic(); }
     if (t.closest('#exAddBtn')){ cl.acc.exAdd = !cl.acc.exAdd; if (!cl.acc.exAdd) cl.acc.pre = null; return renderClinic(); }
