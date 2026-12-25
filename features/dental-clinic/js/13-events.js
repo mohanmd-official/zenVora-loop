@@ -340,12 +340,12 @@ $('#clBody').addEventListener('click', async e => {
     const cf = t.closest('[data-cfee]'), cp = t.closest('[data-cpay]');
     if (cf || cp){
       const docId = t.closest('[data-cons]').dataset.cons, nm = dName(docId);
-      const got = await payAsk(cf ? {title:`Consultant fee for ${nm}`, amount:'', date:true, dateLabel:'Date', note:'', modes:false} : {title:`Payment to ${nm}`, amount:cp.dataset.bal > 0 ? cp.dataset.bal : '', date:true, note:`Payment · ${monthLabel(todayKey.slice(0, 7))}`});
+      const got = await payAsk(cf ? {title:`Consultant fee for ${nm}`, amount:'', date:true, dateLabel:'Date', note:'', modes:false} : {title:`Payment to ${nm}`, amount:cp.dataset.bal > 0 ? cp.dataset.bal : '', date:true, month:cl.acc.month, note:''});
       if (!got) return;
       const amt = got.amount;
       // a fee is only owed (no payment mode: the cash drawer is not touched); a payment records how it was paid
       await F.addDoc(cCol('ledger'), cf ? {kind:'expense', category:'Consultant fees', doctorId:docId, amount:amt, date:got.date, mode:'', note:got.note, at:Date.now(), by:cloud.user.email || ''}
-        : {kind:'cpayout', doctorId:docId, amount:amt, date:got.date, mode:got.mode, note:got.note, at:Date.now(), by:cloud.user.email || ''});
+        : {kind:'cpayout', doctorId:docId, amount:amt, date:got.date, serviceMonth:got.month, mode:got.mode, note:got.note || `Payment · ${monthLabel(got.month)}`, at:Date.now(), by:cloud.user.email || ''});
       info(cf ? `Fee of ${inr2(amt)} added for ${nm}.` : `Payment of ${inr2(amt)} to ${nm} recorded.`); cl.acc.key = ''; renderClinic();
     }
     // a consultant payment entered by mistake: change it, or delete it (an audit copy is kept); fees are edited in consFeeEdit
@@ -353,13 +353,13 @@ $('#clBody').addEventListener('click', async e => {
     if (ce && canW('accounts')){
       const id = ce.dataset.cpedit, x = (cl.acc.d.cpay || []).find(y => y.id === id); if (!x) return;
       const nm = dName(x.doctorId);
-      const got = await payAsk({title:`Edit payment · ${nm}`, amount:String(x.amount), date:x.date, note:x.note || '', mode0:x.mode, del:'Delete payment'});
+      const got = await payAsk({title:`Edit payment · ${nm}`, amount:String(x.amount), date:x.date, month:svcMonth(x), note:x.note || '', mode0:x.mode, del:'Delete payment'});
       if (!got) return;
       if (got.del){
         if (!await askDlg({title:'Delete this payment?', text:`${inr2(x.amount)} on ${fmtShort(x.date)} · ${nm}. A copy is kept in the audit log.`, ok:'Delete', danger:true})) return;
         await auditDelete('ledger', id); info('Payment deleted. A copy is in the audit log.');
       } else {
-        const up = {amount:got.amount, date:got.date, note:got.note, mode:got.mode}, ch = {};
+        const up = {amount:got.amount, date:got.date, serviceMonth:got.month, note:got.note, mode:got.mode}, ch = {};
         Object.keys(up).forEach(k => { const old = k === 'note' ? x.note || '' : x[k]; if (up[k] !== old) ch[k] = [old == null ? '' : old, up[k]]; });
         if (!Object.keys(ch).length) return;
         await F.updateDoc(cDoc('ledger', id), Object.assign(up, withHist(x, ch))); info('Payment updated.');
@@ -539,11 +539,12 @@ document.addEventListener('change', async e => {
 /* a small form for recording money: amount, date, method chips (none pre-chosen, so nothing silently becomes "bank"), note.
    Resolves with {amount, mode, date, note}, or null when closed. */
 const grouped = v => { const n = parseAmt(v); return n > 0 ? n.toLocaleString('en-IN', {maximumFractionDigits:2}) : String(v ?? ''); };     // 12000 → 12,000 (parseAmt reads both)
-function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true, mode0 = '', del = '', amountLabel = 'Amount (₹)', zero = false, noteLabel = 'Note', noteReq = false}){
+function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true, mode0 = '', del = '', amountLabel = 'Amount (₹)', zero = false, noteLabel = 'Note', noteReq = false, month}){
   return new Promise(done => {
     const d = document.createElement('dialog'); d.className = 'paydlg';
     d.innerHTML = `<form novalidate><h3>${esc(title)}</h3>
       ${amount !== undefined ? `<label>${esc(amountLabel)}<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(grouped(amount))}"></label>` : ''}
+      ${month ? `<label>For month<input type="month" name="mo" value="${esc(month)}" max="${todayKey.slice(0, 7)}"></label>` : ''}
       ${date ? `<label>${esc(dateLabel)}<input type="date" name="on" value="${esc(date === true ? todayKey : date)}" max="${todayKey}"></label>` : ''}
       ${modes ? `<span class="paydlg-l">Paid how?</span><div class="paydlg-m">${PMODES.map(([k, l]) => `<button type="button" data-pm="${k}" aria-pressed="${k === mode0}">${esc(l)}</button>`).join('')}</div>` : ''}
       ${note !== undefined ? `<label>${esc(noteLabel)}<input name="nt" value="${esc(note)}"></label>` : ''}
@@ -563,7 +564,8 @@ function payAsk({title, amount, date, dateLabel = 'Paid on', note, modes = true,
       if (noteReq && !val('nt')) return err(`Enter the ${noteLabel.toLowerCase()}.`);
       if (date && (!on || on > todayKey)) return err('Pick a date up to today.');
       if (modes && !mode) return err('Choose how it was paid.');
-      end({amount:amt, mode, date:on, note:val('nt')}); });
+      if (month && !/^\d{4}-\d{2}$/.test(val('mo'))) return err('Pick the month this payment is for.');
+      end({amount:amt, mode, date:on, note:val('nt'), month:month ? val('mo') : undefined}); });
     document.body.appendChild(d); d.showModal();
   });
 }

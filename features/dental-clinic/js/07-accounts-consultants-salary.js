@@ -5,7 +5,7 @@ function accConsultants(d){
   if (!sel) return '<div class="box"><p class="stat">No consultant doctors. Add them in Clinic setup with type Consultant.</p></div>';
   const list = d.fees.filter(t => t.doctorId === sel && inM(t)).map(t => ({date:t.date, what:`${t.typeName}${t.tooth ? ' (' + t.tooth + ')' : ''}`, patient:t.patientName, amt:+t.consultantFee || 0, kind:'Fee'}))
     .concat(d.led.filter(x => x.kind === 'expense' && x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Fee', patient:x.patientName || '', amt:+x.amount, kind:'Fee'})))
-    .concat(d.cpay.filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:x.note || 'Payment', patient:'', amt:-x.amount, kind:'Paid'})))
+    .concat(d.cpay.filter(x => x.doctorId === sel && svcMonth(x) === cl.acc.month).map(x => ({date:x.date, what:x.note || 'Payment', patient:'', amt:-x.amount, kind:'Paid'})))
     .concat((d.cadj || []).filter(x => x.doctorId === sel && inM(x)).map(x => ({date:x.date, what:`${adjWhat(x)} · ${x.note || ''}`, patient:'', amt:+x.amount, kind:'Change'}))).sort((x, y) => String(y.date).localeCompare(String(x.date)));
   return `${consGrid(d, sel)}
     ${consVisits(d, sel)}
@@ -22,9 +22,9 @@ function consGrid(d, sel){
   const toPay = bal => bal < 0 ? `<span class="stat">${inr(-bal)} paid ahead</span>` : `<b class="${bal > 0 ? 'neg' : ''}">${inr(bal)}</b>`;
   const MT = {f:0, p:0};
   const rows = cl.doctors.filter(x => x.type === 'consultant').map(c => {
-    const feesM = d.fees.filter(t => t.doctorId === c.id && inM(t)).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === c.id && inM(x))), paidM = paidSum((d.cpay || []).filter(x => x.doctorId === c.id && inM(x)));
+    const feesM = d.fees.filter(t => t.doctorId === c.id && inM(t)).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(d.led.filter(x => x.kind === 'expense' && x.doctorId === c.id && inM(x))), paidM = paidSum((d.cpay || []).filter(x => x.doctorId === c.id && svcMonth(x) === a.month));      // paid FOR this month, whenever it was paid
     MT.f += feesM; MT.p += paidM;
-    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === sel ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${paidM ? inr(paidM) : '<span class="stat">—</span>'}</td><td class="num">${toPay(consTot(d, c.id).bal)}</td></tr>`; }).join('');
+    return `<tr data-cons="${esc(c.id)}" class="clk${c.id === sel ? ' sel' : ''}"><td><b>${esc(c.name)}</b><span class="sub2">${esc(c.specialty || 'Consultant')}${c.phone ? ' · ' + esc(c.phone) : ''}</span></td><td class="num">${inr(feesM)}</td><td class="num">${paidM ? inr(paidM) : '<span class="stat">—</span>'}</td><td class="num">${toPay(consTot(d, c.id).bal)}${(o => o > 0 ? `<span class="sub2 neg">${inr(o)} overdue</span>` : '')(consOverdue(d, c.id))}</td></tr>`; }).join('');
   const T = consTot(d, sel), newest = L => (L || []).filter(x => x.doctorId === sel).sort((x, y) => String(y.date).localeCompare(String(x.date)) || (y.at || y.createdAt || 0) - (x.at || x.createdAt || 0));
   const row = (title, sub, amt, btn) => `<div class="cp-row"><span><b>${esc(title)}</b><span class="sub2">${esc(sub || '')}</span></span><b>${amt}</b>${w ? btn : ''}</div>`;
   // every fee: from a treatment, a visit's cost, or typed by hand
@@ -36,7 +36,7 @@ function consGrid(d, sel){
         ${w ? `<div class="uact" data-cons="${esc(sel)}"><button data-cfee>+ Fee</button><button class="primary" data-cpay data-bal="${Math.max(0, T.bal)}">Pay</button></div>` : ''}</div>
       <div class="cp-due"><span class="stat">To pay</span><b class="${T.bal > 0 ? 'neg' : ''}">${T.bal < 0 ? `${inr(-T.bal)} paid ahead` : inr(T.bal)}</b><span class="sp"></span>${w ? `<button data-cadj="${esc(sel)}">Change to pay</button>` : ''}</div>
       <h4>Fees${fees.length ? ` (${fees.length})` : ''}</h4>${fees.map(x => row(`${fmtShort(x.date)} · ${x.who || '—'}`, x.what, inr2(x.amt), `<button class="linkb" data-feeedit="${esc(x.key)}" aria-label="Edit this fee">Edit</button>`)).join('') || '<p class="stat">No fees.</p>'}
-      <h4>Payments</h4>${pays.map(x => row(`${fmtShort(x.date)} · ${modeName(x.mode)}`, x.note, inr2(x.amount), `<button class="linkb" data-cpedit="${esc(x.id)}" aria-label="Edit this payment">Edit</button>`)).join('') || '<p class="stat">No payments yet.</p>'}
+      <h4>Payments</h4>${pays.map(x => row(`${fmtShort(x.date)} · ${modeName(x.mode)}${svcMonth(x) !== (x.date || '').slice(0, 7) ? ' · for ' + parseDay(svcMonth(x) + '-01').toLocaleDateString([], {month:'short', year:'numeric'}) : ''}`, x.note, inr2(x.amount), `<button class="linkb" data-cpedit="${esc(x.id)}" aria-label="Edit this payment">Edit</button>`)).join('') || '<p class="stat">No payments yet.</p>'}
       ${adj.length ? `<h4>To pay changes</h4>${adj.map((x, i) => row(i ? fmtShort(x.date) : `${fmtShort(x.date)} · ${adjWhat(x)}`, x.note, signed(+x.amount), i ? '<button class="linkb cp-ghost" disabled aria-hidden="true">Undo</button>' : `<button class="linkb" data-adjundo="${esc(x.id)}" aria-label="Undo this change">Undo</button>`)).join('')}` : ''}</div></div>`;
 }
 const consReload = () => { cl.acc.key = ''; renderClinic(); clinicSync(true); };
@@ -239,3 +239,10 @@ function accSalary(d){
 // a salary entry added by hand with + Add. The first + Add entries (25 Dec 2026, before this flag) are told apart by their note;
 // anything older is a normal salary payment, whatever its note
 const salManual = x => !!x.manual || ((x.at || 0) >= 1798200000000 && !/^Salary /.test(x.note || ''));
+/* overdue: fees of months whose due date (the 15th of the next month) has passed, less everything paid and the To pay changes */
+function consOverdue(d, id){
+  const last = todayKey > dueFor(mShift(todayKey.slice(0, 7), -1)) ? mShift(todayKey.slice(0, 7), -1) : mShift(todayKey.slice(0, 7), -2);
+  const mine = L => (L || []).filter(x => x.doctorId === id), old = x => (x.date || '').slice(0, 7) <= last;
+  const fees = mine(d.cfeesAll).filter(old).reduce((s, t) => s + (+t.consultantFee || 0), 0) + paidSum(mine(d.cfeeManual).filter(old));
+  return Math.max(0, Math.min(consTot(d, id).bal, r2(fees + paidSum(mine(d.cadj)) - paidSum(mine(d.cpay)))));
+}
