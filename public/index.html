@@ -5836,7 +5836,7 @@ ZL.add({
     click(e){ const pb = e.target.closest('#punchBtn'); if (pb){ punch(pb.dataset.t, pb); return true; } },
   },
   // Organization → People: work timing, Proxy attendance
-  person:{sec:'Attendance',                          // its own section in the Add / Edit person pop-up
+  person:{get sec(){ return payOn() && canPayAtt() ? 'Shift & salary' : 'Attendance'; },   // its own section in the Add / Edit person pop-up
     addHtml:() => feat('attendance') ? `<div class="og-two">${wtFields('paW', attCfg(null))}</div>` : '',
     editHtml:m => feat('attendance') ? `<label class="og-sw"><span><b>Attendance required</b><span class="stat">Off: they don't check in and are never marked absent</span></span><input type="checkbox" id="peAttReq"${attRequired(m) ? ' checked' : ''}></label>
       ${noLogin(m) ? '' : `<label class="og-sw"><span><b>Proxy attendance</b><span class="stat">Can check others in and out, and raise their requests</span></span><input type="checkbox" id="peProxy"${m.attProxy ? ' checked' : ''}></label>`}
