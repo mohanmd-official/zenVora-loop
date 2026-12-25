@@ -1379,6 +1379,7 @@ button.ap-hl{display:flex;align-items:flex-start}
 .cp-row .cp-ghost{visibility:hidden}
 .paydlg-del{color:var(--high);margin-right:auto}
 @media (max-width:760px){.xtbl .x-w .sub2{white-space:normal;overflow-wrap:anywhere}}
+.salname{background:none;border:0;padding:0;font:inherit;font-weight:600;color:inherit;cursor:pointer;text-align:left}.salname:hover{color:var(--accent)}
 /* ---------- toasts ---------- */
 .toasts{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:40;width:min(340px,calc(100% - 24px))}
 .toast{background:var(--paper);border-left:4px solid var(--prog);border-radius:10px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.25);animation:slide .25s ease-out}
@@ -7287,9 +7288,9 @@ function accSalary(d){
     <div class="box salbox">
     ${rows.map(({a:m, S, paid}) => { const pd = paidSum(paid), due = Math.max(0, Math.round(S.pay) - pd), plus = S.extra + (feat('clinic') ? S.inc || 0 : 0), minus = S.absent ? 0 : S.lopAmt + S.shAmt;
       const sub = [+S.c.salary ? inr(S.c.salary) + '/month' : '<span class="neg">salary not set</span>', S.noAtt ? 'attendance not required' : `leave ${Math.round(S.balance * 100) / 100}/${S.allowed}`, S.absent ? 'no days present' : '', S.lop ? `${Math.round(S.lop * 100) / 100} short day${S.lop > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
-      return `<div class="salrow" data-sal="${esc(m.uid)}"><span class="uav">${initial(fullName(m))}</span><div class="salwho"><b>${esc(fullName(m))}</b><span class="sub2">${sub}</span></div>
+      return `<div class="salrow" data-sal="${esc(m.uid)}"><span class="uav">${initial(fullName(m))}</span><div class="salwho">${w ? `<button class="salname" data-saladd title="Add a salary payment for ${esc(fullName(m))}">${esc(fullName(m))}</button>` : `<b>${esc(fullName(m))}</b>`}<span class="sub2">${sub}</span></div>
         <div class="saladj">${Math.round(plus) ? `<span class="ot">+${inr(plus)}</span>` : ''}${Math.round(minus) ? `<span class="neg">−${inr(minus)}</span>` : ''}</div>
-        <div class="salpaid"><b>${inr(S.pay)}</b>${pd ? `<span class="upill on">Paid ${inr(pd)}</span>` : ''}${w && due > 0 ? `<button class="salpay" data-salpay="${due}" title="Pay ${inr(due)}">${pd ? 'Pay ' + inr(due) : 'Pay'}</button>` : ''}${w && paid.length ? `<button class="linkb" data-salundo="${esc(paid.map(x => x.id).join(','))}" title="Remove the payment entry">Undo</button>` : ''}</div></div>`; }).join('') || '<p class="stat">No staff yet.</p>'}
+        <div class="salpaid"><b>${inr(S.pay)}</b>${pd ? `<span class="upill on">Paid ${inr(pd)}</span>` : ''}${w && due > 0 ? `<button class="salpay" data-salpay="${due}" title="Pay ${inr(due)}">${pd ? 'Pay ' + inr(due) : 'Pay'}</button>` : w ? `<button class="linkb" data-saladd title="Add an amount by hand (new joiner, extra amount…)">+ Add</button>` : ''}${w && paid.length ? `<button class="linkb" data-salundo="${esc(paid.map(x => x.id).join(','))}" title="Remove the payment entry">Undo</button>` : ''}</div></div>`; }).join('') || '<p class="stat">No staff yet.</p>'}
     </div>
     <p class="stat">${a.month < PAY().NEW_RULES_FROM ? `<b>Calculated with the old rules (before Dec 2026).</b> Payable = salary − leave deducted + unused leave + overtime` : `Payable = salary${a.month < todayKey.slice(0, 7) ? '' : ' so far'} − short days − short hours + OT hours + unused leave (paid at month end)`}${feat('clinic') ? ' + assist incentives' : ''}. The calculation for each person is in Attendance → Team. <b>Pay</b> records the salary as a clinic expense (category "Staff salary").</p>`;
 }
@@ -8291,10 +8292,12 @@ $('#clBody').addEventListener('click', async e => {
     if (t.closest('[data-vcancel]')){ cl.acc.venAdd = false; cl.acc.venEdit = null; return renderClinic(); }
     if (t.closest('[data-vfilter]')){ cl.acc.vf = t.closest('[data-ven]').dataset.ven; return renderClinic(); }
     const td = t.closest('[data-td]'); if (td){ const n = +td.dataset.td, d0 = cl.acc.tday || todayKey; cl.acc.tday = n ? shiftDay(d0, n) : todayKey; if (cl.acc.tday > todayKey) cl.acc.tday = todayKey; return renderClinic(); }
-    const sp = t.closest('[data-salpay]'); if (sp){ const uid = t.closest('[data-sal]').dataset.sal, r = (cl.acc.d.staff || []).find(x => x.a.uid === uid); if (!r) return;
-      const got = await payAsk({title:`Salary · ${fullName(r.a)} · ${monthLabel(cl.acc.month)}`, amount:sp.dataset.salpay}); if (!got) return;
+    const sp = t.closest('[data-salpay],[data-saladd]'); if (sp){ const uid = t.closest('[data-sal]').dataset.sal, r = (cl.acc.d.staff || []).find(x => x.a.uid === uid); if (!r) return;
+      const add = sp.hasAttribute('data-saladd');      // an amount typed by hand: a new joiner, an extra amount …
+      const got = await payAsk(add ? {title:`Add salary · ${fullName(r.a)} · ${monthLabel(cl.acc.month)}`, amount:'', note:'', noteLabel:'What for (e.g. joined on 20th, festival bonus)', noteReq:true}
+        : {title:`Salary · ${fullName(r.a)} · ${monthLabel(cl.acc.month)}`, amount:sp.dataset.salpay}); if (!got) return;
       const amt = got.amount;
-      const ref = F.doc(cCol('ledger')), sx = {kind:'expense', category:'Staff salary', staffUid:uid, staffName:fullName(r.a), salMonth:cl.acc.month, serviceMonth:cl.acc.month, dueDate:dueFor(cl.acc.month), amount:amt, date:todayKey, paidDate:todayKey, mode:got.mode, paid:true, paidAt:Date.now(), note:`Salary ${monthLabel(cl.acc.month)} · ${fullName(r.a)}`, at:Date.now(), by:cloud.user.email || ''};
+      const ref = F.doc(cCol('ledger')), sx = {kind:'expense', category:'Staff salary', staffUid:uid, staffName:fullName(r.a), salMonth:cl.acc.month, serviceMonth:cl.acc.month, dueDate:dueFor(cl.acc.month), amount:amt, date:todayKey, paidDate:todayKey, mode:got.mode, paid:true, paidAt:Date.now(), note:add ? `${String(got.note || '').trim()} · ${fullName(r.a)}` : `Salary ${monthLabel(cl.acc.month)} · ${fullName(r.a)}`, at:Date.now(), by:cloud.user.email || ''};
       const b = F.writeBatch(cloud.fs); b.set(ref, sx); mirrorInto(b, ref.id, sx); await b.commit();
       info(`${inr2(amt)} salary to ${fullName(r.a)} recorded as a clinic expense.`); cl.acc.key = ''; return renderClinic(); }
     const su = t.closest('[data-salundo]'); if (su){ if (!confirm('Remove the salary payment entry?')) return; for (const id of su.dataset.salundo.split(',')) await auditDelete('ledger', id); cl.acc.key = ''; return renderClinic(); }
