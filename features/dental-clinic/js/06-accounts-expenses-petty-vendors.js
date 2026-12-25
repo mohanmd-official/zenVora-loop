@@ -30,7 +30,7 @@ function commitCard(d){
     ${miss.map(x => `<div class="cm-row"><span class="cdot${x.late ? ' late' : ''}"></span><b>${esc(x.c.name)}</b><span class="sp"></span><span class="stat">${+x.c.amount ? 'Expected ' + inr(x.c.amount) : ''}</span>${canW('accounts') ? `<button class="sm" data-commit="${esc(x.c.id)}">Add</button>` : ''}</div>`).join('')}</div>`;
 }
 /* the Expenses filters sit behind one chip on the chip row */
-const efShown = () => { const a = cl.acc, f = a.ef || {}; return a.filtOpen === undefined ? !!(f.from || f.to || (a.tab !== 'clinic' && f.src) || f.cat || f.mode || f.st) : a.filtOpen; };
+const efShown = () => false;
 function filterChip(){
   const a = cl.acc, f = a.ef || {}, n = [f.from || f.to, a.tab !== 'clinic' && f.src, f.cat, f.mode, f.st].filter(Boolean).length;
   return `<button type="button" class="acc-chip acc-filt${n ? ' on' : ''}" data-efopen aria-expanded="${efShown()}">Filter${n ? ' · ' + n : ''}</button>`;
@@ -39,7 +39,7 @@ function filterChip(){
 const moreBtn = x => `<button class="ghost rowmore" data-ldel aria-label="More for this entry" title="Delete">⋯</button>`;
 /* Expenses → All (every source) and → Clinic (entered here: rent, EB … and other vendors' bills) */
 function accExpenses(d){
-  const a = cl.acc, w = canW('accounts'), clinic = a.tab === 'clinic', f = a.ef = a.ef || {}, led = (d.led || []), fees = d.fees || [];
+  const a = cl.acc, w = canW('accounts'), clinic = a.tab === 'clinic', f = a.ef = {src:(a.ef || {}).src || ''}, led = (d.led || []), fees = d.fees || [];
   // every source in one list, by the month each expense is for (or by date when a date range is picked)
   // a date range looks at every expense, fee and top-up on record (not only the months loaded for the page)
   const range = !!(f.from && f.to), byId = xs => [...new Map(xs.map(x => [x.id, x])).values()];

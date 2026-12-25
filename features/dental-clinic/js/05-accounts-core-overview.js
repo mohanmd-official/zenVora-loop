@@ -200,7 +200,7 @@ function clAccounts(){
     <div class="htabs" data-ord="accg" data-ordattr="at" title="Drag a tab to put it where you like">${ordered('accg', G).map(([g, l, ks]) => `<a draggable="true" data-at="${g}" href="#/clinic/accounts/${ks[0]}" class="${g === cur[0] ? 'on' : ''}">${l}</a>`).join('')}</div>`;
   const chips = cur[2].length > 1 ? cur[2].map(k => `<a class="acc-chip${a.tab === k ? ' on' : ''}" data-at="${k}" href="#/clinic/accounts/${k}">${ACC_TABS.find(t => t[0] === k)[1]}</a>`).join('') : '';
   const acts = d && !d.err ? accActions(d) : '';
-  const filt = d && !d.err && ['expenses', 'clinic'].includes(a.tab) ? filterChip() : '';
+  const filt = '';      // no filter on All / Clinic: the month and the chips are enough
   const bar = chips || acts || filt ? `<div class="acc-bar">${chips}${filt}<span class="sp"></span>${acts}</div>` : '';
   if (!d) return head + bar + '<div class="empty">Loading…</div>';
   if (d.err) return head + bar + `<div class="auth-err">${esc(d.err)}</div>`;
